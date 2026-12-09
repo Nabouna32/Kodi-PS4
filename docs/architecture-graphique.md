@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-09 14:04 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -103,6 +103,9 @@ Le klog confirme `EGL 1.5`, `GL_VERSION=OpenGL ES 3.2`, `GL_RENDERER=zink Vulkan
 - **Validation locale :** EBoot produit, symbole `glFinish` présent, modules runtime inclus et `pkg_validate` réussi.
 
 La sonde soumet trois frames bleues successives via `eglSwapBuffers`, appelle ensuite `glFinish`, puis conserve la surface et le contexte actifs. Cette variante teste l'hypothèse selon laquelle le WSI diffère la présentation d'une frame et que le test à un seul swap ne faisait jamais avancer cette file.
+
+> [!NOTE]
+> Les PKG historiques KODI26003 à KODI26005 ont été produits avant que le dépôt ne soit limité au bundle OrbisSDK unique. Leur présence de modules runtime dans le GP4 ne prouve pas que le packaging est reproductible depuis l'archive actuelle. La CI doit d'abord inventorier le bundle et vérifier les empreintes ; aucun nouveau PKG n'est produit par le dépôt à ce stade.
 
 Pour capturer les logs, démarrer avant le lancement :
 
