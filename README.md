@@ -1,12 +1,12 @@
 # Kodi-PS4
 
-> Version : 2.1 | Dernière mise à jour : 2026-12-09 16:21 (Europe/Paris)
+> Version : 2.2 | Dernière mise à jour : 2026-12-09 17:01 (Europe/Paris)
 
 Portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur le bundle [OrbisSDK `orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
 ## État du projet
 
-Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/orbis-sdk-v1.lock). Un test isolé valide la compilation et la liaison d'un petit programme C++ avec l'ABI Orbis. La CI applique un patch versionné à Kodi Omega 21.3 pour lui donner une identité CMake Orbis dédiée. TexturePacker est compilé pour l'hôte avec des paquets verrouillés. Le profil initial désactive XSLT, une fonction facultative dont le module de détection amont réclame LibXml2. La configuration CMake complète reste en validation ; la compilation Kodi et l'exécution sur PS4 ne sont pas encore validées.
+Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/orbis-sdk-v1.lock). Un test isolé valide la compilation et la liaison d'un petit programme C++ avec l'ABI Orbis. La CI valide le bundle, l'application du patch Kodi Orbis et la construction native de TexturePacker. **La configuration CMake de Kodi reste bloquée par l'absence de libass et de son préfixe de dépendances Orbis ; aucune compilation de Kodi n'a encore été validée.**
 
 ## Architecture
 
@@ -20,11 +20,11 @@ Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/
 - Rendu graphique : backend Orbis à implémenter ; la cible CMake seule ne fournit pas de fenêtre ni de présentation vidéo.
 - ABI C++ : `wchar_t` 16 bits.
 
-Les outils de compilation hôtes LLVM 18 sont installés séparément du bundle, qui fournit les bibliothèques et en-têtes PS4. Les dépendances nécessaires sont ajoutées uniquement lorsqu'un blocage réel les révèle.
+Les outils de compilation hôtes LLVM 18 sont installés séparément du bundle, qui fournit les bibliothèques et en-têtes PS4. Les dépendances cibles seront construites dans un préfixe projet isolé, sans modifier le SDK.
 
 ## Démarrage
 
-Consulter [le workflow de compilation](docs/workflow-build.md) pour l'ordre des étapes. La CI `Kodi Configure` vérifie le SDK, récupère le commit Kodi épinglé, applique le patch Orbis versionné, construit TexturePacker pour l'hôte et tente uniquement la configuration CMake cible sur un runner vierge.
+Consulter [le workflow de compilation](docs/workflow-build.md) pour l'ordre des étapes. La CI `Kodi Platform Prerequisites` valide uniquement les prérequis effectivement disponibles : SDK, source Kodi verrouillée, patch Orbis et TexturePacker natif. Elle ne prétend pas configurer ni compiler Kodi.
 
 Le test ABI autonome peut être exécuté avec un bundle extrait et LLVM dans le `PATH` :
 
