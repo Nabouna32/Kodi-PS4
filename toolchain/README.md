@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 2.0 | Dernière mise à jour : 2026-12-09 11:20 (Europe/Paris)
+> Version : 2.1 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -12,9 +12,9 @@ La référence canonique est `toolchain/orbis-sdk-v1.lock`. L'archive officielle
 f4f079a4df334b46a76996f895283904283d6a006f97102aafaa53d4ecfc9622
 ```
 
-Le bundle regroupe OpenOrbis 0.5.4, `orbis-compat` et Mesa 26.3.0-devel/RADV. `verify.sh` vérifie les empreintes, la cohérence de la paire Mesa/orbis-compat et le gate de publication. Après extraction, exécuter `./verify.sh` depuis sa racine.
+Le bundle intègre les fichiers SDK issus d'OpenOrbis 0.5.4, `orbis-compat` et Mesa 26.3.0-devel/RADV. Cette provenance ne signifie pas qu'un second SDK OpenOrbis doit être installé : **`orbis-sdk-v1` est l'unique bundle à installer et à utiliser**. `verify.sh` vérifie les empreintes, la cohérence de la paire Mesa/orbis-compat et le gate de publication. Après extraction, exécuter `./verify.sh` depuis sa racine.
 
-Le bundle est installé localement hors du dépôt. Les scripts du projet reçoivent son chemin via `ORBIS_SDK_BUNDLE` ; aucun chemin personnel n'est codé en dur.
+Le bundle est installé localement hors du dépôt. Tous les scripts et wrappers reçoivent son chemin via `ORBIS_SDK_BUNDLE` ; aucun chemin personnel n'est codé en dur. Le wrapper CMake dérive lui-même les chemins internes du SDK, notamment la variable fournisseur `OO_PS4_TOOLCHAIN` : ne pas exporter cette variable manuellement ni pointer vers une autre installation.
 
 > [!WARNING]
 > Ne pas sourcer `env.sh` dans la procédure CMake : ce script matérialise `toolchain/orbis.ini` à partir de `orbis.ini.in` directement dans le bundle. Ce fichier généré n'est pas dans `SHA256SUMS` et fait échouer `verify.sh`. Les scripts du projet n'en ont pas besoin. Si `env.sh` a été utilisé pour un build Meson, supprimer uniquement le `toolchain/orbis.ini` généré après ce build, puis relancer `./verify.sh <racine-du-bundle>`.
@@ -75,32 +75,16 @@ Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles E
 
 Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple-definition`, conformément au script `glrun.sh` du commit Mesa épinglé. Les tables de dispatch générées par Mesa utilisent des références faibles : `--start-group` seul laisse certains pointeurs nuls et provoque un saut à l'adresse zéro dès `eglInitialize`. La sonde OpenGL ne lie pas le shim `vkloader`, réservé aux applications qui appellent directement l'API Vulkan. Le bundle ne fournit pas de frontend desktop `libGL.a` : la configuration Kodi actuelle exige donc `APP_RENDER_SYSTEM=gles`. Pour `gl`, il faudra d'abord construire et valider un frontend Mesa desktop distinct.
 
-## 📦 PKG de test
+## 📦 Packaging et modules runtime PS4
 
-```bash
-export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
-export PATH=/chemin/vers/llvm/bin:$PATH
+Le script historique `package-orbis-egl-zink-smoke.sh` ne fait pas partie du parcours actuellement pris en charge. Il attend les modules runtime `libSceFios2.prx`, `libc.prx` et `right.sprx`, qui ne sont pas fournis dans le bundle `orbis-sdk-v1`.
 
-toolchain/scripts/package-orbis-egl-zink-smoke.sh \
-  --eboot build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/eboot.bin
-```
+> [!WARNING]
+> Le script est désormais verrouillé en échec explicite tant que ces fichiers ne sont pas intégrés légalement et de façon reproductible au bundle OrbisSDK. Il ne doit plus chercher ces fichiers dans une installation OpenOrbis externe. Ne pas réinstaller OpenOrbis, ne pas définir `OPENORBIS_SDK_ROOT` ou `OO_PS4_TOOLCHAIN` manuellement et ne pas copier des modules provenant d'une autre installation.
 
-Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il ajoute les modules runtime OpenOrbis 0.5.4 (`libSceFios2.prx`, `libc.prx`, `right.sprx`) et vérifie leurs SHA-256 avant packaging. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
+Les empreintes historiques de ces modules restent dans `toolchain/orbis-sdk-v1.lock` comme trace des fichiers attendus par les anciens PKG ; elles ne signifient pas que les fichiers sont présents dans le bundle. Les anciens PKG KODI26003 à KODI26005 ont été produits avec ces fichiers avant le retrait de l'installation séparée : ils ne démontrent pas que le packaging est reproductible depuis le bundle actuel.
 
-> [!IMPORTANT]
-> Le bundle `orbis-sdk-v1` ne contient pas les modules runtime OpenOrbis à placer dans `sce_module/`. Le packaging exige donc aussi l'installation OpenOrbis 0.5.4 d'origine, accessible par `OO_PS4_TOOLCHAIN` ou `OPENORBIS_SDK_ROOT`. Il copie `src/modules/libSceFios2.prx`, `src/modules/libc.prx` et le `sce_sys/about/right.sprx` de l'exemple officiel `hello_world`. Le script vérifie leurs SHA-256 épinglés dans `orbis-sdk-v1.lock` avant de les inclure dans le GP4. Ne pas remplacer ces fichiers par des modules provenant d'une autre version du SDK.
-
-```bash
-export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
-
-toolchain/scripts/package-orbis-egl-zink-smoke.sh \
-  --eboot build/experiments/orbis-egl-zink-smoke/build/eboot.bin \
-  --title-id KODI26002 \
-  --title "Kodi PS4 EGL Zink Smoke (modules)" \
-  --out-dir build/output/ps4/retest-fios2
-```
+Les nouveaux PKG doivent rester dans `build/output/ps4/`. Tant que les modules runtime ne sont pas fournis par le bundle, aucun nouveau PKG de cette sonde ne doit être généré. Une validation locale d'un PKG existant ne remplace jamais l'installation et le lancement sur PS4 réelle. Le suivi de cette migration est dans l'issue [#22](https://github.com/Nabouna32/Kodi-PS4/issues/22).
 
 ### ⚠️ PkgTool et OpenSSL
 
@@ -146,4 +130,5 @@ Le script définit `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` pour ne pas dépend
 ## 🔎 Références
 
 - [Architecture graphique et statut des tests](../docs/architecture-graphique.md)
+- [Issue #22 — alignement OrbisSDK et packaging](https://github.com/Nabouna32/Kodi-PS4/issues/22)
 - [Issue #12 — migration SDK et validation Zink/RADV](https://github.com/Nabouna32/Kodi-PS4/issues/12)
