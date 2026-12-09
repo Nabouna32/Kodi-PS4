@@ -1,6 +1,6 @@
 # Kodi-PS4
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-09 13:47 (Europe/Paris)
 
 Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur la distribution figée [`orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
@@ -13,7 +13,7 @@ Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Or
 - Plateforme : ajouter uniquement l'intégration Kodi nécessaire à la fenêtre, au contexte EGL et aux événements. Ne pas réécrire le renderer et ne pas introduire GBM/DRM.
 - ABI C++ : imposer `-fshort-wchar` et vérifier `sizeof(wchar_t) == 2` pour tous les composants C++ ciblés.
 
-Les décisions et limites graphiques sont détaillées dans [docs/architecture-graphique.md](docs/architecture-graphique.md). Les résultats reproductibles sont suivis dans [l'issue #12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+Le workflow canonique de compilation et de validation est décrit dans [docs/workflow-build.md](docs/workflow-build.md). Les décisions et limites graphiques sont détaillées dans [docs/architecture-graphique.md](docs/architecture-graphique.md). Les résultats reproductibles sont suivis dans [l'issue #12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
 
 ## 🚀 Démarrage
 
@@ -32,7 +32,7 @@ toolchain/scripts/test-orbis-egl-zink.sh
 
 La toolchain projet `toolchain/cmake/orbis-sdk-kodi.cmake` verrouille les chemins SDK/Mesa/orbis-compat sur le même bundle et ajoute `-fshort-wchar` aux compilations C++. Ne pas utiliser directement le fichier fournisseur pour construire Kodi sans cette correction ABI.
 
-Pour reconstruire PkgTool sous .NET 10/OpenSSL 3, consulter [toolchain/README.md](toolchain/README.md). Le packaging de la sonde EGL/Zink est actuellement bloqué : les modules runtime requis ne sont pas présents dans le bundle OrbisSDK. Le PkgTool livré dans le bundle reste un ancien binaire .NET Core 3.0 dépendant d'OpenSSL 1.1 ; ne pas installer une ancienne bibliothèque système pour le contourner.
+Pour reconstruire PkgTool sous .NET 10/OpenSSL 3, consulter [toolchain/README.md](toolchain/README.md). Le packaging EGL/Zink reste suspendu jusqu'à ce qu'une CI fraîche ait vérifié la présence, les chemins et les empreintes des modules runtime dans l'archive OrbisSDK ; leur absence n'est pas établie. Le PkgTool livré dans le bundle reste un ancien binaire .NET Core 3.0 dépendant d'OpenSSL 1.1 ; ne pas installer une ancienne bibliothèque système pour le contourner.
 
 ## 🧪 Statut des validations
 
@@ -43,7 +43,7 @@ Pour reconstruire PkgTool sous .NET 10/OpenSSL 3, consulter [toolchain/README.md
 | Exemple Vulkan/RADV `triangle` | Compilé, lié et converti en EBoot |
 | ABI C++ `wchar_t` 16 bits | Compilé et lié avec le wrapper projet |
 | Sonde EGL + GLES2 + Zink/RADV | Compilée, liée ; EBoot généré |
-| PKG EGL/Zink | Ancien paquet validé localement ; nouveau packaging bloqué (modules runtime absents du bundle) |
+| PKG EGL/Zink | Ancien paquet validé localement ; nouveau packaging suspendu en attente de l'inventaire CI |
 | Installation, lancement et affichage sur PS4 réelle | En attente du test matériel |
 | Configuration CMake complète de Kodi | À réaliser avec le nouveau SDK |
 | Compilation complète de Kodi | Non réalisée |
