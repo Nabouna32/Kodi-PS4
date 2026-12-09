@@ -140,7 +140,7 @@ if [[ "$CMAKE_MAJOR" -ge 4 ]]; then
 fi
 
 export PKG_CONFIG="$DEPS_PREFIX/bin/orbis-pkg-config"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 printf '=== Configuration FreeType %s (bootstrap sans HarfBuzz) ===\n' "$VERSION"
