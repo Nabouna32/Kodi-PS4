@@ -45,7 +45,9 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: cpp
-          build-mode: autobuild
+          # Les sondes C/C++ sont cross-compilées avec le SDK PS4, absent des runners GitHub.
+          # Le mode none analyse les sources sans tenter un build hôte impossible.
+          build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
 
       - name: Analyser et publier les résultats
