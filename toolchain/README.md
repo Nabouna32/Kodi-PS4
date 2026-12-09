@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-09 21:12 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-09 21:40 (Europe/Paris)
 
 ## Bundle
 
@@ -88,4 +88,13 @@ La recette `scripts/build-harfbuzz.sh` construit HarfBuzz 8.3.0 depuis l’archi
 
 Les options suivent Kodi Omega 21.3 : `freetype=enabled`, `icu_builtin=false`, tests/docs/introspection désactivés et bibliothèque statique. Le script contrôle `libharfbuzz.a`, `harfbuzz.pc`, les headers `hb.h`/`hb-ft.h`, le symbole `hb_ft_font_create_referenced`, puis compile un smoke test Orbis qui lie HarfBuzz et FreeType. Le cache Meson est associé à ses entrées et n’est jamais supprimé automatiquement.
 
-La CI reconstruit FreeType bootstrap puis HarfBuzz sur un runner vierge ; elle ne réutilise aucun artefact local. La reconstruction de FreeType final avec HarfBuzz activé reste une étape séparée.
+La CI reconstruit sur un runner vierge BZip2, FreeType bootstrap, HarfBuzz puis FreeType final ; elle ne réutilise aucun artefact local. Le script final réutilise un cache CMake indépendant du bootstrap et vérifie les deux smoke ELF après remplacement de FreeType.
+
+
+## FreeType final Orbis
+
+La recette Kodi Omega 21.3 exige `FT_REQUIRE_BZIP2=ON` et `FT_REQUIRE_HARFBUZZ=ON`, tout en désactivant zlib, PNG et Brotli pour ce profil. Le script `scripts/build-freetype-final-orbis.sh` construit FreeType 2.13.2 après BZip2 et HarfBuzz, depuis la même archive SHA-512 verrouillée que le bootstrap. Il utilise un répertoire CMake indépendant (`work/freetype-final-orbis/`) et refuse un cache associé à une autre source, toolchain ou préfixe.
+
+La configuration vérifie que CMake résout `libbz2.a`, `libharfbuzz.a` et leurs headers exclusivement dans le préfixe Orbis. Les options effectives sont contrôlées dans le cache ; les headers installés doivent exposer les intégrations BZip2 et HarfBuzz. L'installation finale remplace le FreeType bootstrap dans le préfixe uniquement après la construction de HarfBuzz.
+
+Le smoke final lie les trois archives statiques dans un groupe de résolution, car FreeType référence BZip2 et HarfBuzz tandis que HarfBuzz expose son intégration FreeType. Le smoke HarfBuzz existant est également reconstruit après remplacement de FreeType et lie désormais BZip2 explicitement. Les deux résultats sont des ELF Orbis vérifiés avec `readelf` ; ils ne sont pas exécutés sur une PS4. Aucun patch de source amont n'est nécessaire.
