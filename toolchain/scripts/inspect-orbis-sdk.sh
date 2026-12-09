@@ -91,7 +91,7 @@ SDK_ROOT="$(dirname -- "${VERIFY_SCRIPTS[0]}")"
 printf 'Racine SDK : %s\n' "$SDK_ROOT"
 (
   cd "$SDK_ROOT"
-  bash ./verify.sh
+  bash ./verify.sh "$SDK_ROOT"
 )
 
 {
