@@ -20,9 +20,17 @@ PC="$PREFIX/bin/orbis-pkg-config"
 [[ -x "$PC" ]] || { echo "Orbis pkg-config wrapper missing." >&2; exit 1; }
 export PKG_CONFIG="$PC" PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/libdata/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-for f in "$PREFIX/lib/libbz2.a" "$PREFIX/include/bzlib.h" "$PREFIX/lib/libharfbuzz.a" "$PREFIX/include/harfbuzz/hb.h" "$PREFIX/include/harfbuzz/hb-ft.h" "$PREFIX/libdata/pkgconfig/harfbuzz.pc" "$PREFIX/lib/libfreetype.a" "$PREFIX/include/freetype2/ft2build.h"; do
+for f in "$PREFIX/lib/libbz2.a" "$PREFIX/include/bzlib.h" "$PREFIX/lib/libharfbuzz.a" "$PREFIX/include/harfbuzz/hb.h" "$PREFIX/include/harfbuzz/hb-ft.h" "$PREFIX/lib/libfreetype.a" "$PREFIX/include/freetype2/ft2build.h"; do
   [[ -s "$f" ]] || { echo "Required Orbis artifact missing: $f" >&2; exit 1; }
 done
+HARFBUZZ_PC=""
+for candidate in "$PREFIX/lib/pkgconfig/harfbuzz.pc" "$PREFIX/libdata/pkgconfig/harfbuzz.pc"; do
+  if [[ -s "$candidate" ]]; then
+    [[ -z "$HARFBUZZ_PC" ]] || { echo "Ambiguous HarfBuzz pkg-config metadata in both target directories." >&2; exit 1; }
+    HARFBUZZ_PC="$candidate"
+  fi
+done
+[[ -n "$HARFBUZZ_PC" ]] || { echo "HarfBuzz pkg-config metadata missing from lib/pkgconfig and libdata/pkgconfig." >&2; exit 1; }
 "$PC" --exists harfbuzz freetype2 || { echo "HarfBuzz/FreeType bootstrap not resolved." >&2; exit 1; }
 for p in harfbuzz freetype2; do
   resolved="$("$PC" --variable=prefix "$p")"
