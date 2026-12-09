@@ -1,8 +1,6 @@
 name: "💡 Proposer une évolution"
 description: "Décrire un besoin ou une amélioration."
 title: "[Proposition] "
-labels:
-  - enhancement
 body:
   - type: textarea
     id: problem

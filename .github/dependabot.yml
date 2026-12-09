@@ -8,6 +8,3 @@ updates:
       time: "08:00"
       timezone: Europe/Paris
     open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - github-actions
