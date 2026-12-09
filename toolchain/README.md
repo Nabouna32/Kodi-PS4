@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-09 10:55 (Europe/Paris)
+> Version : 2.0 | Dernière mise à jour : 2026-12-09 11:20 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -45,13 +45,13 @@ Le test ABI seul conserve ses journaux dans `build/experiments/orbis-sdk-kodi-ab
 > [!NOTE]
 > Cet avertissement fournisseur `gate=unproven` est un faux positif documenté plus bas. Les sondes valident le chemin ELF/EGL/GLES/Zink/RADV utilisé ici, mais pas la totalité de Kodi ni son fonctionnement sur PS4 réelle.
 
-## 🧰 Dépendances natives Kodi et CMake
+## 🧰 Dépendances Kodi et incrémentalité
 
-Kodi Omega 21.3 épingle CMake natif 3.26.4 dans `tools/depends`. Son script `./bootstrap` échoue avec GCC 15.2 pendant les tests de fonctionnalités du compilateur. Le Makefile natif utilise maintenant le CMake hôte 4.2.3 pour configurer et compiler la version épinglée, puis l'installer dans `NATIVEPREFIX/bin`. Installation vérifiée : `cmake --version` retourne `3.26.4` et le marqueur `.installed-x86_64-linux-native` est créé après vérification du binaire.
+La toolchain, l'ABI C++ et le lien de l'overlay EGL/GLES/RADV sont validés par les tests isolés ci-dessus. La configuration et la compilation complètes de Kodi ne sont pas encore validées.
 
-Le Makefile utilise une cible `cmake-build` phony qui invoque `cmake --build` à chaque appel ; le générateur incrémental ne recompile que les sources invalidées. Un second passage a confirmé qu'aucun fichier CMake n'a été recompilé et que l'installation était déjà à jour. La sonde EGL/Zink suit le même principe : après sa compilation, `ninja -n` retourne `no work to do`.
+Des essais locaux ont permis de compiler CMake natif 3.26.4 ainsi que plusieurs dépendances natives et cible. Toutefois, les adaptations des Makefiles Kodi correspondantes sont en cours de découpage en patches indépendants ; elles ne font pas partie de cette PR tant que leurs PR dédiées ne sont pas fusionnées. Les artefacts locaux ne constituent donc pas encore une installation reproductible depuis `main`.
 
-Les dépendances natives `liblzo2`, `libpng` et `giflib` ont été compilées. Plusieurs dépendances cible sont en cours de construction ; la configuration CMake complète de Kodi n'a pas encore été atteinte. L'invalidation transitive entre dépendances reste à auditer avant de considérer tout le graphe `tools/depends` comme reproductible. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+Pour les tests CMake de ce dépôt, les commandes `cmake --build`/Ninja sont relancées sans supprimer le répertoire de build : le générateur ne recompile que les entrées invalidées. Les exécutions répétées des sondes ont confirmé `ninja: no work to do` lorsqu'aucune entrée ne change. Le graphe complet `tools/depends` reste à valider séparément, dépendance par dépendance. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
 
 
 ## 🧪 Résultat du test matériel EGL/Zink

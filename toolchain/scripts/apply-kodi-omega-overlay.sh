@@ -6,6 +6,7 @@ PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 KODI_SOURCE="${1:-${PROJECT_ROOT}/build/worktrees/kodi-omega-orbis-sdk}"
 EXPECTED_COMMIT="a3a448d26b8d560a65655dab2cd122994dc4e146"
 PATCH_DIR="${PROJECT_ROOT}/toolchain/patches"
+DEPENDENCY_PATCH_DIR="${PATCH_DIR}/kodi-omega-dependencies"
 OVERLAY_DIR="${PROJECT_ROOT}/toolchain/overlays/kodi-omega"
 
 if ! KODI_SOURCE="$(realpath -e -- "$KODI_SOURCE")"; then
@@ -32,9 +33,14 @@ if [[ -n "$(git -C "$KODI_SOURCE" status --porcelain)" ]]; then
 fi
 
 # Patches use zero-context hunks; the exact upstream commit check above is mandatory.
+shopt -s nullglob
+# Each dependency gets its own patch file and PR. Keep application order stable.
+dependency_patches=("$DEPENDENCY_PATCH_DIR"/*.patch)
+shopt -u nullglob
 patches=(
   "$PATCH_DIR/kodi-omega-tools-depends-orbis.patch"
   "$PATCH_DIR/kodi-omega-freebsd-ps4-archsetup.patch"
+  "${dependency_patches[@]}"
 )
 for patch in "${patches[@]}"; do
   if [[ ! -f "$patch" ]]; then

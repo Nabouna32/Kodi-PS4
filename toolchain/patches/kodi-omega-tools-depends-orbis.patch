@@ -1,17 +1,24 @@
 diff --git a/tools/depends/configure.ac b/tools/depends/configure.ac
-index a65d87e..9ed8f42 100644
 --- a/tools/depends/configure.ac
 +++ b/tools/depends/configure.ac
-@@ -3 +3 @@ AC_INIT([xbmc-depends], [2.00], [https://github.com/xbmc/xbmc])
+@@ -3 +3 @@
 -:${CFLAGS=""}
 +: ${CFLAGS=""}
-@@ -266,0 +267,5 @@ case $host in
+@@ -266,0 +267,5 @@
 +  *-freebsd*)
 +    platform_cc=clang
 +    platform_cxx=clang++
 +    platform_tool_prefix=llvm-
 +  ;;
-@@ -419,0 +425,27 @@ case $host in
+@@ -280,0 +286,7 @@
++case $host in
++  *-freebsd*)
++    if test -n "$CC"; then
++      PATH_FOR_HOST="$(dirname "$CC"):$PATH_FOR_HOST"
++    fi
++  ;;
++esac
+@@ -419,0 +432,27 @@
 +  *-freebsd*)
 +    if test "x$use_platform" = "xauto"; then
 +      use_platform=ps4
@@ -25,7 +32,7 @@ index a65d87e..9ed8f42 100644
 +    meson_cpu="x86_64"
 +    platform_cflags="-fPIC -DPIC"
 +    platform_cxxflags="$platform_cflags"
-+    platform_ldflags="-L$prefix/$deps_dir/lib -L$use_toolchain/sdk/lib"
++    platform_ldflags="-L$prefix/$deps_dir/lib -L$use_toolchain/sdk/lib -lSceNet"
 +    platform_includes="-isystem $use_toolchain/orbis-compat/include -isystem $use_toolchain/sdk/include"
 +    platform_asflags="-DPIC"
 +    optimize_flags="-O2"
@@ -39,15 +46,20 @@ index a65d87e..9ed8f42 100644
 +      AC_MSG_ERROR([PS4 currently supports only --with-rendersystem=gles; desktop GL frontend is not built in the pinned bundle])
 +    fi
 +  ;;
-@@ -510 +542 @@ case $use_platform in
+@@ -510 +549 @@
 -  ios|tvos|macos)
 +  ios|tvos|macos|ps4)
-@@ -559 +591 @@ fi
+@@ -559 +598 @@
 -if test "$platform_os" = "linux"; then
 +if test "$platform_os" = "linux" || test "$platform_os" = "freebsd"; then
-@@ -561 +593 @@ if test "$platform_os" = "linux"; then
+@@ -561 +600 @@
 -    AC_MSG_ERROR(Rendersystem is required for linux - must be gl or gles)
 +    AC_MSG_ERROR(Rendersystem is required for Linux and PS4 - must be gl or gles)
+@@ -783,0 +823,4 @@
++if test "$platform_os" = "freebsd"; then
++  # Meson link probes must resolve symbols from the Orbis system libraries.
++  LDFLAGS_ARRAY="$LDFLAGS_ARRAY -lc -lkernel -lSceNet"
++fi
 diff --git a/tools/depends/m4/xbmc_arch.m4 b/tools/depends/m4/xbmc_arch.m4
 index 05b254d..acb37ce 100644
 --- a/tools/depends/m4/xbmc_arch.m4
@@ -57,16 +69,21 @@ index 05b254d..acb37ce 100644
 +     AC_SUBST(ARCH_DEFINES, "-DTARGET_POSIX -DTARGET_FREEBSD")
 +     ;;
 diff --git a/tools/depends/target/Toolchain.cmake.in b/tools/depends/target/Toolchain.cmake.in
-index ffed3ce..c8d3498 100644
 --- a/tools/depends/target/Toolchain.cmake.in
 +++ b/tools/depends/target/Toolchain.cmake.in
-@@ -20,0 +21,14 @@ if(OS STREQUAL linux)
+@@ -20,0 +21,20 @@
 +elseif(OS STREQUAL freebsd)
 +  # Pin all bundle components before the vendor toolchain reads environment overrides.
 +  set(OO_PS4_TOOLCHAIN "@use_toolchain@/sdk" CACHE PATH "Pinned OpenOrbis SDK" FORCE)
 +  set(ORBIS_COMPAT_DIR "@use_toolchain@/orbis-compat" CACHE PATH "Pinned orbis-compat" FORCE)
 +  set(ORBIS_MESA_SRC "@use_toolchain@/mesa" CACHE PATH "Pinned Mesa sources" FORCE)
 +  set(ORBIS_MESA_BUILD "@use_toolchain@/mesa/build-orbis" CACHE PATH "Pinned Mesa build outputs" FORCE)
++  # Define the configured LLVM tools before the SDK toolchain calls find_program().
++  set(CMAKE_C_COMPILER "@CC@" CACHE FILEPATH "C compiler")
++  set(CMAKE_CXX_COMPILER "@CXX@" CACHE FILEPATH "C++ compiler")
++  set(CMAKE_AR "@AR@" CACHE FILEPATH "Archiver")
++  set(CMAKE_RANLIB "@RANLIB@" CACHE FILEPATH "Ranlib")
++  set(CMAKE_LINKER "@LD@" CACHE FILEPATH "Linker")
 +  include("@use_toolchain@/toolchain/orbis-sdk.cmake")
 +  set(CMAKE_SYSTEM_NAME FreeBSD)
 +  set(CMAKE_SYSTEM_VERSION 12)
@@ -75,12 +92,12 @@ index ffed3ce..c8d3498 100644
 +  set(CORE_PLATFORM_NAME ps4)
 +  set(APP_RENDER_SYSTEM @app_rendersystem@ CACHE STRING "Render system to use: \"gl\" or \"gles\"")
 +  set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} -fshort-wchar")
-@@ -63 +77,3 @@ endif()
+@@ -63 +83,3 @@
 -set(CMAKE_SYSTEM_VERSION 1)
 +if(NOT OS STREQUAL freebsd)
 +  set(CMAKE_SYSTEM_VERSION 1)
 +endif()
-@@ -82,2 +98,21 @@ endif()
+@@ -82,2 +104,21 @@
 -set(CMAKE_FIND_ROOT_PATH @prefix@/@deps_dir@)
 -set(CMAKE_LIBRARY_PATH @prefix@/@deps_dir@/lib)
 +if(OS STREQUAL freebsd)
@@ -104,10 +121,10 @@ index ffed3ce..c8d3498 100644
 +  set(CMAKE_FIND_ROOT_PATH @prefix@/@deps_dir@)
 +  set(CMAKE_LIBRARY_PATH @prefix@/@deps_dir@/lib)
 +endif()
-@@ -88 +123 @@ endif()
+@@ -88 +129 @@
 -if(NOT "@use_toolchain@" STREQUAL "")
 +if(NOT "@use_toolchain@" STREQUAL "" AND NOT OS STREQUAL freebsd)
-@@ -108,8 +143,19 @@ set(CMAKE_ASM_NASM_FLAGS "@platform_asflags@")
+@@ -108,8 +149,19 @@
 -set(CMAKE_C_FLAGS "@platform_cflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include")
 -set(CMAKE_CXX_FLAGS "@platform_cxxflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include")
 -set(CMAKE_C_FLAGS_RELEASE "@platform_cflags_release@ @platform_includes@ -isystem @prefix@/@deps_dir@/include")
@@ -135,7 +152,30 @@ index ffed3ce..c8d3498 100644
 +  set(CMAKE_CPP_FLAGS "@platform_cflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include")
 +  set(CMAKE_EXE_LINKER_FLAGS "-L@prefix@/@deps_dir@/lib @platform_ldflags@")
 +endif()
-@@ -124,0 +171,3 @@ set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+@@ -119 +171,6 @@
+-set(ENV{LDFLAGS} ${CMAKE_EXE_LINKER_FLAGS})
++if(OS STREQUAL freebsd)
++  # Autotools dependencies need PS4 linker mode, but not the executable-only compat archive.
++  set(ENV{LDFLAGS} "${PS4_LINK_FLAGS}")
++else()
++  set(ENV{LDFLAGS} ${CMAKE_EXE_LINKER_FLAGS})
++endif()
+@@ -124,0 +182,3 @@
 +if(OS STREQUAL freebsd)
 +  set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 +endif()
+diff --git a/tools/depends/target/config.site.in b/tools/depends/target/config.site.in
+--- a/tools/depends/target/config.site.in
++++ b/tools/depends/target/config.site.in
+@@ -6,0 +7,11 @@
++if test "@platform_os@" = "freebsd"; then
++  ac_cv_func_memset=yes
++  ac_cv_func_strnlen=yes
++  ac_cv_func_vsnprintf=yes
++  # OpenSSL 3 exports both symbols in libcrypto.a. Its isolated Autoconf probe
++  # cannot resolve orbis_sysconf, supplied by liborbis-compat at final app link.
++  ac_cv_lib_crypto_HMAC_Update=yes
++  ac_cv_lib_crypto_HMAC_Init_ex=yes
++  LIBS="-lc -lkernel -lSceNet $LIBS"
++fi
++
