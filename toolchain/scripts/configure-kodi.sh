@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+MODE="${1:-configure}"
+case "$MODE" in
+  configure|--prepare-only) ;;
+  *)
+    printf 'Usage: %s [--prepare-only]\n' "$0" >&2
+    exit 2
+    ;;
+esac
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
@@ -82,12 +91,12 @@ if [[ -e "$SOURCE_DIR" ]]; then
   printf 'Erreur : le répertoire source existe déjà ; refus de le réutiliser : %s\n' "$SOURCE_DIR" >&2
   exit 1
 fi
-if [[ -e "$BUILD_DIR" ]]; then
+if [[ "$MODE" == "configure" && -e "$BUILD_DIR" ]]; then
   printf 'Erreur : le répertoire de build existe déjà ; une configuration vierge est requise : %s\n' "$BUILD_DIR" >&2
   exit 1
 fi
 
-mkdir -p "$(dirname -- "$SOURCE_DIR")" "$BUILD_DIR" "$HOST_TOOLS_DIR"
+mkdir -p "$(dirname -- "$SOURCE_DIR")" "$HOST_TOOLS_DIR"
 git init "$SOURCE_DIR"
 git -C "$SOURCE_DIR" remote add origin "$KODI_REPOSITORY"
 git -C "$SOURCE_DIR" fetch --depth=1 origin "$KODI_COMMIT"
@@ -120,6 +129,21 @@ if [[ ! -x "$TEXTUREPACKER_EXECUTABLE" ]]; then
 fi
 printf 'TexturePacker hôte : %s\n' "$TEXTUREPACKER_EXECUTABLE"
 
+if [[ "$MODE" == "--prepare-only" ]]; then
+  {
+    printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
+    printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+    printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+    printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
+    printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
+    printf 'Preparation: SUCCESS\n'
+    printf 'Kodi CMake configure: NOT RUN (target dependencies are not built yet)\n'
+  } > "$HOST_TOOLS_DIR/summary.txt"
+  printf 'Préparation validée. Configuration Kodi non lancée : dépendances Orbis à construire.\n'
+  exit 0
+fi
+
+mkdir -p "$BUILD_DIR"
 printf '%s\n' '=== Configuration CMake minimale Orbis ==='
 set -o pipefail
 cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
