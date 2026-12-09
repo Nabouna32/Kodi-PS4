@@ -6,7 +6,7 @@ PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 DEPS_PREFIX="${ORBIS_DEPS_PREFIX:-${PROJECT_ROOT}/build/deps-orbis}"
 MESON_CROSS_FILE="$DEPS_PREFIX/meson/orbis.ini"
 
-for tool in cmake meson pkg-config; do
+for tool in cmake meson pkg-config python3; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil de test requis introuvable : %s\n' "$tool" >&2
     exit 2
@@ -114,6 +114,20 @@ cmake -S "$WORK_DIR" -B "$WORK_DIR/cmake-build" \
   -DCMAKE_PROGRAM_PATH="$HOST_PREFIX/bin" \
   -DEXPECTED_HOST_TOOL="$HOST_PREFIX/bin/host-tool"
 
+MESON_TEST_CROSS_FILE="$WORK_DIR/orbis-test.ini"
+python3 - "$MESON_CROSS_FILE" "$MESON_TEST_CROSS_FILE" "$DEPS_PREFIX" "$TEST_PREFIX" <<'PY'
+from pathlib import Path
+import sys
+
+source, destination, deps_prefix, test_prefix = sys.argv[1:]
+content = Path(source).read_text(encoding="utf-8")
+production_path = f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'"
+test_path = f"pkg_config_libdir = '{test_prefix}/lib/pkgconfig'"
+if production_path not in content:
+    raise SystemExit("Erreur : cross-file Meson non relié au préfixe de production attendu.")
+Path(destination).write_text(content.replace(production_path, test_path), encoding="utf-8")
+PY
+
 cat > "$WORK_DIR/meson.build" <<'EOF'
 project('orbis-dependency-isolation', 'c', meson_version: '>=1.3.0')
 
@@ -131,7 +145,7 @@ EOF
 PKG_CONFIG_PATH="$HOST_PREFIX/lib/pkgconfig" \
 PKG_CONFIG_LIBDIR="$HOST_PREFIX/lib/pkgconfig" \
 meson setup "$WORK_DIR/meson-build" "$WORK_DIR" \
-  --cross-file "$MESON_CROSS_FILE" \
+  --cross-file "$MESON_TEST_CROSS_FILE" \
   --prefix "$TEST_PREFIX" \
   --libdir lib \
   --buildtype release
