@@ -11,16 +11,19 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
       - 'toolchain/freetype-2.13.2.lock'
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
+      - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
@@ -38,16 +41,19 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
       - 'toolchain/freetype-2.13.2.lock'
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
+      - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
@@ -101,6 +107,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/test-orbis-deps-isolation.sh | tee build/deps-orbis/isolation.log
 
+      - name: Construire BZip2 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-bzip2-orbis.sh | tee build/deps-orbis/bzip2.log
+
       - name: Construire FreeType bootstrap Orbis
         run: |
           set -o pipefail
@@ -145,6 +156,9 @@ jobs:
             build/deps-orbis/prepare.log
             build/deps-orbis/orbis-sdk-abi.log
             build/deps-orbis/isolation.log
+            build/deps-orbis/bzip2.log
+            build/deps-orbis/logs/bzip2-*.log
+            build/deps-orbis/logs/bzip2-summary.txt
             build/deps-orbis/freetype-bootstrap.log
             build/deps-orbis/harfbuzz.log
             build/deps-orbis/logs/harfbuzz-*.log
