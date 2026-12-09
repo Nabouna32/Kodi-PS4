@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-09 16:21 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-09 16:25 (Europe/Paris)
 
 ## Objectif
 
@@ -47,7 +47,7 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 ## CI
 
-Le workflow `Kodi Configure` installe les versions verrouillées de LLVM 18 et des bibliothèques natives TexturePacker, vérifie le bundle, récupère Kodi Omega 21.3, vérifie et applique le patch Orbis, construit TexturePacker avec Clang hôte et `TARGET_POSIX`, puis exécute uniquement la configuration CMake cible. XSLT est désactivé dans le profil initial : le module amont appelle LibXml2 en mode requis alors que cette fonctionnalité n'est pas nécessaire au socle de compilation. Il publie les journaux même si une étape échoue. Il ne lance pas `cmake --build` pour Kodi.
+Le workflow `Kodi Configure` installe les versions verrouillées de LLVM 18 et des bibliothèques natives TexturePacker, vérifie le bundle, récupère Kodi Omega 21.3, vérifie et applique le patch Orbis, construit TexturePacker avec Clang hôte et `TARGET_POSIX`, puis exécute uniquement la configuration CMake cible. XSLT est désactivé dans le profil initial. Le patch protège également `FindASS.cmake` contre l'appel à `set_target_properties` sur une cible pkg-config absente lorsque libass n'est pas installé. La CI publie les journaux même si une étape échoue ; elle ne lance pas `cmake --build` pour Kodi.
 
 La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni la pile Linux GBM/DRM. Elle ne fournit pas encore de backend fenêtre, de rendu, d'entrée ou d'audio Orbis. Une compilation éventuelle ne prouverait donc pas que Kodi est exécutable sur PS4.
 

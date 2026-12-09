@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-09 16:18 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-09 16:25 (Europe/Paris)
 
 ## Bundle
 
@@ -26,7 +26,9 @@ Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, com
 
 ## Adaptation Kodi
 
-Le patch [`patches/kodi-omega-21.3-orbis.patch`](patches/kodi-omega-21.3-orbis.patch) ajoute l'identité CMake Orbis et une base POSIX minimale au commit amont verrouillé. Le script `scripts/configure-kodi.sh` vérifie son applicabilité avant de l'appliquer. Le patch ne fournit pas de backend graphique, audio ou entrée PS4.
+Le patch [`patches/kodi-omega-21.3-orbis.patch`](patches/kodi-omega-21.3-orbis.patch) ajoute l'identité CMake Orbis, une base POSIX minimale et un garde-fou dans `FindASS.cmake` pour ne modifier la cible pkg-config `PkgConfig::PC_ASS` que si elle existe. Le script `scripts/configure-kodi.sh` vérifie l'applicabilité du patch avant de l'appliquer. Le patch ne fournit pas de backend graphique, audio ou entrée PS4.
+
+Le profil initial désactive XSLT, qui n'est pas nécessaire au socle et dont le module de détection amont impose LibXml2.
 
 ## ABI
 
