@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Signaler une vulnérabilité de sécurité
+    url: https://github.com/Nabouna32/Kodi-PS4/security/advisories/new
+    about: "Utilisez un signalement privé, jamais une issue publique."

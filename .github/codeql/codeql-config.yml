@@ -1,0 +1,4 @@
+name: "Kodi-PS4 CodeQL configuration"
+
+queries:
+  - uses: security-extended

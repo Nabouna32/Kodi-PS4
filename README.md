@@ -1,0 +1,32 @@
+# Kodi-PS4
+
+Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 via [OpenOrbis](https://github.com/OpenOrbis).
+
+> **État du projet :** initialisation. L'architecture, la faisabilité technique, les versions cibles et la méthode de compilation restent à définir. Aucune compatibilité avec une console réelle n'est revendiquée à ce stade.
+
+## Objectifs
+
+- Étudier les possibilités techniques d'exécution de Kodi sur PlayStation 4.
+- Définir une architecture et une chaîne de compilation reproductibles.
+- Documenter les dépendances, les contraintes de plateforme et les validations.
+- Préserver une séparation claire entre les tests locaux, les builds et les essais sur matériel réel.
+
+## Démarrage
+
+Le dépôt est actuellement au stade de préparation. Consultez [AGENTS.md](AGENTS.md) avant toute intervention. Les instructions de contribution et de signalement de vulnérabilités sont disponibles dans [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
+
+Aucune commande de build ou de test n'est publiée tant que la chaîne technique du projet n'a pas été établie.
+
+## Statut des validations
+
+| Validation | État |
+| --- | --- |
+| Dépôt et règles de contribution | En préparation |
+| Architecture et dépendances | À définir |
+| Compilation locale | Non disponible |
+| Tests sur émulateur | Non réalisés |
+| Tests sur PS4 réelle | Non réalisés |
+
+## Licence
+
+Aucune licence n'est encore déclarée. Les droits sur Kodi, ses composants et les éventuelles contributions tierces restent soumis à leurs licences respectives. Ne présumez pas que le contenu de ce dépôt peut être redistribué sans vérification.

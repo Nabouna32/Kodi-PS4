@@ -1,0 +1,28 @@
+name: "💡 Proposer une évolution"
+description: "Décrire un besoin ou une amélioration."
+title: "[Proposition] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Besoin / problème
+      description: Quel problème cherchez-vous à résoudre ?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution envisagée
+      description: Décrivez le comportement souhaité.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives et conséquences
+      description: Autres approches envisagées, compromis et risques.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d'acceptation
+      description: Comment vérifier que cette évolution est terminée ?
