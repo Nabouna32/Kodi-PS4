@@ -1,6 +1,6 @@
 # Kodi-PS4
 
-Projet consacré à l'étude, au portage et à l'adaptation de [Kodi](https://kodi.tv/) sur PlayStation 4.
+Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 via [OpenOrbis](https://github.com/OpenOrbis).
 
 > **État du projet :** initialisation. L'architecture, la faisabilité technique, les versions cibles et la méthode de compilation restent à définir. Aucune compatibilité avec une console réelle n'est revendiquée à ce stade.
 
