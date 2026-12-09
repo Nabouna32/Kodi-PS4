@@ -1,12 +1,12 @@
 # Kodi-PS4
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-09 15:53 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-09 15:55 (Europe/Paris)
 
 Portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur le bundle [OrbisSDK `orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
 ## État du projet
 
-Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/orbis-sdk-v1.lock). Un test isolé valide la compilation et la liaison d'un petit programme C++ avec l'ABI Orbis. La CI récupère Kodi Omega 21.3 au commit verrouillé et tente sa configuration CMake minimale. **La configuration et la compilation complètes de Kodi ne sont pas encore validées.**
+Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/orbis-sdk-v1.lock). Un test isolé valide la compilation et la liaison d'un petit programme C++ avec l'ABI Orbis. La CI vérifie le SDK et le commit Kodi Omega 21.3, puis détecte actuellement un blocage : Kodi upstream ne définit pas de plateforme CMake Orbis. **La configuration et la compilation de Kodi ne sont pas encore validées.**
 
 ## Architecture
 
