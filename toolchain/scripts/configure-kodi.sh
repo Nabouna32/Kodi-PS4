@@ -81,6 +81,11 @@ bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
+if [[ "$MODE" == "configure" && ( ! -f "$DEPS_PREFIX/lib/pkgconfig/libass.pc" || ! -f "$DEPS_PREFIX/lib/libass.a" ) ]]; then
+  printf 'Erreur : libass Orbis n’est pas installé dans %s ; la configuration Kodi est interdite avant cette dépendance.\n' "$DEPS_PREFIX" >&2
+  exit 1
+fi
+
 printf '%s\n' '=== Outils hôtes ==='
 git --version
 cmake --version | head -n 1
@@ -152,11 +157,6 @@ if [[ "$MODE" == "--prepare-only" ]]; then
   } > "$HOST_TOOLS_DIR/summary.txt"
   printf 'Préparation validée. Configuration Kodi non lancée : libass Orbis n’est pas encore installé.\n'
   exit 0
-fi
-
-if [[ ! -f "$DEPS_PREFIX/lib/pkgconfig/libass.pc" || ! -f "$DEPS_PREFIX/lib/libass.a" ]]; then
-  printf 'Erreur : libass Orbis n’est pas installé dans %s ; la configuration Kodi est interdite avant cette dépendance.\n' "$DEPS_PREFIX" >&2
-  exit 1
 fi
 
 mkdir -p "$BUILD_DIR"
