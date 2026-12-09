@@ -20,10 +20,10 @@ if [[ "$DEPS_PREFIX" == "$SDK_ROOT" || "$DEPS_PREFIX" == "$SDK_ROOT/"* ]]; then
 fi
 
 SDK_TOOLCHAIN="$SDK_ROOT/toolchain/orbis-sdk.cmake"
-MESON_TEMPLATE="$SDK_ROOT/cmake/orbis.ini.in"
+MESON_TEMPLATE="$SDK_ROOT/toolchain/orbis.ini.in"
 COMPAT_ROOT="$SDK_ROOT/orbis-compat"
 KIT_ROOT="$SDK_ROOT"
-LINKER_SCRIPT="$KIT_ROOT/cmake/orbis-tls.ld"
+LINKER_SCRIPT="$KIT_ROOT/toolchain/orbis-tls.ld"
 COMPAT_HEADER="$COMPAT_ROOT/include/orbis_prefix.h"
 COMPAT_ARCHIVE="$COMPAT_ROOT/build/liborbis-compat.a"
 
@@ -33,6 +33,9 @@ for required in "$SDK_TOOLCHAIN" "$MESON_TEMPLATE" "$LINKER_SCRIPT" "$COMPAT_HEA
     exit 1
   fi
 done
+
+printf 'Modèle Meson officiel : %s\n' "$MESON_TEMPLATE"
+grep -nE '@ORBIS_|pkg-config|cmake =|orbis-tls\.ld' "$MESON_TEMPLATE"
 
 for tool in python3 clang clang++ llvm-ar llvm-strip pkg-config sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
