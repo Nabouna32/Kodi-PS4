@@ -43,7 +43,7 @@ for tool in python3 clang clang++ llvm-ar llvm-strip pkg-config sha256sum; do
   fi
 done
 
-mkdir -p "$DEPS_PREFIX/bin" "$DEPS_PREFIX/lib/pkgconfig" "$DEPS_PREFIX/meson"
+mkdir -p "$DEPS_PREFIX/bin" "$DEPS_PREFIX/lib/pkgconfig" "$DEPS_PREFIX/libdata/pkgconfig" "$DEPS_PREFIX/meson"
 MESON_CROSS_FILE="$DEPS_PREFIX/meson/orbis.ini"
 PKG_CONFIG_WRAPPER="$DEPS_PREFIX/bin/orbis-pkg-config"
 ORBIS_CC="$(command -v clang)"
@@ -100,14 +100,14 @@ matches = list(pkg_config_pattern.finditer(content))
 if len(matches) != 1:
     raise SystemExit("Erreur : propriété pkg_config_libdir absente ou ambiguë dans le modèle Meson officiel.")
 content = pkg_config_pattern.sub(
-    lambda match: f"{match.group(1)}'{deps_prefix}/lib/pkgconfig'{match.group(2)}",
+    lambda match: f"{match.group(1)}['{deps_prefix}/lib/pkgconfig', '{deps_prefix}/libdata/pkgconfig']{match.group(2)}",
     content,
     count=1,
 )
 
 if "cmake = 'false'" not in content:
     raise SystemExit("Erreur : le modèle Meson ne bloque pas les recherches CMake hôtes.")
-if f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'" not in content:
+if f"pkg_config_libdir = ['{deps_prefix}/lib/pkgconfig', '{deps_prefix}/libdata/pkgconfig']" not in content:
     raise SystemExit("Erreur : le cross-file Meson ne limite pas pkg-config au préfixe Orbis.")
 if "__BUNDLE__" in content or "@" in content:
     raise SystemExit("Erreur : marqueur non résolu dans le cross-file Meson généré.")
@@ -119,13 +119,13 @@ cat > "$PKG_CONFIG_WRAPPER" <<EOF
 #!/usr/bin/env bash
 set -Eeuo pipefail
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
 exec "$PKG_CONFIG_HOST" "\$@"
 EOF
 chmod 755 "$PKG_CONFIG_WRAPPER"
 
 export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"

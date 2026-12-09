@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.24)
+project(orbis_harfbuzz_smoke LANGUAGES C)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HARFBUZZ REQUIRED IMPORTED_TARGET harfbuzz)
+pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+add_executable(harfbuzz-orbis-smoke main.c)
+target_link_libraries(harfbuzz-orbis-smoke PRIVATE PkgConfig::HARFBUZZ PkgConfig::FREETYPE)

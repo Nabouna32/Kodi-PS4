@@ -21,7 +21,7 @@ done
 export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
 bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 export PKG_CONFIG="$DEPS_PREFIX/bin/orbis-pkg-config"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 BUILD_DIR="$PROJECT_ROOT/build/experiments/orbis-sdk-kodi-abi-smoke-base"

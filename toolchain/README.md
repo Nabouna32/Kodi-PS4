@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-09 20:38 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-09 20:59 (Europe/Paris)
 
 ## Bundle
 
@@ -24,7 +24,7 @@ Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbi
 
 Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `toolchain/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
 
-Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose le seul répertoire `build/deps-orbis/lib/pkgconfig`. Le cross-file Meson et CMake utilisent ce même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
+Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig` et `build/deps-orbis/libdata/pkgconfig`. Le cross-file Meson utilise les deux répertoires ; `libdata/pkgconfig` est aussi utilisé par certaines versions du module Meson pour une machine cible FreeBSD/Orbis ; Meson 1.5 peut installer dans `lib/pkgconfig`. CMake utilise le même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
 
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
@@ -34,7 +34,7 @@ La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le
 - `PKG_CONFIG_EXECUTABLE` pointe vers le lanceur du préfixe ; les appels directs héritent également d'un environnement nettoyé.
 - Une absence du préfixe ou du lanceur est une erreur explicite.
 
-Les recettes Meson doivent utiliser le cross-file généré. Les dépendances utilisent `--prefix build/deps-orbis --libdir lib` afin que leurs fichiers .pc rejoignent le répertoire interrogé. Une absence de métadonnée cible reste une erreur visible.
+Les recettes Meson doivent utiliser le cross-file généré. Le wrapper et `pkg_config_libdir` couvrent `lib/pkgconfig` (CMake/Autotools) et `libdata/pkgconfig` (emplacement également utilisé par certaines versions de Meson pour FreeBSD/Orbis). Les deux restent strictement sous le préfixe cible. Une absence de métadonnée cible reste une erreur visible.
 
 Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolation.sh) crée des paquets factices présents uniquement côté hôte et côté cible. Il vérifie que CMake/pkg-config/Meson trouvent le paquet cible, refusent le paquet hôte et conservent la découverte d'un outil natif.
 
@@ -46,7 +46,7 @@ Meson 1.5 est également verrouillé dans ce fichier pour les recettes de dépen
 
 ## Bootstrap FreeType / HarfBuzz
 
-La recette Kodi Omega 21.3 déclare un cycle explicite : harfbuzz dépend de freetype2-noharfbuzz, puis freetype2 dépend de harfbuzz. Le script scripts/build-freetype-bootstrap.sh construit donc FreeType 2.13.2 une première fois avec HarfBuzz, zlib externe, bzip2, PNG et Brotli désactivés, à partir de la version et du SHA-512 de toolchain/freetype-2.13.2.lock.
+La recette Kodi Omega 21.3 déclare un cycle explicite : harfbuzz dépend de freetype2-noharfbuzz, puis freetype2 dépend de harfbuzz. Le script scripts/build-freetype-bootstrap.sh construit donc FreeType 2.13.2 une première fois avec le support HarfBuzz désactivé et les intégrations zlib externe, bzip2, PNG et Brotli désactivées, à partir de la version et du SHA-512 de toolchain/freetype-2.13.2.lock.
 
 Cette première archive statique, ses headers et freetype2.pc sont installés dans build/deps-orbis/. Un test C compilé et lié avec le vrai toolchain Orbis vérifie le symbole d'initialisation et l'ELF produit. Cette archive est un prérequis temporaire pour HarfBuzz ; FreeType sera reconstruit avec HarfBuzz activé dans une étape ultérieure. Aucun fichier du SDK ni de la source amont n'est modifié.
 
@@ -73,3 +73,11 @@ export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
 export PATH=/chemin/vers/llvm/bin:$PATH
 scripts/test-orbis-sdk-kodi.sh
 ```
+
+## HarfBuzz Orbis
+
+La recette `scripts/build-harfbuzz.sh` construit HarfBuzz 8.3.0 depuis l’archive officielle verrouillée dans `harfbuzz-8.3.0.lock`. Elle vérifie le SHA-512, exige le FreeType bootstrap déjà installé dans le préfixe Orbis, puis utilise le cross-file Meson officiel du bundle et le wrapper pkg-config isolé.
+
+Les options suivent Kodi Omega 21.3 : `freetype=enabled`, `icu_builtin=false`, tests/docs/introspection désactivés et bibliothèque statique. Le script contrôle `libharfbuzz.a`, `harfbuzz.pc`, les headers `hb.h`/`hb-ft.h`, le symbole `hb_ft_font_create_referenced`, puis compile un smoke test Orbis qui lie HarfBuzz et FreeType. Le cache Meson est associé à ses entrées et n’est jamais supprimé automatiquement.
+
+La CI reconstruit FreeType bootstrap puis HarfBuzz sur un runner vierge ; elle ne réutilise aucun artefact local. La reconstruction de FreeType final avec HarfBuzz activé reste une étape séparée.
