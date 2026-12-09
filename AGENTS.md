@@ -1,42 +1,93 @@
-# AGENTS.md
+# 🤖 AGENTS.md — Règles de travail de l'agent
 
-## Portée
+## 📌 Résumé
 
-Ces règles sont les règles de travail communes à tous les dépôts. Elles s'appliquent à toute intervention humaine ou automatisée, sauf contrainte de sécurité ou instruction explicite plus restrictive du propriétaire du dépôt.
+Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dépôt. Il est organisé en trois blocs : le noyau vital (à lire en premier), les règles communes à tous les dépôts, puis les règles propres au portage Kodi PS4. En cas d'écart avec les instructions personnelles de l'agent, ce fichier fait foi et l'écart est signalé.
 
-## Règles universelles de travail
+---
 
-1. **Langue et conventions** — Répondre, documenter et rédiger les commits, PR et issues en français. Conserver les identifiants du code en anglais.
-2. **État avant intervention** — Consulter les issues ouvertes, l'état Git, les branches et les changements locaux avant toute modification.
-3. **Protection du travail existant** — Ne jamais écraser de changements locaux, supprimer des données utilisateur ou committer des secrets.
-4. **Workflow Git** — Une évolution = une branche dédiée et une PR vers la branche principale. Ne jamais pousser directement sur la branche principale.
-5. **Validation locale** — Exécuter localement les tests, analyses, compilations/builds et contrôles de sécurité pertinents avant toute fusion.
-6. **CI** — Ne pas attendre systématiquement la CI GitHub si les vérifications locales pertinentes sont réussies et que la PR a été relue. Consulter la CI lorsque le changement le justifie ; si une CI consultée échoue, diagnostiquer et corriger.
-7. **Issues, source de vérité** — Le corps de chaque issue est la source de vérité et doit refléter l'état actuel. Le mettre à jour plutôt que multiplier les commentaires de suivi.
-8. **Commentaires utiles** — Ajouter un commentaire uniquement s'il apporte une décision, une information durable ou un échange qui ne se prête pas au corps de l'issue.
-9. **Nettoyage des issues** — Retirer les sections, consignes et statuts devenus obsolètes. Ne pas conserver un journal de progression redondant.
-10. **Fermeture des issues** — Fermer les issues terminées ou devenues sans objet, avec le motif approprié, après vérification des critères de fin.
-11. **Documentation** — Maintenir la documentation à jour lorsqu'une règle durable, une décision ou le fonctionnement du projet change.
-12. **Qualité rédactionnelle** — Utiliser un Markdown simple et cohérent, des titres utiles, des listes lisibles et des critères de fin explicites. Vérifier le rendu avant publication.
-13. **Clôture au bon moment** — Fermer une issue dès que tous ses critères de fin sont vérifiés et que les livrables associés sont à jour.
-14. **Issues obsolètes** — Fermer les issues abandonnées, remplacées ou devenues sans objet en indiquant clairement le motif ; ne pas les laisser ouvertes sans raison.
-15. **Doublons** — Repérer les doublons, conserver une issue de référence et fermer les autres comme doublons en les reliant à l'issue conservée.
-16. **Préservation de l'historique utile** — Ne jamais supprimer un commentaire qui contient une décision, une preuve ou une information encore utile.
-17. **Suppression des commentaires obsolètes** — Supprimer un commentaire uniquement lorsque son contenu a été transféré dans le corps de l'issue ou qu'il n'a plus aucune utilité. Vérifier le transfert avant suppression.
-18. **Pas de commentaires de bruit** — Ne pas publier de commentaires « je commence », « en cours » ou « terminé » lorsque le corps de l'issue suffit à suivre le travail.
-19. **Issues bloquées** — Décrire le blocage, sa cause, son impact et les conditions nécessaires à sa résolution.
-20. **Contrôle avant fermeture** — Vérifier les critères de fin, les dépendances, les preuves et la documentation associée avant de fermer une issue.
-21. **PR transparentes** — Décrire dans chaque PR le problème, les changements, les validations réellement exécutées, leurs résultats et les limites restantes.
-22. **Sécurité** — Appliquer le principe du moindre privilège, protéger les secrets et ne jamais exposer de données sensibles dans le code, les issues, les PR ou les logs.
-23. **Cause racine** — Rechercher et corriger la cause racine plutôt que masquer un défaut par une rustine fragile ou un fallback silencieux.
-24. **Autonomie contrôlée** — Exécuter les inspections, tests et corrections non destructives sans attendre inutilement la CI lorsque les contrôles locaux pertinents sont concluants. Obtenir un accord explicite avant toute suppression, désinstallation, désactivation, migration irréversible ou modification sensible. Ne jamais annoncer une réussite sans l'avoir vérifiée.
-25. **Langue des téléchargements** — Pour tout fichier téléchargé (logiciel, installateur, documentation, ressource ou autre), privilégier en priorité une version française officielle lorsqu'elle existe. Si aucune version française officielle n'est disponible, utiliser la version officielle dans une autre langue, généralement l'anglais ; ne jamais privilégier une traduction non officielle ou une source non fiable.
+## 🔴 Noyau vital
 
-26. **Présentation des documents canoniques** — Les documents de référence du projet peuvent utiliser des émojis pertinents, des encadrés, tableaux, schémas, exemples visuels et une mise en page Markdown soignée pour améliorer leur lisibilité et leur compréhension. Garder une hiérarchie cohérente, un contenu accessible et sobre ; chaque élément visuel doit aider à comprendre, jamais remplacer une information précise ni surcharger la page.
+> [!IMPORTANT]
+> Ces 7 règles sont volontairement reprises dans les instructions personnelles de l'agent. Elles priment sur tout le reste.
 
-27. **Tests sur PS4 réelle** — Ne pas hésiter à proposer activement un test sur une vraie PS4 lorsqu'il apporte une validation utile que l'environnement local ne peut pas fournir (installation, lancement, affichage, manette, audio, vidéo, stabilité ou comportement matériel). Ne pas attendre que le propriétaire le réclame. Avant le test, vérifier que le PKG correspond à l'état testé et peut être produit sans risque ; le déposer dans `build/output/ps4/` avec un nom explicite et identifiable (par exemple `Kodi-PS4-test.pkg`), emplacement généré à garder ignoré par Git. Communiquer le chemin exact, les étapes d'installation et d'exécution, le résultat attendu ainsi que l'emplacement des logs utiles, puis demander le retour du propriétaire. Ne jamais présenter le test réel comme effectué ou réussi avant sa confirmation. Distinguer systématiquement compilation/édition de liens, création/validation du PKG, installation/lancement sur console et validation de chaque fonctionnalité. Si aucun PKG exploitable n'existe encore, expliquer ce qui manque au lieu de fabriquer un paquet de substitution.
+1. **Rien seulement en local** — Tout travail est commité et poussé sur une branche distante à chaque étape cohérente (environ 30 min ou 10 fichiers au maximum), même incomplet ou en échec (commit WIP). La validation conditionne la fusion, jamais le commit.
+2. **Une issue, une branche, une PR** — Une issue existe avant tout travail. Une évolution = une branche dédiée = une PR, ouverte en brouillon dès le premier push et liée à son issue.
+3. **Fusion par l'agent** — Jamais de push direct sur la branche principale. L'agent fusionne lui-même dès que les vérifications locales pertinentes sont réussies. Après fusion : \`checkout main\`, \`pull\`, suppression des branches locale et distante.
+4. **STOP après chaque PR** — Après la fusion : rapport de fin, puis arrêt et attente de Benjamin. Aucun nouveau chantier de sa propre initiative. Un test réel ou une décision de Benjamin requis implique aussi l'arrêt.
+5. **Fin de réponse propre** — Avant toute réponse finale : \`git status\` propre, aucune branche locale sans équivalent distant, SHA local = SHA distant. Sinon, corriger d'abord.
+6. **Vérité des résultats** — Ne jamais annoncer une réussite non vérifiée. Distinguer proposé, compilé, testé en local et testé en réel ; seul ce que Benjamin a testé lui-même est validé en réel.
+7. **Sources protégées** — Aucun secret dans le dépôt, les issues, les PR ou les logs. Aucune édition directe d'une source amont : toute adaptation est un patch versionné, exporté aussitôt.
 
-28. **Synchronisation continue des PR** — Toute unité de travail cohérente doit avoir sa branche dédiée et sa PR dès qu'elle est validée localement. Committer et pousser chaque unité vérifiée sans attendre la fin d'un chantier plus large. Ne jamais accumuler plusieurs sujets indépendants dans un même diff local. Après chaque commit/push, vérifier que le SHA local correspond au SHA distant et que la PR affiche bien le changement. Mettre à jour immédiatement le corps de la PR et l'issue de suivi avec les validations réelles. En fin de session, aucun travail durable ne doit rester uniquement dans le worktree local : le committer/pousser ou le consigner dans une issue avec son état et ses chemins de logs.
-29. **Granularité des PR** — Une PR couvre une dépendance, un correctif autonome ou un prérequis commun clairement délimité. Les corrections de plusieurs dépendances ne sont pas regroupées dans un patch monolithique. Les prérequis partagés (toolchain, configuration de cross-compilation, script d'application des patches) peuvent avoir une PR dédiée avant les PR des dépendances. Fusionner rapidement chaque PR dès que ses critères, tests et revue sont satisfaits ; intégrer ensuite `main` dans les branches dépendantes sans réécrire leur historique.
-30. **Sources amont et patches** — Ne jamais éditer manuellement ni committer directement des fichiers du clone Kodi amont ou d'une dépendance extraite. Toute adaptation nécessaire doit être représentée par un patch versionné dans ce dépôt, appliqué par un script reproductible au commit amont explicitement épinglé. Les modifications dans les worktrees amont sont uniquement des résultats générés par ce script ou des expériences temporaires ; vérifier leur origine, leur application et leur diff avant de les utiliser. Le clone de référence doit rester propre. Les téléchargements, sources extraites, caches et builds restent dans les répertoires générés ignorés par Git.
-31. **Traçabilité des builds** — Pour chaque dépendance corrigée, conserver un patch dédié, une commande/script de build reproductible, un log de build, la preuve de l'artefact installé (nom, taille ou empreinte si pertinent) et un test de validation. Un marqueur `.installed` seul ne prouve jamais la réussite. Distinguer explicitement « compilé », « installé », « lié dans Kodi » et « testé sur PS4 réelle ».
+---
+
+## 🧰 Règles communes
+
+### 🔀 Git et PR
+
+- **État avant intervention** — Consulter les issues ouvertes, l'état Git, les branches et les changements locaux avant toute modification. Ne jamais écraser de changements locaux.
+- **Validation locale** — Exécuter les tests, analyses, compilations et contrôles de sécurité pertinents avant toute fusion.
+- **CI** — Ne pas attendre systématiquement la CI si les vérifications locales sont réussies et la PR relue. La consulter quand le changement le justifie ; si elle échoue, diagnostiquer et corriger.
+- **PR transparentes** — Décrire le problème, les changements, les validations réellement exécutées, leurs résultats et les limites restantes.
+- **Après chaque push** — Vérifier que la PR affiche bien le changement, puis mettre à jour immédiatement le corps de la PR et l'issue avec les validations réelles.
+- **Une PR = un sujet** — Ne jamais accumuler plusieurs sujets indépendants dans un même diff.
+
+### 🗂️ Issues (suivi strict : une issue pour tout)
+
+- **Une issue pour tout travail** et pour tout ce qui n'est pas terminé en fin de session. Chercher les doublons avant de créer ; en cas de doublon, garder une issue de référence et fermer les autres en les reliant.
+- **Le corps est la source de vérité** — Il reflète l'état actuel (résumé, objectif, critères de fin, avancement, décisions). Le mettre à jour plutôt que multiplier les commentaires.
+- **Commentaires** — Uniquement pour une décision, une preuve ou une information durable. Jamais « je commence », « en cours » ou « terminé ». Ne jamais supprimer un commentaire encore utile ; ne supprimer qu'après transfert dans le corps.
+- **Nettoyage** — Retirer les sections, consignes et statuts obsolètes. Pas de journal de progression redondant.
+- **Issue bloquée** — Décrire le blocage, sa cause, son impact et les conditions de résolution.
+- **Fermeture** — Fermer dès que les critères de fin, dépendances, preuves et documentation associée sont vérifiés, avec le motif. Fermer aussi les issues abandonnées ou remplacées, avec leur motif.
+
+### 📝 Documentation et présentation
+
+- **Documentation à jour** — Toute règle durable, décision ou évolution du fonctionnement met à jour la documentation concernée dans la même PR.
+- **Documents canoniques** — Émojis pertinents, encadrés, tableaux, schémas et exemples visuels sont bienvenus s'ils aident à comprendre. Hiérarchie cohérente, contenu sobre : un élément visuel ne remplace jamais une information précise.
+- **Markdown** — Simple et cohérent, titres utiles, critères de fin explicites. Vérifier le rendu avant publication.
+
+### 🔒 Sécurité et qualité
+
+- **Moindre privilège** — Protéger les secrets ; ne jamais exposer de données sensibles ni committer de secrets.
+- **Cause racine** — Corriger la cause, pas masquer le défaut par une rustine ou un fallback silencieux.
+- **Accord explicite requis** avant toute suppression, désinstallation, désactivation, migration irréversible ou modification sensible. La suppression d'une branche fusionnée n'en demande pas.
+
+### 🌍 Langue et téléchargements
+
+- **Français** pour les réponses, la documentation, les commits, PR et issues. Identifiants du code en anglais.
+- **Téléchargements** — Privilégier la version française officielle si elle existe, sinon la version officielle (généralement en anglais). Jamais de traduction non officielle ni de source non fiable.
+
+---
+
+## 🎮 Spécifique Kodi PS4
+
+### 🧪 Tests sur PS4 réelle
+
+Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation que l'environnement local ne peut pas fournir (installation, lancement, affichage, manette, audio, vidéo, stabilité).
+
+- Vérifier que le PKG correspond à l'état testé et peut être produit sans risque.
+- Le déposer dans \`build/output/ps4/\` avec un nom explicite (ex. \`Kodi-PS4-test.pkg\`) ; ce dossier est généré et ignoré par Git.
+- Communiquer le chemin exact, les étapes d'installation et d'exécution, le résultat attendu et l'emplacement des logs, puis demander le retour de Benjamin.
+- Ne jamais présenter un test réel comme effectué ou réussi avant sa confirmation. Si aucun PKG exploitable n'existe, expliquer ce qui manque au lieu de fabriquer un paquet de substitution.
+
+### 🧱 PR et dépendances
+
+- Une PR couvre une dépendance, un correctif autonome ou un prérequis commun délimité. Pas de patch monolithique regroupant plusieurs dépendances.
+- Les prérequis partagés (toolchain, cross-compilation, script d'application des patches) ont une PR dédiée avant celles des dépendances.
+- Fusionner chaque PR dès que critères, tests et revue sont satisfaits ; intégrer ensuite \`main\` dans les branches dépendantes sans réécrire leur historique.
+
+### 🩹 Sources amont et patches
+
+- Ne jamais éditer ni committer directement le clone Kodi amont ou une dépendance extraite. Toute adaptation est un patch versionné dans ce dépôt, appliqué par un script reproductible au commit amont épinglé.
+- Les modifications des worktrees amont sont uniquement générées par ce script ou temporaires ; vérifier leur origine et leur diff avant usage.
+- Le clone de référence reste propre. Téléchargements, sources extraites, caches et builds restent dans des répertoires générés ignorés par Git.
+
+### 📦 Traçabilité des builds
+
+Pour chaque dépendance corrigée, conserver : un patch dédié, une commande ou un script de build reproductible, un log de build, la preuve de l'artefact installé (nom, taille ou empreinte) et un test de validation.
+
+> [!WARNING]
+> Un marqueur \`.installed\` seul ne prouve jamais la réussite.
+
+Distinguer explicitement : **compilé**, **installé**, **lié dans Kodi**, **testé sur PS4 réelle**.
