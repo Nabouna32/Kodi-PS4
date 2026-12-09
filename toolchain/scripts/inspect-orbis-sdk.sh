@@ -52,7 +52,8 @@ if [[ "$ARCHIVE" != "orbis-sdk-v1.tar.gz" ]]; then
 fi
 
 RELEASE_TAG="${RELEASE_URL##*/}"
-DOWNLOAD_URL="${RELEASE_URL%/tag/*}/releases/download/${RELEASE_TAG}/${ARCHIVE}"
+RELEASE_BASE="${RELEASE_URL%/releases/tag/*}"
+DOWNLOAD_URL="${RELEASE_BASE}/releases/download/${RELEASE_TAG}/${ARCHIVE}"
 mkdir -p "$WORK_DIR"
 rm -f -- "$ARCHIVE_PATH" "$INVENTORY_PATH"
 
