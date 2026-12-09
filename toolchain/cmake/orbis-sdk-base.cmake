@@ -33,6 +33,7 @@ set(ORBIS_MESA_SRC "${ORBIS_SDK_BUNDLE_ROOT}/mesa" CACHE PATH "Pinned Mesa sourc
 set(ORBIS_MESA_BUILD "${ORBIS_SDK_BUNDLE_ROOT}/mesa/build-orbis" CACHE PATH "Pinned Mesa build outputs" FORCE)
 
 include("${ORBIS_SDK_BUNDLE_ROOT}/toolchain/orbis-sdk.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/orbis-deps.cmake")
 # Keep the pinned bundle root available when CMake probes the target compiler.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ORBIS_SDK_BUNDLE_ROOT)
 list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)

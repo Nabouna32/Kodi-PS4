@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.0 | Dernière mise à jour : 2026-12-09 17:01 (Europe/Paris)
+> Version : 2.4 | Dernière mise à jour : 2026-12-09 17:20 (Europe/Paris)
 
 ## Objectif
 
@@ -10,12 +10,18 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 
 - La CI utilise un runner Ubuntu 24.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
-- Les versions des paquets hôtes sont verrouillées dans `toolchain/native-tools.lock`.
+- Les versions des paquets hôtes sont verrouillées dans `toolchain/native-tools.lock`, dont Meson 1.5.
 - La toolchain hôte LLVM 18 est installée explicitement ; le bundle fournit les bibliothèques et en-têtes PS4, pas le compilateur hôte.
 - Les outils exécutés pendant le build Kodi sont compilés pour l'hôte ; ils ne doivent pas recevoir la toolchain Orbis.
 - Le SDK conserve `CMAKE_SYSTEM_NAME=Generic`. Kodi reçoit une identité distincte `CORE_SYSTEM_NAME=orbis` via un wrapper propre au projet.
 - Toute adaptation Kodi est un patch versionné, appliqué après vérification au commit amont exact ; le clone de référence n'est jamais édité directement.
 - Les fonctionnalités optionnelles ne sont désactivées que lorsqu'elles sont réellement facultatives pour le profil visé.
+- Le préfixe cible `build/deps-orbis/` reste hors du SDK et hors du contrôle de version.
+- CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
+- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe.
+- Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config.
+- Un smoke test configure et compile un programme C++ avec la vraie toolchain CMake Orbis ; il contrôle l'ELF et l'ABI 16 bits sans exécuter le programme sur PS4.
+- Le mode de configuration normal exige `libass.a` et `libass.pc` avant tout checkout Kodi ; une absence bloque sans créer de source ni de build Kodi.
 - La configuration CMake et la compilation sont deux validations distinctes.
 - Une erreur observée est corrigée à sa cause, dans une PR ciblée.
 - Une CI verte ne valide que les commandes réellement exécutées ; le fonctionnement sur PS4 nécessite un test matériel.
@@ -25,31 +31,38 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | Étape | Validation |
 | --- | --- |
 | 1. OrbisSDK | Télécharger l'archive épinglée, vérifier SHA-256, exécuter `verify.sh`, inventorier son contenu. |
-| 2. Toolchain | Installer LLVM 18, vérifier les outils hôtes et charger la toolchain de base du bundle. |
-| 3. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
-| 4. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
-| 5. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques de développement natives. |
-| 6. Préfixe cible | Construire les dépendances Orbis hors du SDK et isoler CMake/pkg-config. |
-| 7. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/`, hors des sources. |
-| 8. Kodi | Compiler Kodi avec les options minimales validées. |
-| 9. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
-| 10. Packaging | Préparer et valider un PKG à partir des fichiers réellement disponibles. |
+| 2. Toolchain | Installer LLVM 18, Meson 1.5, vérifier les outils hôtes et charger la toolchain du bundle. |
+| 3. Préfixe | Créer `build/deps-orbis/` hors du SDK et générer le cross-file Meson officiel. |
+| 4. CMake/ABI | Configurer et compiler le smoke test C++ avec la vraie toolchain Orbis ; vérifier ELF, libkernel et wchar_t 16 bits. |
+| 5. Isolation | Tester les recherches CMake/pkg-config/Meson avec des paquets factices hôte et cible. |
+| 6. Garde-fou | Vérifier que la configuration refuse de démarrer avant le checkout Kodi si libass est absent. |
+| 7. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
+| 8. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
+| 9. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques natives. |
+| 10. Dépendances | Construire chaque dépendance Orbis dans une PR distincte, puis vérifier headers, archives et .pc. |
+| 11. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/` après installation de libass. |
+| 12. Kodi | Compiler Kodi avec les options minimales validées. |
+| 13. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
+| 14. Packaging | Préparer et valider un PKG à partir des fichiers réellement disponibles. |
 
 ## Répertoires générés
 
 - `upstream/kodi/` : checkout amont au commit verrouillé, puis patch appliqué par le script.
 - `build/orbis-sdk-inspection/` : archive, SDK extrait et inventaire.
 - `build/kodi-host-tools/` : outils natifs exécutés pendant la configuration et le build.
-- `build/deps-orbis/` : préfixe des bibliothèques cibles, séparé du SDK.
+- `build/deps-orbis/` : préfixe des bibliothèques cibles, wrapper pkg-config, cross-file Meson et journaux de contrôle.
+- `build/experiments/orbis-sdk-kodi-abi-smoke-base/` : configuration et compilation du smoke test ABI C++.
 - `build/kodi-configure/` : cache CMake, fichiers Ninja et journaux de configuration.
 
 Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et ne doivent pas être versionnés.
 
 ## CI actuelle
 
-Le workflow `Kodi Platform Prerequisites` installe les versions verrouillées de LLVM 18 et des bibliothèques natives TexturePacker, vérifie le bundle, récupère Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte. Il publie les journaux et un résumé explicite. Il ne lance pas la configuration CMake de Kodi : celle-ci a été tentée et s'arrête sur la dépendance obligatoire `ASS>=0.15.0`, absente du préfixe Orbis.
+Le workflow `Kodi Platform Prerequisites` installe les versions verrouillées de LLVM 18, Meson 1.5 et des bibliothèques natives TexturePacker. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
 
-La chaîne de dépendances et l'isolation du préfixe cible sont suivies dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Après leur construction, la CI reprendra la configuration CMake puis lancera `cmake --build` uniquement si la configuration passe.
+La CI ne lance pas la configuration CMake de Kodi : celle-ci a été tentée et s'arrête sur la dépendance obligatoire `ASS>=0.15.0`, absente du préfixe Orbis. Le mode de configuration normal exige maintenant explicitement `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
+
+La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). Les dépendances FriBidi, FreeType, HarfBuzz et libass seront construites dans des PR séparées. La CI reprendra la configuration Kodi puis lancera `cmake --build` uniquement lorsque toutes les dépendances cibles seront installées.
 
 La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni la pile Linux GBM/DRM. Elle ne fournit pas encore de backend fenêtre, de rendu, d'entrée ou d'audio Orbis. Une compilation éventuelle ne prouverait donc pas que Kodi est exécutable sur PS4.
 
@@ -60,3 +73,5 @@ La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni
 - [Verrou outils natifs](../toolchain/native-tools.lock)
 - [Toolchain](../toolchain/README.md)
 - [Issue de suivi](https://github.com/Nabouna32/Kodi-PS4/issues/18)
+- [Préfixe de dépendances](https://github.com/Nabouna32/Kodi-PS4/issues/33)
+- [Isolation du préfixe](https://github.com/Nabouna32/Kodi-PS4/issues/34)
