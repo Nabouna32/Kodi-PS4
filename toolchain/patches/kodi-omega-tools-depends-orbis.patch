@@ -139,5 +139,3 @@ index ffed3ce..c8d3498 100644
 +if(OS STREQUAL freebsd)
 +  set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 +endif()
-@@ -221 +269,0 @@ set(KODI_DEPENDSBUILD 1)
--
