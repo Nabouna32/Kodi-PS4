@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-09 20:59 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-09 21:12 (Europe/Paris)
 
 ## Bundle
 
@@ -43,6 +43,14 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 24.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
 Meson 1.5 est également verrouillé dans ce fichier pour les recettes de dépendances cibles.
+
+## BZip2 Orbis
+
+La recette Kodi Omega 21.3 déclare BZip2 comme dépendance directe de FreeType final et impose `FT_REQUIRE_BZIP2=ON`. Le bundle OrbisSDK ne fournit pas BZip2 ; la recette `scripts/build-bzip2-orbis.sh` construit donc la version 1.0.8 verrouillée dans `bzip2-1.0.8.lock` depuis l'archive officielle Sourceware, avec le SHA-512 de la recette Kodi.
+
+Le script utilise le Makefile amont sans le modifier, transmet explicitement le compilateur Clang, `llvm-ar`, `llvm-ranlib` et les options Orbis, puis construit uniquement la cible `libbz2.a`. Le `Makefile.patch` Kodi n'est pas appliqué : ses modifications des valeurs par défaut hôtes sont remplacées par les variables de ligne de commande et sa suppression des exécutables de test est inutile puisque la cible `all` n'est jamais appelée. Seuls `libbz2.a` et `bzlib.h` sont installés dans le préfixe cible ; aucun exécutable BZip2 hôte n'y est copié.
+
+CMake `FindBZip2` doit résoudre le header et l'archive depuis `build/deps-orbis/`. Le smoke test compile et lie les API de compression/décompression dans un ELF Orbis, puis vérifie l'architecture ELF et la dépendance à `libkernel.so`. Il ne peut pas exécuter ce binaire sur le poste hôte ; l'exécution PS4 réelle reste une validation séparée.
 
 ## Bootstrap FreeType / HarfBuzz
 
