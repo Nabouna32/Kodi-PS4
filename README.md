@@ -1,6 +1,6 @@
 # Kodi-PS4
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-09 15:50 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-09 15:53 (Europe/Paris)
 
 Portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur le bundle [OrbisSDK `orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
@@ -16,7 +16,7 @@ Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/
 - Rendu visé : Kodi GLES, EGL Orbis, Mesa Zink/RADV.
 - ABI C++ : `wchar_t` 16 bits.
 
-Les options facultatives sont désactivées dans le profil initial de configuration. Les dépendances nécessaires seront déterminées par les erreurs réelles de CMake et de compilation. Aucune adaptation Kodi n'est appliquée à ce stade.
+Les outils de compilation hôtes LLVM 18 sont installés séparément du bundle, qui fournit les bibliothèques et en-têtes PS4. Les options facultatives sont désactivées dans le profil initial de configuration. Les dépendances nécessaires seront déterminées par les erreurs réelles de CMake et de compilation. Aucune adaptation Kodi n'est appliquée à ce stade.
 
 ## Démarrage
 
