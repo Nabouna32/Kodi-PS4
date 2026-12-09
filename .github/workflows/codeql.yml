@@ -29,6 +29,9 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
 
+      - name: Vérifier la syntaxe des scripts shell
+        run: bash -n toolchain/scripts/inspect-orbis-sdk.sh toolchain/scripts/test-orbis-sdk-kodi.sh
+
       - name: Détecter les sources C/C++
         id: detect
         shell: bash

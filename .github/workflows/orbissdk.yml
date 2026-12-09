@@ -1,0 +1,42 @@
+name: OrbisSDK
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/orbissdk.yml'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/orbissdk.yml'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-bundle:
+    name: Inspecter le bundle OrbisSDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Vérifier la syntaxe Bash
+        run: bash -n toolchain/scripts/inspect-orbis-sdk.sh toolchain/scripts/test-orbis-sdk-kodi.sh
+
+      - name: Télécharger, vérifier et inventorier OrbisSDK
+        run: bash toolchain/scripts/inspect-orbis-sdk.sh
+
+      - name: Publier l'inventaire
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbis-sdk-inventory
+          path: build/orbis-sdk-inspection/inventory.txt
+          if-no-files-found: error
+          retention-days: 14
