@@ -1,0 +1,14 @@
+diff --git a/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj b/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj
+index 1aaa07c..7666dfe 100644
+--- a/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj
++++ b/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj
+@@ -4 +4 @@
+-    <TargetFramework>netcoreapp3.0</TargetFramework>
++    <TargetFramework>net10.0</TargetFramework>
+diff --git a/PkgTool.Core/PkgTool.Core.csproj b/PkgTool.Core/PkgTool.Core.csproj
+index 10e4e0b..64c69f8 100644
+--- a/PkgTool.Core/PkgTool.Core.csproj
++++ b/PkgTool.Core/PkgTool.Core.csproj
+@@ -5 +5 @@
+-    <TargetFramework>netcoreapp3.0</TargetFramework>
++    <TargetFramework>net10.0</TargetFramework>
