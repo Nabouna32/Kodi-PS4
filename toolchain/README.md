@@ -1,132 +1,25 @@
-# 🧰 Intégration de la chaîne de compilation
+# 🧰 OrbisSDK
 
-> Version : 2.4 | Dernière mise à jour : 2026-12-09 15:16 (Europe/Paris)
+> Version : 1.0 | Dernière mise à jour : 2026-12-09 15:36 (Europe/Paris)
 
-Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
+## Bundle
 
-## 📦 Bundle SDK épinglé
+Le projet utilise le bundle officiel `orbis-sdk-v1`, défini dans [`orbis-sdk-v1.lock`](orbis-sdk-v1.lock). La version de l'archive et son SHA-256 sont la référence unique.
 
-La référence canonique est `toolchain/orbis-sdk-v1.lock`. L'archive officielle `orbis-sdk-v1.tar.gz` est épinglée par SHA-256 :
+Téléchargement : [release orbis-sdk-v1](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
-```text
-f4f079a4df334b46a76996f895283904283d6a006f97102aafaa53d4ecfc9622
-```
+Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce contrôle et inventorie son contenu avant toute configuration de Kodi.
 
-Le bundle intègre les fichiers SDK issus d'OpenOrbis 0.5.4, `orbis-compat` et Mesa 26.3.0-devel/RADV. Cette provenance ne signifie pas qu'un second SDK OpenOrbis doit être installé : **`orbis-sdk-v1` est l'unique bundle à installer et à utiliser**. `verify.sh` vérifie les empreintes, la cohérence de la paire Mesa/orbis-compat et le gate de publication. Après extraction, exécuter `./verify.sh` depuis sa racine.
+## ABI
 
-Le bundle est installé localement hors du dépôt. Tous les scripts et wrappers reçoivent son chemin via `ORBIS_SDK_BUNDLE` ; aucun chemin personnel n'est codé en dur. Le wrapper CMake dérive lui-même les chemins internes du SDK, notamment la variable fournisseur `OO_PS4_TOOLCHAIN` : ne pas exporter cette variable manuellement ni pointer vers une autre installation.
+L'ABI Orbis utilise `wchar_t` sur 16 bits. Le test autonome `scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ pour vérifier cette propriété.
 
-> [!WARNING]
-> Ne pas sourcer `env.sh` dans la procédure CMake : ce script matérialise `toolchain/orbis.ini` à partir de `orbis.ini.in` directement dans le bundle. Ce fichier généré n'est pas dans `SHA256SUMS` et fait échouer `verify.sh`. Les scripts du projet n'en ont pas besoin. Si `env.sh` a été utilisé pour un build Meson, supprimer uniquement le `toolchain/orbis.ini` généré après ce build, puis relancer `./verify.sh <racine-du-bundle>`.
+## Outils
 
-## 🔧 Toolchain CMake du projet
-
-Le nom du fichier fournisseur est `toolchain/orbis-sdk.cmake` (et non `orbis.cmake`). Utiliser `toolchain/cmake/orbis-sdk-kodi.cmake`, pas directement la toolchain fournisseur. Le wrapper force les quatre composants (`sdk`, `orbis-compat`, sources Mesa et archives Mesa) à provenir du même bundle et ajoute `-fshort-wchar` aux compilations C++. Le test ABI impose `sizeof(wchar_t) == 2` et lie un programme utilisant `std::wstring`. Le renderer doit être explicite : `APP_RENDER_SYSTEM=gles`. Le wrapper rejette `gl`, car le bundle ne fournit pas de frontend desktop `libGL.a`. Les variables de plateforme `ORBIS_SDK_BUNDLE_ROOT`, `DEPENDS_PATH`, `NATIVEPREFIX` et `APP_RENDER_SYSTEM` sont propagées aux projets `try_compile` de CMake.
-
-Pour préparer le worktree Kodi Omega 21.3 épinglé, exécuter :
-
-```bash
-toolchain/scripts/apply-kodi-omega-overlay.sh build/worktrees/kodi-omega-orbis-sdk
-```
-
-Le script vérifie le commit amont et exige un worktree propre, applique les patches versionnés puis copie l’overlay. Il modifie volontairement le worktree de build ; ne pas l’exécuter sur le clone de référence.
+Le test ABI requiert Linux, Bash, CMake, Ninja, Clang++, LLVM, LLD et readelf. Le chemin du bundle est fourni par `ORBIS_SDK_BUNDLE`.
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
 export PATH=/chemin/vers/llvm/bin:$PATH
-
-toolchain/scripts/test-orbis-sdk-kodi.sh
-toolchain/scripts/test-orbis-sdk-kodi-toolchain.sh  # après tools/depends/configure
-toolchain/scripts/test-orbis-egl-zink.sh
+scripts/test-orbis-sdk-kodi.sh
 ```
-
-Le test ABI seul conserve ses journaux dans `build/experiments/orbis-sdk-kodi-abi-smoke-base/`. Le test complet du wrapper et de l'overlay conserve ses journaux dans `build/experiments/orbis-sdk-kodi-toolchain-smoke/`, notamment `overlay/build.log`.
-
-> [!NOTE]
-> Cet avertissement fournisseur `gate=unproven` est un faux positif documenté plus bas. Les sondes valident le chemin ELF/EGL/GLES/Zink/RADV utilisé ici, mais pas la totalité de Kodi ni son fonctionnement sur PS4 réelle.
-
-## 🧰 Dépendances Kodi et incrémentalité
-
-La toolchain, l'ABI C++ et le lien de l'overlay EGL/GLES/RADV sont validés par les tests isolés ci-dessus. La configuration et la compilation complètes de Kodi ne sont pas encore validées.
-
-Des essais locaux ont permis de compiler CMake natif 3.26.4 ainsi que plusieurs dépendances natives et cible. Toutefois, les adaptations des Makefiles Kodi correspondantes sont en cours de découpage en patches indépendants ; elles ne font pas partie de cette PR tant que leurs PR dédiées ne sont pas fusionnées. Les artefacts locaux ne constituent donc pas encore une installation reproductible depuis `main`.
-
-Pour les tests CMake de ce dépôt, les commandes `cmake --build`/Ninja sont relancées sans supprimer le répertoire de build : le générateur ne recompile que les entrées invalidées. Les exécutions répétées des sondes ont confirmé `ninja: no work to do` lorsqu'aucune entrée ne change. Le graphe complet `tools/depends` reste à valider séparément, dépendance par dépendance. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
-
-
-## 🧪 Résultats matériels EGL/Zink
-
-Les résultats détaillés des essais PS4, les klogs, les PKG historiques et leur interprétation sont centralisés dans [docs/architecture-graphique.md](../docs/architecture-graphique.md). Le suivi des actions de retest sur console est maintenu dans [l'issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Cette documentation toolchain ne duplique pas ces résultats.
-
-## 🎮 Sonde EGL / GLES / Zink / RADV
-
-Le bundle contient une plateforme EGL Orbis native. Elle sélectionne Zink, expose une surface fenêtre et transmet les swaps via Kopper, Vulkan et le WSI Orbis vers `sceVideoOut`. La sonde de projet crée un contexte GLES2, demande une surface fenêtre et appelle `eglSwapBuffers` :
-
-```bash
-export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export PATH=/chemin/vers/llvm/bin:$PATH
-
-toolchain/scripts/test-orbis-egl-zink.sh
-```
-
-Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles EGL, GLES, Zink, RADV et WSI. Il génère un EBoot dans `build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/`. Seul le test sur PS4 confirme l'initialisation EGL et l'image affichée.
-
-Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple-definition`, conformément au script `glrun.sh` du commit Mesa épinglé. Les tables de dispatch générées par Mesa utilisent des références faibles : `--start-group` seul laisse certains pointeurs nuls et provoque un saut à l'adresse zéro dès `eglInitialize`. La sonde OpenGL ne lie pas le shim `vkloader`, réservé aux applications qui appellent directement l'API Vulkan. Le bundle ne fournit pas de frontend desktop `libGL.a` : la configuration Kodi actuelle exige donc `APP_RENDER_SYSTEM=gles`. Pour `gl`, il faudra d'abord construire et valider un frontend Mesa desktop distinct.
-
-## 📦 Packaging PS4 : état actuel
-
-Aucun script de packaging EGL/Zink reproductible n'est actuellement livré dans le dépôt. Les anciens scripts d'entrée ont été retirés : l'un était un stub qui échouait systématiquement, l'autre une ancienne sonde SDL2/Piglet désactivée.
-
-La génération d'un nouveau PKG reste une étape future. Avant de l'implémenter, la CI doit inspecter l'archive `orbis-sdk-v1`, retrouver les chemins réels de `libSceFios2.prx`, `libc.prx` et `right.sprx`, puis vérifier leurs empreintes à partir du lock. Les empreintes seules ne prouvent pas que les fichiers sont présents. Aucun second SDK OpenOrbis ne doit être utilisé.
-
-Les PKG historiques KODI26003 à KODI26005 ont été construits dans un environnement antérieur et ne prouvent pas que leur packaging est reproductible depuis le bundle unique actuel. Leurs résultats restent documentés dans [l'architecture graphique](../docs/architecture-graphique.md) et le test matériel reste suivi dans [l'issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Le travail CI est suivi dans [l'issue #18](https://github.com/Nabouna32/Kodi-PS4/issues/18).
-
-### ⚠️ PkgTool et OpenSSL
-
-Le bundle inclut encore un PkgTool.Core autonome ciblant .NET Core 3.0, qui cherche OpenSSL 1.1 et ne fonctionne pas directement sur Ubuntu 26.04/OpenSSL 3. Le projet reconstruit LibOrbisPkg depuis le commit épinglé `72370ca3739e0708250695046b3886e50452dee7` avec le SDK .NET `10.0.405`. N'installer ni ne télécharger OpenSSL 1.1 pour contourner ce problème.
-
-### ⚠️ Avertissement CMake fournisseur
-
-Le fichier CMake du bundle cherche la chaîne `gate=unproven` dans tout `BUNDLE.txt` et la trouve dans un commentaire, alors que la valeur effective est `gate=pass`. L'avertissement est donc erroné ; `verify.sh` passe. Le projet ne modifie pas le bundle fournisseur pour le masquer.
-
-### ⚖️ Licences
-
-Lire `LICENSING.md` et `NOTICE.md` dans le bundle avant toute redistribution. Son audit recense encore des incertitudes sur des notices et certaines origines. Ne pas supposer que la réussite de `verify.sh` constitue une validation juridique.
-
-## 🧰 PkgTool.Core : construction .NET 10
-
-Les scripts `build-pkgtool.sh`, `pkgtool.sh` et `test-pkgtool.sh` reconstruisent PkgTool depuis LibOrbisPkg épinglé et valident les opérations SFO et PKG. Ils sont conservés comme outil du projet, indépendamment du binaire .NET Core 3.0 fourni par le bundle.
-
-Prérequis : Linux x86-64, Bash, curl, git, tar, .NET SDK 10.0.405 ou accès à Microsoft pour le bootstrap, et OpenSSL 3. Aucun changement de bibliothèque système n'est requis.
-
-### Versions et provenance
-
-| Élément | Version / référence |
-| --- | --- |
-| SDK .NET | `10.0.405` |
-| Runtime .NET | `10.0.16` |
-| Archive Linux x64 | [Microsoft .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), SHA-512 vérifié avant extraction |
-| SHA-512 | `04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5` |
-| Sources LibOrbisPkg | [commit épinglé](https://github.com/maxton/LibOrbisPkg/tree/72370ca3739e0708250695046b3886e50452dee7), LGPL-3.0 |
-| Adaptation | `toolchain/patches/liborbispkg-net10.patch` |
-
-Le script `build-pkgtool.sh` réutilise .NET 10.0.405 s'il est déjà dans le `PATH` ou défini par `KODI_PS4_DOTNET`. Sinon, il télécharge l'archive Microsoft, vérifie son SHA-512 et l'extrait sous `build/tools/`. Les sources, caches NuGet et sorties compilées restent sous `build/`.
-
-Commandes utiles :
-
-```bash
-toolchain/scripts/build-pkgtool.sh
-toolchain/scripts/pkgtool.sh version
-toolchain/scripts/test-pkgtool.sh
-```
-
-Le script définit `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` pour ne pas dépendre du paquet ICU de l'hôte. Les avertissements amont `CA2022`, `SYSLIB0021` et `SYSLIB0048` restent visibles et ne sont pas supprimés. L'extraction PFS/PKG et le déchiffrement EEKPfs restent à auditer avant validation.
-
-## 🔁 Workflow de build
-
-Le déroulement canonique — CI fraîche, corrections ciblées en PR, builds locaux incrémentaux lorsque le poste est disponible — est défini dans [docs/workflow-build.md](../docs/workflow-build.md). Ce document fait foi pour l'ordre des étapes et les preuves attendues.
-
-## 🔎 Références
-
-- [Architecture graphique et statut des tests](../docs/architecture-graphique.md)
-- [Issue #12 — migration SDK et validation Zink/RADV](https://github.com/Nabouna32/Kodi-PS4/issues/12)
