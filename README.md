@@ -1,6 +1,6 @@
 # Kodi-PS4
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 12:51 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
 
 Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur la distribution figée [`orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
