@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-09 05:46 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-09 10:55 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -47,9 +47,18 @@ Le test ABI seul conserve ses journaux dans `build/experiments/orbis-sdk-kodi-ab
 
 ## 🧰 Dépendances natives Kodi et CMake
 
-Kodi Omega 21.3 épingle CMake natif 3.26.4 dans `tools/depends`. Son script `./bootstrap` échoue actuellement pendant les tests de fonctionnalités du compilateur avec GCC 15.2. Un build isolé de la même version CMake 3.26.4, configuré et compilé avec le CMake hôte 4.2.3, a réussi ; cette méthode n'est pas encore intégrée au Makefile natif ni installée dans `NATIVEPREFIX/bin`. Ne pas créer de marqueur `.installed` tant que le binaire réel n'est pas installé et vérifié.
+Kodi Omega 21.3 épingle CMake natif 3.26.4 dans `tools/depends`. Son script `./bootstrap` échoue avec GCC 15.2 pendant les tests de fonctionnalités du compilateur. Le Makefile natif utilise maintenant le CMake hôte 4.2.3 pour configurer et compiler la version épinglée, puis l'installer dans `NATIVEPREFIX/bin`. Installation vérifiée : `cmake --version` retourne `3.26.4` et le marqueur `.installed-x86_64-linux-native` est créé après vérification du binaire.
 
-Les premières dépendances natives `liblzo2`, `libpng` et `giflib` ont été compilées. La configuration CMake complète de Kodi n'a pas encore été atteinte ; les dépendances restantes et l'intégration du CMake natif restent suivies dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+Le Makefile utilise une cible `cmake-build` phony qui invoque `cmake --build` à chaque appel ; le générateur incrémental ne recompile que les sources invalidées. Un second passage a confirmé qu'aucun fichier CMake n'a été recompilé et que l'installation était déjà à jour. La sonde EGL/Zink suit le même principe : après sa compilation, `ninja -n` retourne `no work to do`.
+
+Les dépendances natives `liblzo2`, `libpng` et `giflib` ont été compilées. Plusieurs dépendances cible sont en cours de construction ; la configuration CMake complète de Kodi n'a pas encore été atteinte. L'invalidation transitive entre dépendances reste à auditer avant de considérer tout le graphe `tools/depends` comme reproductible. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+
+
+## 🧪 Résultat du test matériel EGL/Zink
+
+Le klog de `KODI26004` confirme `EGL 1.5`, `GL_VERSION=OpenGL ES 3.2` et `GL_RENDERER=zink Vulkan 1.3 (PlayStation 4 Liverpool / RADV ORBIS)`. Le WSI initialise le scan-out 1920×1080 et entre dans `queue_present`, mais l'écran est resté noir. À la fermeture, la PS4 signale `CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC` (`0xa0d0c00a`) ; le rapport système précise qu'il ne s'agit pas d'un crash GPU.
+
+Le PKG `KODI26005` (`build/output/ps4/retest-multiframe/Kodi-PS4-EGL-Zink-smoke.pkg`, SHA-256 `682ccaade32e21dbe6949749e7afe0ba8b1dcdbddd0fdf9d9e225b62ea7772f2`) soumet trois frames et appelle `glFinish` pour tester le présent différé d'une frame. Il est validé localement ; le test PS4 reste en attente.
 
 ## 🎮 Sonde EGL / GLES / Zink / RADV
 

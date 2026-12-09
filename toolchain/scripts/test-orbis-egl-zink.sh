@@ -30,7 +30,7 @@ for dependency in libSceGnmDriver.so libSceVideoOut.so libkernel.so; do
   readelf -d "$artifact" | grep -Fq "[$dependency]"
 done
 symbols="$(llvm-nm "$artifact")"
-for symbol in eglGetDisplay eglInitialize eglCreateWindowSurface eglSwapBuffers glGetString dri2_initialize_orbis zink_create_screen vk_icdGetInstanceProcAddr wsi_orbis_scanout_create; do
+for symbol in eglGetDisplay eglInitialize eglCreateWindowSurface eglSwapBuffers glGetString glFinish dri2_initialize_orbis zink_create_screen vk_icdGetInstanceProcAddr wsi_orbis_scanout_create sceKernelUsleep; do
   grep -Fq "$symbol" <<< "$symbols"
 done
 

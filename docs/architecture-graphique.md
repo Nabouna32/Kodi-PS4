@@ -1,10 +1,10 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-09 05:46 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-09 10:55 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le portage conserve le renderer standard de Kodi. EGL Orbis relie Zink/Kopper à l'ICD RADV, puis au WSI `sceVideoOut`. Les deux premiers essais ont isolé deux problèmes successifs : modules runtime absents du PKG, puis dispatch RADV nul pendant `eglInitialize`. Le nouveau PKG `KODI26003` est validé localement ; son retest sur PS4 reste attendu.
+Le portage conserve le renderer standard de Kodi. EGL Orbis relie Zink/Kopper à l'ICD RADV, puis au WSI `sceVideoOut`. Le test matériel `KODI26004` confirme EGL 1.5, GLES 3.2 et le renderer Zink/RADV, mais l'écran reste noir et la suspension déclenche un timeout GPU. Le PKG `KODI26005` teste trois swaps successifs et `glFinish` ; son retest matériel reste attendu.
 
 ## 🧱 Chaîne retenue
 
@@ -72,7 +72,7 @@ La sonde EGL/GLES :
 - **KODI26002 — échec pendant `eglInitialize` :** les modules `libSceFios2.prx` et `libc.prx` sont désormais chargés. Le log montre `SIGSEGV`, `RIP = 0` et un saut indirect depuis `vk_tramp_GetPhysicalDeviceProperties2` vers une adresse nulle. La pile symbolisée passe par `radv_init_wsi` → `wsi_device_init` → `vk_tramp_GetPhysicalDeviceProperties2`. La cause était la définition faible `vk_common_GetPhysicalDeviceProperties2` non extraite de l'archive RADV dans le lien statique.
 - **Correction locale :** la sonde lie désormais tout l'ICD RADV et autorise les définitions dupliquées générées également présentes dans Gallium. Elle ne lie plus le shim `vkloader`, inutile au chargement ICD interne de Zink.
 
-### Nouveau PKG à tester
+### KODI26003 — correction RADV initiale
 
 - **Titre :** Kodi PS4 EGL Zink Smoke (RADV link fix)
 - **Title ID :** `KODI26003`
@@ -81,20 +81,42 @@ La sonde EGL/GLES :
 - **Taille :** 48 824 320 octets
 - **Validation locale :** EBoot produit par `create-fself`, symbole RADV vérifié dans l'ELF, modules runtime présents dans le GP4, `pkg_validate` réussi.
 
-Le programme doit afficher un fond bleu uniforme, puis écrire dans les logs la version EGL, `GL_VERSION`, `GL_RENDERER` et `PASS`. Suivi du retest matériel : [issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13).
+`KODI26003` corrigeait le dispatch RADV et a été validé localement. Le klog fourni ensuite concerne toutefois `KODI26004`, pas `KODI26003`.
 
-Pour capturer les logs, démarrer avant le lancement du PKG :
+### KODI26004 — premier test de frame persistante
+
+- **Title ID :** `KODI26004`
+- **Fichier :** `build/output/ps4/retest-persistent-frame/Kodi-PS4-EGL-Zink-smoke.pkg`
+- **SHA-256 :** `09337cc22343ba430ce7845333e7728002ca40558514774eac928ff9c2cb4386`
+- **Taille :** 48 824 320 octets
+
+Le klog confirme `EGL 1.5`, `GL_VERSION=OpenGL ES 3.2`, `GL_RENDERER=zink Vulkan 1.3 (PlayStation 4 Liverpool / RADV ORBIS)` et `PASS`. Le WSI indique `scan-out up` en 1920×1080, quatre buffers et `present is DEFERRED by one frame`, puis `queue_present entered - image 0, scanout present`. L'écran est néanmoins resté noir selon le test visuel.
+
+À la fermeture via le menu PS, la suspension déclenche `0xa0d0c00a (CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC)` et `submitDone() is not called`. Le rapport GPU précise `This is NOT Gpu crash`. Il s'agit donc d'un timeout de soumission/synchronisation pendant la suspension, pas d'un crash RADV à l'initialisation.
+
+### Nouveau PKG à tester — KODI26005 multi-frame
+
+- **Title :** Kodi PS4 EGL Zink Smoke (multi-frame)
+- **Title ID :** `KODI26005`
+- **Fichier :** `build/output/ps4/retest-multiframe/Kodi-PS4-EGL-Zink-smoke.pkg`
+- **SHA-256 :** `682ccaade32e21dbe6949749e7afe0ba8b1dcdbddd0fdf9d9e225b62ea7772f2`
+- **Taille :** 48 824 320 octets
+- **Validation locale :** EBoot produit, symbole `glFinish` présent, modules runtime inclus et `pkg_validate` réussi.
+
+La sonde soumet trois frames bleues successives via `eglSwapBuffers`, appelle ensuite `glFinish`, puis conserve la surface et le contexte actifs. Cette variante teste l'hypothèse selon laquelle le WSI diffère la présentation d'une frame et que le test à un seul swap ne faisait jamais avancer cette file.
+
+Pour capturer les logs, démarrer avant le lancement :
 
 ```bash
 PS4_IP=<IP_DE_LA_PS4> \
-PS4_LOG_DIR="$PWD/build/output/ps4/retest-radv-linkfix/logs" \
+PS4_LOG_DIR="$PWD/build/output/ps4/retest-multiframe/logs" \
 /chemin/vers/orbis-sdk-v1/orbis-compat/scripts/ps4/logs.sh klog
 ```
 
-Installer `KODI26003` depuis Package Installer puis le lancer depuis le menu de la console. Si l'écran reste noir ou si le programme échoue, conserver le log complet et le code d'erreur. Le test doit être interrompu si la console se bloque ; ne pas conclure à un succès à partir du seul lancement de l'application.
+Installer `KODI26005` depuis Package Installer puis le lancer. Vérifier l'apparition du fond bleu, les trois lignes `FRAME: submitted`, `PASS` et l'absence de timeout à la fermeture. Conserver le klog complet même si l'écran reste noir. En cas de gel, ne pas multiplier les tentatives.
 
 > [!IMPORTANT]
-> **État réel :** le lien statique corrigé, l'ELF, l'EBoot et le PKG sont compilés et validés localement. `KODI26002` a été exécuté sur la PS4 et a crashé pendant `eglInitialize`. `KODI26003` n'a pas encore été installé ni exécuté sur console. L'initialisation EGL, le renderer réellement sélectionné et l'affichage restent à confirmer.
+> **État réel :** EGL, GLES3.2 et Zink/RADV sont initialisés sur PS4 réelle par `KODI26004`, mais l'affichage n'est pas validé et sa fermeture provoque un timeout de suspension GPU. `KODI26005` est seulement compilé, packagé et validé localement ; son exécution réelle reste à faire. Le suivi matériel est dans l'[issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13).
 
 ## ⚠️ Limites et risques connus
 
