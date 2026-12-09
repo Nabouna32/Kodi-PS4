@@ -11,7 +11,7 @@ Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/
 ## Architecture
 
 - Cible : PlayStation 4 / Orbis OS.
-- Sources : Kodi Omega 21.3, commit amont épinglé dans la configuration du projet.
+- Sources : Kodi Omega 21.3.
 - SDK : bundle unique `orbis-sdk-v1`.
 - Rendu visé : Kodi GLES, EGL Orbis, Mesa Zink/RADV.
 - ABI C++ : `wchar_t` 16 bits.
