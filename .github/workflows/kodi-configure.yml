@@ -1,0 +1,61 @@
+name: Kodi Configure
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'docs/workflow-build.md'
+      - 'README.md'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'docs/workflow-build.md'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configure:
+    name: Configurer Kodi Omega 21.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Vérifier et inventorier OrbisSDK
+        env:
+          ORBIS_SDK_KEEP_EXTRACTED: '1'
+        run: bash toolchain/scripts/inspect-orbis-sdk.sh
+
+      - name: Transmettre la racine du SDK
+        run: echo "ORBIS_SDK_BUNDLE=$(cat build/orbis-sdk-inspection/sdk-root.txt)" >> "$GITHUB_ENV"
+
+      - name: Récupérer Kodi et configurer CMake
+        run: bash toolchain/scripts/configure-kodi.sh
+
+      - name: Publier les journaux de configuration
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kodi-configure-logs
+          path: |
+            build/kodi-configure/configure.log
+            build/kodi-configure/summary.txt
+            build/orbis-sdk-inspection/inventory.txt
+          if-no-files-found: warn
+          retention-days: 14
