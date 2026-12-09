@@ -47,7 +47,7 @@ case "$RELEASE_URL" in
   *) printf 'Erreur : URL de release non autorisée : %s\n' "$RELEASE_URL" >&2; exit 1 ;;
 esac
 if [[ "$ARCHIVE" != "orbis-sdk-v1.tar.gz" ]]; then
-  printf 'Erreur : nom d'archive inattendu : %s\n' "$ARCHIVE" >&2
+  printf "Erreur : nom d'archive inattendu : %s\\n" "$ARCHIVE" >&2
   exit 1
 fi
 
@@ -62,7 +62,7 @@ curl --fail --location --retry 3 --retry-all-errors "$DOWNLOAD_URL" --output "$A
 ACTUAL_SHA256="$(sha256sum "$ARCHIVE_PATH" | awk '{print $1}')"
 printf 'SHA-256 attendu : %s\nSHA-256 obtenu : %s\n' "$EXPECTED_SHA256" "$ACTUAL_SHA256"
 if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
-  printf 'Erreur : empreinte de l'archive incorrecte.\n' >&2
+  printf "Erreur : empreinte de l'archive incorrecte.\\n" >&2
   exit 1
 fi
 
@@ -71,7 +71,7 @@ if ! tar -tzf "$ARCHIVE_PATH" > "$WORK_DIR/archive-files.txt"; then
   exit 1
 fi
 if grep -Eq '(^/|(^|/)\.\.(/|$))' "$WORK_DIR/archive-files.txt"; then
-  printf 'Erreur : chemin dangereux détecté dans l'archive.\n' >&2
+  printf "Erreur : chemin dangereux détecté dans l'archive.\\n" >&2
   exit 1
 fi
 
@@ -95,7 +95,7 @@ printf 'Racine SDK : %s\n' "$SDK_ROOT"
 
 {
   printf 'Bundle: %s\nRelease: %s\nArchive SHA-256: %s\n' "$BUNDLE" "$RELEASE_URL" "$ACTUAL_SHA256"
-  printf '\n=== Inventaire de l'archive ===\n'
+  printf "\\n=== Inventaire de l'archive ===\\n"
   cat "$WORK_DIR/archive-files.txt"
   printf '\n=== Modules runtime ===\n'
 } > "$INVENTORY_PATH"
@@ -121,7 +121,7 @@ check_runtime_module() {
   done
 
   if [[ "$matches" -ne 1 ]]; then
-    printf 'Erreur : %s correspond à %s fichier(s) portant l'empreinte attendue ; un seul était attendu.\n' "$filename" "$matches" >&2
+    printf "Erreur : %s correspond à %s fichier(s) portant l'empreinte attendue ; un seul était attendu.\\n" "$filename" "$matches" >&2
     return 1
   fi
   printf 'VALIDÉ : %s\n' "$filename" | tee -a "$INVENTORY_PATH"
