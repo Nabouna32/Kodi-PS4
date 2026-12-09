@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-09 17:20 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-09 20:38 (Europe/Paris)
 
 ## Bundle
 
@@ -43,6 +43,14 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 24.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
 Meson 1.5 est également verrouillé dans ce fichier pour les recettes de dépendances cibles.
+
+## Bootstrap FreeType / HarfBuzz
+
+La recette Kodi Omega 21.3 déclare un cycle explicite : harfbuzz dépend de freetype2-noharfbuzz, puis freetype2 dépend de harfbuzz. Le script scripts/build-freetype-bootstrap.sh construit donc FreeType 2.13.2 une première fois avec HarfBuzz, zlib externe, bzip2, PNG et Brotli désactivés, à partir de la version et du SHA-512 de toolchain/freetype-2.13.2.lock.
+
+Cette première archive statique, ses headers et freetype2.pc sont installés dans build/deps-orbis/. Un test C compilé et lié avec le vrai toolchain Orbis vérifie le symbole d'initialisation et l'ELF produit. Cette archive est un prérequis temporaire pour HarfBuzz ; FreeType sera reconstruit avec HarfBuzz activé dans une étape ultérieure. Aucun fichier du SDK ni de la source amont n'est modifié.
+
+Le script conserve les sources téléchargées dans build/sources/ après vérification SHA-512, les journaux dans build/deps-orbis/logs/ et refuse de réutiliser un cache CMake lié à une autre source ou toolchain. Sur un poste utilisant CMake 4, il active explicitement la politique minimale 3.5 requise par le CMakeLists historique de FreeType 2.13.2 ; la CI Ubuntu 24.04 conserve son CMake 3.x.
 
 Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, comme le fait le contexte Kodi lorsqu'il ajoute TexturePacker en sous-répertoire.
 
