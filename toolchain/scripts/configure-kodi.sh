@@ -51,7 +51,7 @@ if [[ ! -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]]; then
   exit 1
 fi
 
-for tool in git cmake ninja; do
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
     exit 2
@@ -62,6 +62,9 @@ printf '%s\n' '=== Outils hôtes ==='
 git --version
 cmake --version | head -n 1
 ninja --version
+clang --version | head -n 1
+llvm-ar --version | head -n 1
+ld.lld --version | head -n 1
 printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
 
