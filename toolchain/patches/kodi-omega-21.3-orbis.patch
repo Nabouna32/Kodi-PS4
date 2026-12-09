@@ -107,3 +107,17 @@ new file mode 100644
 +{
 +  return new CPlatformOrbis();
 +}
+diff --git a/cmake/modules/FindASS.cmake b/cmake/modules/FindASS.cmake
+--- a/cmake/modules/FindASS.cmake
++++ b/cmake/modules/FindASS.cmake
+@@ -14,7 +14,9 @@ if(NOT TARGET ASS::ASS)
+     pkg_check_modules(PC_ASS libass QUIET IMPORTED_TARGET)
+ 
+     # INTERFACE_LINK_OPTIONS is incorrectly populated when cmake generation is executed
+     # when an existing build generation is already done. Just set this to blank
+-    set_target_properties(PkgConfig::PC_ASS PROPERTIES INTERFACE_LINK_OPTIONS "")
++    if(TARGET PkgConfig::PC_ASS)
++      set_target_properties(PkgConfig::PC_ASS PROPERTIES INTERFACE_LINK_OPTIONS "")
++    endif()
+ 
+     set(ASS_VERSION ${PC_ASS_VERSION})
