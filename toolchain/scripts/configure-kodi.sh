@@ -134,6 +134,7 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DENABLE_UPNP=OFF \
   -DENABLE_AIRTUNES=OFF \
   -DENABLE_OPTICAL=OFF \
+  -DENABLE_XSLT=OFF \
   2>&1 | tee "$BUILD_DIR/configure.log"
 
 for entry in 'CORE_SYSTEM_NAME:STRING=orbis' 'CORE_PLATFORM_NAME:STRING=orbis'; do
