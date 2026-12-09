@@ -13,9 +13,9 @@ Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dép
 
 1. **Rien seulement en local** — Tout travail est commité et poussé sur une branche distante à chaque étape cohérente (environ 30 min ou 10 fichiers au maximum), même incomplet ou en échec (commit WIP). La validation conditionne la fusion, jamais le commit.
 2. **Une issue, une branche, une PR** — Une issue existe avant tout travail. Une évolution = une branche dédiée = une PR, ouverte en brouillon dès le premier push et liée à son issue.
-3. **Fusion par l'agent** — Jamais de push direct sur la branche principale. L'agent fusionne lui-même dès que les vérifications locales pertinentes sont réussies. Après fusion : \`checkout main\`, \`pull\`, suppression des branches locale et distante.
+3. **Fusion par l'agent** — Jamais de push direct sur la branche principale. L'agent fusionne lui-même dès que les vérifications locales pertinentes sont réussies. Après fusion : `checkout main`, `pull`, suppression des branches locale et distante.
 4. **STOP après chaque PR** — Après la fusion : rapport de fin, puis arrêt et attente de Benjamin. Aucun nouveau chantier de sa propre initiative. Un test réel ou une décision de Benjamin requis implique aussi l'arrêt.
-5. **Fin de réponse propre** — Avant toute réponse finale : \`git status\` propre, aucune branche locale sans équivalent distant, SHA local = SHA distant. Sinon, corriger d'abord.
+5. **Fin de réponse propre** — Avant toute réponse finale : `git status` propre, aucune branche locale sans équivalent distant, SHA local = SHA distant. Sinon, corriger d'abord.
 6. **Vérité des résultats** — Ne jamais annoncer une réussite non vérifiée. Distinguer proposé, compilé, testé en local et testé en réel ; seul ce que Benjamin a testé lui-même est validé en réel.
 7. **Sources protégées** — Aucun secret dans le dépôt, les issues, les PR ou les logs. Aucune édition directe d'une source amont : toute adaptation est un patch versionné, exporté aussitôt.
 
@@ -67,7 +67,7 @@ Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dép
 Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation que l'environnement local ne peut pas fournir (installation, lancement, affichage, manette, audio, vidéo, stabilité).
 
 - Vérifier que le PKG correspond à l'état testé et peut être produit sans risque.
-- Le déposer dans \`build/output/ps4/\` avec un nom explicite (ex. \`Kodi-PS4-test.pkg\`) ; ce dossier est généré et ignoré par Git.
+- Le déposer dans `build/output/ps4/` avec un nom explicite (ex. `Kodi-PS4-test.pkg`) ; ce dossier est généré et ignoré par Git.
 - Communiquer le chemin exact, les étapes d'installation et d'exécution, le résultat attendu et l'emplacement des logs, puis demander le retour de Benjamin.
 - Ne jamais présenter un test réel comme effectué ou réussi avant sa confirmation. Si aucun PKG exploitable n'existe, expliquer ce qui manque au lieu de fabriquer un paquet de substitution.
 
@@ -75,7 +75,7 @@ Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation 
 
 - Une PR couvre une dépendance, un correctif autonome ou un prérequis commun délimité. Pas de patch monolithique regroupant plusieurs dépendances.
 - Les prérequis partagés (toolchain, cross-compilation, script d'application des patches) ont une PR dédiée avant celles des dépendances.
-- Fusionner chaque PR dès que critères, tests et revue sont satisfaits ; intégrer ensuite \`main\` dans les branches dépendantes sans réécrire leur historique.
+- Fusionner chaque PR dès que critères, tests et revue sont satisfaits ; intégrer ensuite `main` dans les branches dépendantes sans réécrire leur historique.
 
 ### 🩹 Sources amont et patches
 
@@ -88,6 +88,6 @@ Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation 
 Pour chaque dépendance corrigée, conserver : un patch dédié, une commande ou un script de build reproductible, un log de build, la preuve de l'artefact installé (nom, taille ou empreinte) et un test de validation.
 
 > [!WARNING]
-> Un marqueur \`.installed\` seul ne prouve jamais la réussite.
+> Un marqueur `.installed` seul ne prouve jamais la réussite.
 
 Distinguer explicitement : **compilé**, **installé**, **lié dans Kodi**, **testé sur PS4 réelle**.
