@@ -74,7 +74,7 @@ diff --git a/tools/depends/target/Toolchain.cmake.in b/tools/depends/target/Tool
 @@ -20,0 +21,20 @@
 +elseif(OS STREQUAL freebsd)
 +  # Pin all bundle components before the vendor toolchain reads environment overrides.
-+  set(OO_PS4_TOOLCHAIN "@use_toolchain@/sdk" CACHE PATH "Pinned OpenOrbis SDK" FORCE)
++  set(OO_PS4_TOOLCHAIN "@use_toolchain@/sdk" CACHE PATH "OrbisSDK toolchain path (vendor variable)" FORCE)
 +  set(ORBIS_COMPAT_DIR "@use_toolchain@/orbis-compat" CACHE PATH "Pinned orbis-compat" FORCE)
 +  set(ORBIS_MESA_SRC "@use_toolchain@/mesa" CACHE PATH "Pinned Mesa sources" FORCE)
 +  set(ORBIS_MESA_BUILD "@use_toolchain@/mesa/build-orbis" CACHE PATH "Pinned Mesa build outputs" FORCE)
