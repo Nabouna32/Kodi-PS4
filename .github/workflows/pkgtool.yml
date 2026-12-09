@@ -24,6 +24,9 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
 
+      - name: Vérifier la syntaxe des scripts shell
+        run: find toolchain/scripts -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+
       - name: Construire PkgTool.Core
         run: ./toolchain/scripts/build-pkgtool.sh
 

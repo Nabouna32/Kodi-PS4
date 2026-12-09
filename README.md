@@ -1,6 +1,6 @@
 # Kodi-PS4
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-09 04:21 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-09 13:47 (Europe/Paris)
 
 Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur la distribution figée [`orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
@@ -8,12 +8,12 @@ Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Or
 
 ## 🎯 Architecture retenue
 
-- SDK reproductible : bundle `orbis-sdk-v1`, OpenOrbis 0.5.4, `orbis-compat` et Mesa/RADV épinglés ensemble.
+- SDK reproductible : un seul bundle `orbis-sdk-v1`, qui intègre les composants SDK issus d'OpenOrbis 0.5.4, `orbis-compat` et Mesa/RADV épinglés ensemble. Aucune installation OpenOrbis séparée n'est requise ni prise en charge.
 - Rendu : conserver le moteur OpenGL standard de Kodi ; EGL/Mesa Orbis crée la surface ; Zink traduit OpenGL vers Vulkan ; RADV pilote le GPU Liverpool ; le WSI Orbis présente via `sceVideoOut`.
 - Plateforme : ajouter uniquement l'intégration Kodi nécessaire à la fenêtre, au contexte EGL et aux événements. Ne pas réécrire le renderer et ne pas introduire GBM/DRM.
 - ABI C++ : imposer `-fshort-wchar` et vérifier `sizeof(wchar_t) == 2` pour tous les composants C++ ciblés.
 
-Les décisions et limites graphiques sont détaillées dans [docs/architecture-graphique.md](docs/architecture-graphique.md). Les résultats reproductibles sont suivis dans [l'issue #12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+Le workflow canonique de compilation et de validation est décrit dans [docs/workflow-build.md](docs/workflow-build.md). Les décisions et limites graphiques sont détaillées dans [docs/architecture-graphique.md](docs/architecture-graphique.md). Les résultats reproductibles sont suivis dans [l'issue #12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
 
 ## 🚀 Démarrage
 
@@ -32,7 +32,7 @@ toolchain/scripts/test-orbis-egl-zink.sh
 
 La toolchain projet `toolchain/cmake/orbis-sdk-kodi.cmake` verrouille les chemins SDK/Mesa/orbis-compat sur le même bundle et ajoute `-fshort-wchar` aux compilations C++. Ne pas utiliser directement le fichier fournisseur pour construire Kodi sans cette correction ABI.
 
-Pour reconstruire PkgTool sous .NET 10/OpenSSL 3 et créer un paquet de test, consulter [toolchain/README.md](toolchain/README.md). Le PkgTool livré dans le bundle reste un ancien binaire .NET Core 3.0 dépendant d'OpenSSL 1.1 ; ne pas installer une ancienne bibliothèque système pour le contourner.
+Pour reconstruire PkgTool sous .NET 10/OpenSSL 3, consulter [toolchain/README.md](toolchain/README.md). Le packaging EGL/Zink reste suspendu jusqu'à ce qu'une CI fraîche ait vérifié la présence, les chemins et les empreintes des modules runtime dans l'archive OrbisSDK ; leur absence n'est pas établie. Le PkgTool livré dans le bundle reste un ancien binaire .NET Core 3.0 dépendant d'OpenSSL 1.1 ; ne pas installer une ancienne bibliothèque système pour le contourner.
 
 ## 🧪 Statut des validations
 
@@ -43,7 +43,7 @@ Pour reconstruire PkgTool sous .NET 10/OpenSSL 3 et créer un paquet de test, co
 | Exemple Vulkan/RADV `triangle` | Compilé, lié et converti en EBoot |
 | ABI C++ `wchar_t` 16 bits | Compilé et lié avec le wrapper projet |
 | Sonde EGL + GLES2 + Zink/RADV | Compilée, liée ; EBoot généré |
-| PKG EGL/Zink | Créé et validé par PkgTool |
+| PKG EGL/Zink | Ancien paquet validé localement ; nouveau packaging suspendu en attente de l'inventaire CI |
 | Installation, lancement et affichage sur PS4 réelle | En attente du test matériel |
 | Configuration CMake complète de Kodi | À réaliser avec le nouveau SDK |
 | Compilation complète de Kodi | Non réalisée |
@@ -67,7 +67,7 @@ Une compilation ou une validation PKG sur PC ne prouve pas le démarrage sur con
 
 Le bundle contient plusieurs composants et licences distincts. Son propre audit `LICENSING.md` relève encore des points non résolus, notamment autour des notices de certaines dépendances et des bibliothèques d'import. L'utilisation privée pour le développement ne vaut pas autorisation de redistribuer le bundle ou ses composants. Toute publication d'un SDK modifié, d'un binaire ou d'un PKG doit être précédée d'une revue de licences et de notices.
 
-Le dépôt ne déclare pas encore de licence globale. Les droits sur Kodi, Mesa, OpenOrbis et les autres composants restent soumis à leurs licences respectives.
+Le dépôt ne déclare pas encore de licence globale. Les droits sur Kodi, Mesa, les composants SDK issus d'OpenOrbis et les autres éléments du bundle restent soumis à leurs licences respectives.
 
 ## 🤝 Contribution et sécurité
 
