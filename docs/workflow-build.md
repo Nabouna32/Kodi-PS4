@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.2 | Dernière mise à jour : 2026-12-09 17:14 (Europe/Paris)
+> Version : 2.3 | Dernière mise à jour : 2026-12-09 17:17 (Europe/Paris)
 
 ## Objectif
 
@@ -20,6 +20,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
 - Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe.
 - Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config.
+- Le mode de configuration normal exige `libass.a` et `libass.pc` avant tout checkout Kodi ; une absence bloque sans créer de source ni de build Kodi.
 - La configuration CMake et la compilation sont deux validations distinctes.
 - Une erreur observée est corrigée à sa cause, dans une PR ciblée.
 - Une CI verte ne valide que les commandes réellement exécutées ; le fonctionnement sur PS4 nécessite un test matériel.
@@ -32,14 +33,15 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | 2. Toolchain | Installer LLVM 18, Meson 1.5, vérifier les outils hôtes et charger la toolchain du bundle. |
 | 3. Préfixe | Créer `build/deps-orbis/` hors du SDK et générer le cross-file Meson officiel. |
 | 4. Isolation | Tester les recherches CMake/pkg-config/Meson avec des paquets factices hôte et cible. |
-| 5. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
-| 6. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
-| 7. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques natives. |
-| 8. Dépendances | Construire chaque dépendance Orbis dans une PR distincte, puis vérifier headers, archives et .pc. |
-| 9. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/` après installation de libass. |
-| 10. Kodi | Compiler Kodi avec les options minimales validées. |
-| 11. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
-| 12. Packaging | Préparer et valider un PKG à partir des fichiers réellement disponibles. |
+| 5. Garde-fou | Vérifier que la configuration refuse de démarrer avant le checkout Kodi si libass est absent. |
+| 6. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
+| 7. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
+| 8. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques natives. |
+| 9. Dépendances | Construire chaque dépendance Orbis dans une PR distincte, puis vérifier headers, archives et .pc. |
+| 10. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/` après installation de libass. |
+| 11. Kodi | Compiler Kodi avec les options minimales validées. |
+| 12. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
+| 13. Packaging | Préparer et valider un PKG à partir des fichiers réellement disponibles. |
 
 ## Répertoires générés
 
@@ -53,9 +55,9 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 ## CI actuelle
 
-Le workflow `Kodi Platform Prerequisites` installe les versions verrouillées de LLVM 18, Meson 1.5 et des bibliothèques natives TexturePacker. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, récupère Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
+Le workflow `Kodi Platform Prerequisites` installe les versions verrouillées de LLVM 18, Meson 1.5 et des bibliothèques natives TexturePacker. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
 
-La CI ne lance pas la configuration CMake de Kodi : celle-ci a été tentée et s'arrête sur la dépendance obligatoire `ASS>=0.15.0`, absente du préfixe Orbis. Le mode de configuration normal exige maintenant explicitement `libass.a` et `libass.pc` avant de lancer CMake.
+La CI ne lance pas la configuration CMake de Kodi : celle-ci a été tentée et s'arrête sur la dépendance obligatoire `ASS>=0.15.0`, absente du préfixe Orbis. Le mode de configuration normal exige maintenant explicitement `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
 
 La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). Les dépendances FriBidi, FreeType, HarfBuzz et libass seront construites dans des PR séparées. La CI reprendra la configuration Kodi puis lancera `cmake --build` uniquement lorsque toutes les dépendances cibles seront installées.
 
