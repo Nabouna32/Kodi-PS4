@@ -16,7 +16,15 @@ if(NOT IS_DIRECTORY "${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
     "Run toolchain/scripts/prepare-orbis-deps.sh first.")
 endif()
 
+set(ORBIS_PKG_CONFIG_EXECUTABLE "${ORBIS_DEPS_PREFIX}/bin/orbis-pkg-config")
+if(NOT EXISTS "${ORBIS_PKG_CONFIG_EXECUTABLE}")
+  message(FATAL_ERROR
+    "Orbis pkg-config wrapper is missing: ${ORBIS_PKG_CONFIG_EXECUTABLE}. "
+    "Run toolchain/scripts/prepare-orbis-deps.sh first.")
+endif()
+
 set(ORBIS_DEPS_PREFIX "${ORBIS_DEPS_PREFIX}" CACHE PATH "Orbis target dependency prefix" FORCE)
+set(PKG_CONFIG_EXECUTABLE "${ORBIS_PKG_CONFIG_EXECUTABLE}" CACHE FILEPATH "Orbis target pkg-config wrapper" FORCE)
 list(PREPEND CMAKE_FIND_ROOT_PATH "${ORBIS_DEPS_PREFIX}")
 list(REMOVE_DUPLICATES CMAKE_FIND_ROOT_PATH)
 list(PREPEND CMAKE_PREFIX_PATH "${ORBIS_DEPS_PREFIX}")
@@ -28,11 +36,10 @@ set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-# pkg-config must not consult PKG_CONFIG_PATH, the host defaults or an inherited
-# sysroot. The generated .pc files use the absolute project prefix.
+# Also sanitize commands launched directly by CMake, outside FindPkgConfig.
 set(ENV{PKG_CONFIG_LIBDIR} "${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
 unset(ENV{PKG_CONFIG_PATH})
 unset(ENV{PKG_CONFIG_SYSROOT_DIR})
 
 message(STATUS "Orbis target dependency prefix: ${ORBIS_DEPS_PREFIX}")
-message(STATUS "Orbis pkg-config search path: ${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
+message(STATUS "Orbis pkg-config wrapper: ${ORBIS_PKG_CONFIG_EXECUTABLE}")
