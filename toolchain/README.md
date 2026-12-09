@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-09 15:50 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-09 15:53 (Europe/Paris)
 
 ## Bundle
 
@@ -13,6 +13,8 @@ Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce 
 ## Toolchain
 
 La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-sdk-base.cmake). Elle sélectionne les composants du bundle vérifié et impose l'ABI C++ Orbis avec `wchar_t` sur 16 bits. Le fichier CMake fournisseur reste dans le bundle SDK.
+
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI de configuration installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
 
 ## ABI
 
