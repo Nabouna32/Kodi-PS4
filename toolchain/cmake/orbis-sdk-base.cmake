@@ -26,8 +26,8 @@ foreach(required_directory IN ITEMS
 endforeach()
 
 # Pin every component to the same verified bundle. Do not let inherited shell
-# variables silently mix this bundle with another OpenOrbis/Mesa installation.
-set(OO_PS4_TOOLCHAIN "${ORBIS_SDK_BUNDLE_ROOT}/sdk" CACHE PATH "Pinned OpenOrbis SDK" FORCE)
+# variables silently mix this bundle with another SDK or Mesa installation.
+set(OO_PS4_TOOLCHAIN "${ORBIS_SDK_BUNDLE_ROOT}/sdk" CACHE PATH "OrbisSDK toolchain path (vendor variable)" FORCE)
 set(ORBIS_COMPAT_DIR "${ORBIS_SDK_BUNDLE_ROOT}/orbis-compat" CACHE PATH "Pinned orbis-compat" FORCE)
 set(ORBIS_MESA_SRC "${ORBIS_SDK_BUNDLE_ROOT}/mesa" CACHE PATH "Pinned Mesa sources/headers" FORCE)
 set(ORBIS_MESA_BUILD "${ORBIS_SDK_BUNDLE_ROOT}/mesa/build-orbis" CACHE PATH "Pinned Mesa build outputs" FORCE)
