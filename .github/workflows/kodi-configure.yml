@@ -80,6 +80,24 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/test-orbis-deps-isolation.sh | tee build/deps-orbis/isolation.log
 
+      - name: Vérifier le garde-fou libass avant tout checkout Kodi
+        run: |
+          if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
+            cat build/deps-orbis/configure-gate.log
+            echo "Erreur : la configuration Kodi a accepté une dépendance libass absente." >&2
+            exit 1
+          fi
+          if ! grep -Fq "libass Orbis n’est pas installé" build/deps-orbis/configure-gate.log; then
+            cat build/deps-orbis/configure-gate.log
+            echo "Erreur : l'échec de configuration n'est pas le garde-fou libass attendu." >&2
+            exit 1
+          fi
+          if [[ -e upstream/kodi || -e build/kodi-configure || -e build/kodi-host-tools ]]; then
+            echo "Erreur : le garde-fou a laissé des répertoires Kodi générés." >&2
+            exit 1
+          fi
+          echo "Garde-fou libass validé : aucun checkout ni build Kodi n'a été lancé."
+
       - name: Vérifier le patch Kodi et construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -95,5 +113,6 @@ jobs:
             build/orbis-sdk-inspection/inventory.txt
             build/deps-orbis/prepare.log
             build/deps-orbis/isolation.log
+            build/deps-orbis/configure-gate.log
           if-no-files-found: warn
           retention-days: 14
