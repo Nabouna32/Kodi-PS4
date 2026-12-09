@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 2.2 | Dernière mise à jour : 2026-12-09 13:47 (Europe/Paris)
+> Version : 2.3 | Dernière mise à jour : 2026-12-09 14:04 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -75,16 +75,13 @@ Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles E
 
 Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple-definition`, conformément au script `glrun.sh` du commit Mesa épinglé. Les tables de dispatch générées par Mesa utilisent des références faibles : `--start-group` seul laisse certains pointeurs nuls et provoque un saut à l'adresse zéro dès `eglInitialize`. La sonde OpenGL ne lie pas le shim `vkloader`, réservé aux applications qui appellent directement l'API Vulkan. Le bundle ne fournit pas de frontend desktop `libGL.a` : la configuration Kodi actuelle exige donc `APP_RENDER_SYSTEM=gles`. Pour `gl`, il faudra d'abord construire et valider un frontend Mesa desktop distinct.
 
-## 📦 Packaging et modules runtime PS4
+## 📦 Packaging PS4 : état actuel
 
-Le script `package-orbis-egl-zink-smoke.sh` est temporairement suspendu. Il attend les modules runtime `libSceFios2.prx`, `libc.prx` et `right.sprx` ; leurs chemins et leur présence dans l'archive `orbis-sdk-v1` doivent encore être vérifiés par une CI fraîche.
+Aucun script de packaging EGL/Zink reproductible n'est actuellement livré dans le dépôt. Les anciens scripts d'entrée ont été retirés : l'un était un stub qui échouait systématiquement, l'autre une ancienne sonde SDL2/Piglet désactivée.
 
-> [!WARNING]
-> Le script échoue explicitement pendant cette vérification. Il ne doit pas chercher ces fichiers dans une installation OpenOrbis externe : le seul SDK autorisé est le bundle OrbisSDK. Ne pas réinstaller OpenOrbis, ne pas définir `OPENORBIS_SDK_ROOT` ou `OO_PS4_TOOLCHAIN` manuellement et ne pas copier des modules provenant d'une autre installation.
+La génération d'un nouveau PKG reste une étape future. Avant de l'implémenter, la CI doit inspecter l'archive `orbis-sdk-v1`, retrouver les chemins réels de `libSceFios2.prx`, `libc.prx` et `right.sprx`, puis vérifier leurs empreintes à partir du lock. Les empreintes seules ne prouvent pas que les fichiers sont présents. Aucun second SDK OpenOrbis ne doit être utilisé.
 
-Les empreintes de ces modules dans `toolchain/orbis-sdk-v1.lock` permettent de les identifier, mais ne prouvent ni leur présence ni leur absence dans l'archive. La CI doit inventorier le bundle épinglé, retrouver les chemins exacts et vérifier les empreintes avant de réactiver le packaging. Les anciens PKG KODI26003 à KODI26005 ont été produits avec ces fichiers avant le retrait de l'installation séparée : ils ne démontrent pas que le packaging est reproductible depuis le bundle actuel.
-
-Les nouveaux PKG doivent rester dans `build/output/ps4/`. Tant que la CI n'a pas confirmé la présence, les chemins et les empreintes des modules runtime dans le bundle, aucun nouveau PKG de cette sonde ne doit être généré. Une validation locale d'un PKG existant ne remplace jamais l'installation et le lancement sur PS4 réelle. Le suivi de cette migration est dans l'issue [#22](https://github.com/Nabouna32/Kodi-PS4/issues/22).
+Les PKG historiques KODI26003 à KODI26005 ont été construits dans un environnement antérieur et ne prouvent pas que leur packaging est reproductible depuis le bundle unique actuel. Leurs résultats restent documentés dans [l'architecture graphique](../docs/architecture-graphique.md) et le test matériel reste suivi dans [l'issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Le travail CI est suivi dans [l'issue #18](https://github.com/Nabouna32/Kodi-PS4/issues/18).
 
 ### ⚠️ PkgTool et OpenSSL
 
@@ -134,5 +131,4 @@ Le déroulement canonique — CI fraîche, corrections ciblées en PR, builds lo
 ## 🔎 Références
 
 - [Architecture graphique et statut des tests](../docs/architecture-graphique.md)
-- [Issue #22 — alignement OrbisSDK et packaging](https://github.com/Nabouna32/Kodi-PS4/issues/22)
 - [Issue #12 — migration SDK et validation Zink/RADV](https://github.com/Nabouna32/Kodi-PS4/issues/12)
