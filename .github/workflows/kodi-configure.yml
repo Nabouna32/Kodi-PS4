@@ -41,11 +41,12 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
 
-      - name: Installer LLVM 18
+      - name: Installer LLVM 18 et les bibliothèques natives de TexturePacker
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 liblzo2-dev libpng-dev libgif-dev libjpeg-dev
           echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          dpkg-query -W -f='${binary:Package}=${Version}\n' liblzo2-dev libpng-dev libgif-dev libjpeg-dev
 
       - name: Vérifier et inventorier OrbisSDK
         env:
@@ -66,6 +67,8 @@ jobs:
           path: |
             build/kodi-configure/configure.log
             build/kodi-configure/summary.txt
+            build/kodi-host-tools/configure.log
+            build/kodi-host-tools/build.log
             build/orbis-sdk-inspection/inventory.txt
           if-no-files-found: warn
           retention-days: 14

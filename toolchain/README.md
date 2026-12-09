@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-09 16:11 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-09 16:15 (Europe/Paris)
 
 ## Bundle
 
@@ -16,7 +16,13 @@ La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-
 
 La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
-Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI de configuration installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
+
+## Outils natifs Kodi
+
+TexturePacker est un outil exécuté pendant la construction de Kodi. Il doit donc être compilé pour le runner Linux, et non pour Orbis. La CI installe ses bibliothèques natives de développement (`liblzo2`, `libpng`, `libgif`, `libjpeg`), construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis et transmet l'exécutable via `WITH_TEXTUREPACKER`.
+
+Les versions réellement installées sont enregistrées dans les journaux de CI ; elles seront épinglées dans le lock des outils natifs après validation du premier build.
 
 ## Adaptation Kodi
 

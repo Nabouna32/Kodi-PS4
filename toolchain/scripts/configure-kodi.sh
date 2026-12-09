@@ -7,6 +7,9 @@ LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
 PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
 BUILD_DIR="${PROJECT_ROOT}/build/kodi-configure"
+HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
+TEXTUREPACKER_BUILD_DIR="${HOST_TOOLS_DIR}/texturepacker"
+TEXTUREPACKER_EXECUTABLE="${HOST_TOOLS_DIR}/bin/TexturePacker"
 SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
 
 lock_value() {
@@ -56,7 +59,7 @@ if [[ ! -f "$PATCH_FILE" ]]; then
   exit 1
 fi
 
-for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld sha256sum; do
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld c++ pkg-config sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
     exit 2
@@ -70,6 +73,8 @@ ninja --version
 clang --version | head -n 1
 llvm-ar --version | head -n 1
 ld.lld --version | head -n 1
+c++ --version | head -n 1
+pkg-config --version
 printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
 printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
@@ -83,7 +88,7 @@ if [[ -e "$BUILD_DIR" ]]; then
   exit 1
 fi
 
-mkdir -p "$(dirname -- "$SOURCE_DIR")" "$BUILD_DIR"
+mkdir -p "$(dirname -- "$SOURCE_DIR")" "$BUILD_DIR" "$HOST_TOOLS_DIR"
 git init "$SOURCE_DIR"
 git -C "$SOURCE_DIR" remote add origin "$KODI_REPOSITORY"
 git -C "$SOURCE_DIR" fetch --depth=1 origin "$KODI_COMMIT"
@@ -99,6 +104,20 @@ git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
 git -C "$SOURCE_DIR" apply "$PATCH_FILE"
 git -C "$SOURCE_DIR" diff --check
 
+printf '%s\n' '=== Construction native de TexturePacker ==='
+cmake -S "$SOURCE_DIR/tools/depends/native/TexturePacker/src" -B "$TEXTUREPACKER_BUILD_DIR" -G Ninja \
+  -DKODI_SOURCE_DIR="$SOURCE_DIR" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOST_TOOLS_DIR" \
+  2>&1 | tee "$HOST_TOOLS_DIR/configure.log"
+cmake --build "$TEXTUREPACKER_BUILD_DIR" --target install --parallel "$(nproc)" \
+  2>&1 | tee "$HOST_TOOLS_DIR/build.log"
+if [[ ! -x "$TEXTUREPACKER_EXECUTABLE" ]]; then
+  printf 'Erreur : TexturePacker natif absent après installation : %s\n' "$TEXTUREPACKER_EXECUTABLE" >&2
+  exit 1
+fi
+printf 'TexturePacker hôte : %s\n' "$TEXTUREPACKER_EXECUTABLE"
+
 printf '%s\n' '=== Configuration CMake minimale Orbis ==='
 set -o pipefail
 cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
@@ -106,6 +125,7 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
   -DCORE_SYSTEM_NAME=orbis \
   -DCORE_PLATFORM_NAME=orbis \
+  -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \
   -DENABLE_TESTING=OFF \
   -DENABLE_PYTHON=OFF \
   -DENABLE_DVDCSS=OFF \
@@ -125,6 +145,8 @@ done
   printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
   printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
   printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+  printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
+  printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
   printf 'CMake: %s\n' "$(cmake --version | head -n 1)"
   printf 'Ninja: %s\n' "$(ninja --version)"
   printf 'Kodi platform: %s\n' "$(grep -m1 '^CORE_SYSTEM_NAME:STRING=' "$BUILD_DIR/CMakeCache.txt" | cut -d= -f2-)"
