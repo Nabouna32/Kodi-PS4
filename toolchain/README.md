@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-09 17:11 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-09 17:14 (Europe/Paris)
 
 ## Bundle
 
@@ -22,15 +22,17 @@ Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de co
 
 Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbis/`, hors du bundle SDK. Le chemin peut être redéfini par `ORBIS_DEPS_PREFIX` ; aucun chemin personnel n'est imposé. Le répertoire `build/` est ignoré par Git.
 
-Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `cmake/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
+Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `toolchain/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
+
+Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose le seul répertoire `build/deps-orbis/lib/pkgconfig`. Le cross-file Meson et CMake utilisent ce même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
 
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
 - `CMAKE_FIND_ROOT_PATH` et `CMAKE_PREFIX_PATH` incluent le préfixe cible.
 - `CMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER` conserve les exécutables sur l'hôte.
 - Les modes Include, Library et Package sont limités aux racines cibles.
-- `PKG_CONFIG_LIBDIR` ne contient que `build/deps-orbis/lib/pkgconfig`.
-- `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR` hérités sont supprimés ; aucun .pc de l'hôte ne peut compléter silencieusement le préfixe.
+- `PKG_CONFIG_EXECUTABLE` pointe vers le lanceur du préfixe ; les appels directs héritent également d'un environnement nettoyé.
+- Une absence du préfixe ou du lanceur est une erreur explicite.
 
 Les recettes Meson doivent utiliser le cross-file généré. Les dépendances utilisent `--prefix build/deps-orbis --libdir lib` afin que leurs fichiers .pc rejoignent le répertoire interrogé. Une absence de métadonnée cible reste une erreur visible.
 
