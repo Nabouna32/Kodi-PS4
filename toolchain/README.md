@@ -62,6 +62,20 @@ Un SDK .NET 10.0.405 déjà présent dans le PATH est réutilisé automatiquemen
 
 `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` est défini pour rendre le CLI indépendant de la présence du paquet ICU sur les installations minimales. Le CLI de PkgTool n'a pas besoin de services de localisation.
 
+### 🎮 Sonde SDL2 / EGL pour PS4
+
+Le SDK OpenOrbis 0.5.4 fournit un `libSDL2.a` compilé avec les pilotes PS4 (`SDL_ps4video`, `SDL_ps4audio` et le rendu PS4), ainsi que `libScePigletv2VSH.so`, qui exporte les fonctions EGL et OpenGL ES.
+
+Pour vérifier cette base depuis un hôte Linux équipé de Clang et LLD :
+
+```bash
+OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis toolchain/scripts/probe-ps4-sdl-egl.sh
+```
+
+Le script compile puis lie un petit ELF PIE qui initialise SDL2, crée une fenêtre OpenGL ES et appelle `glGetString`. Il vérifie le format ELF et les dépendances dynamiques Sony attendues. Il conserve les sources et l'ELF de test sous `build/experiments/ps4-sdl-egl-probe/`.
+
+Cette sonde valide uniquement la compilation et l'édition de liens. Elle ne prouve ni le démarrage du programme sur une PS4, ni l'intégration de SDL2 dans Kodi. La piste retenue pour le portage est un backend Kodi PS4 dédié autour de `SDL2/Piglet` ; le backend `FreeBSD/GBM` standard n'est pas adapté à la console.
+
 ### 🔎 Limites
 
 Cette intégration valide la reconstruction et les fonctions de création/validation de PKG. Elle ne constitue pas une validation du build Kodi complet ni du lancement sur PS4. Le SDK OpenOrbis 0.5.4 continue d'être requis séparément pour les compilations Orbis.
