@@ -79,7 +79,7 @@ diff --git a/xbmc/platform/orbis/CMakeLists.txt b/xbmc/platform/orbis/CMakeLists
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/platform/orbis/CMakeLists.txt
-@@ -0,0 +1,4 @@
+@@ -0,0 +1,3 @@
 +set(SOURCES PlatformOrbis.cpp)
 +
 +core_add_library(platform_orbis)
@@ -87,7 +87,7 @@ diff --git a/xbmc/platform/orbis/PlatformOrbis.cpp b/xbmc/platform/orbis/Platfor
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/platform/orbis/PlatformOrbis.cpp
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,19 @@
 +/*
 + *  Copyright (C) 2026 Kodi-PS4 contributors
 + *  SPDX-License-Identifier: GPL-2.0-or-later
