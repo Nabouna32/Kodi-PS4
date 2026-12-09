@@ -2,7 +2,7 @@
 
 Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 via [OpenOrbis](https://github.com/OpenOrbis).
 
-> **État du projet :** initialisation. L'architecture, la faisabilité technique, les versions cibles et la méthode de compilation restent à définir. Aucune compatibilité avec une console réelle n'est revendiquée à ce stade.
+> **État du projet :** initialisation. La base source Kodi est fixée à Omega 21.3 ; l'architecture du portage PS4, sa faisabilité complète, les dépendances de plateforme et la méthode de compilation restent à valider. Aucune compatibilité avec une console réelle n'est revendiquée à ce stade.
 
 ## Objectifs
 
