@@ -59,7 +59,7 @@ if [[ ! -f "$PATCH_FILE" ]]; then
   exit 1
 fi
 
-for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld c++ pkg-config sha256sum; do
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld pkg-config sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
     exit 2
@@ -73,7 +73,6 @@ ninja --version
 clang --version | head -n 1
 llvm-ar --version | head -n 1
 ld.lld --version | head -n 1
-c++ --version | head -n 1
 pkg-config --version
 printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
@@ -107,6 +106,9 @@ git -C "$SOURCE_DIR" diff --check
 printf '%s\n' '=== Construction native de TexturePacker ==='
 cmake -S "$SOURCE_DIR/tools/depends/native/TexturePacker/src" -B "$TEXTUREPACKER_BUILD_DIR" -G Ninja \
   -DKODI_SOURCE_DIR="$SOURCE_DIR" \
+  -DARCH_DEFINES=TARGET_POSIX \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$HOST_TOOLS_DIR" \
   2>&1 | tee "$HOST_TOOLS_DIR/configure.log"

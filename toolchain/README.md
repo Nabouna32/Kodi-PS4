@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-09 16:15 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-09 16:18 (Europe/Paris)
 
 ## Bundle
 
@@ -20,9 +20,9 @@ Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de co
 
 ## Outils natifs Kodi
 
-TexturePacker est un outil exécuté pendant la construction de Kodi. Il doit donc être compilé pour le runner Linux, et non pour Orbis. La CI installe ses bibliothèques natives de développement (`liblzo2`, `libpng`, `libgif`, `libjpeg`), construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis et transmet l'exécutable via `WITH_TEXTUREPACKER`.
+Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 24.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement, construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis et transmet l'exécutable via `WITH_TEXTUREPACKER`.
 
-Les versions réellement installées sont enregistrées dans les journaux de CI ; elles seront épinglées dans le lock des outils natifs après validation du premier build.
+Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, comme le fait le contexte Kodi lorsqu'il ajoute TexturePacker en sous-répertoire.
 
 ## Adaptation Kodi
 

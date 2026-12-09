@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-09 16:15 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-09 16:18 (Europe/Paris)
 
 ## Objectif
 
@@ -10,6 +10,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 
 - La CI utilise un runner Ubuntu 24.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
+- Les versions des paquets hôtes sont verrouillées dans `toolchain/native-tools.lock`.
 - La toolchain hôte LLVM 18 est installée explicitement ; le bundle fournit les bibliothèques et en-têtes PS4, pas le compilateur hôte.
 - Les outils exécutés pendant le build Kodi sont compilés pour l'hôte ; ils ne doivent pas recevoir la toolchain Orbis.
 - Le SDK conserve `CMAKE_SYSTEM_NAME=Generic`. Kodi reçoit une identité distincte `CORE_SYSTEM_NAME=orbis` via un wrapper propre au projet.
@@ -28,7 +29,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | 2. Toolchain | Installer LLVM 18, vérifier les outils hôtes et charger la toolchain de base du bundle. |
 | 3. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
 | 4. Plateforme | Appliquer le patch Orbis versionné et sélectionner l'identité CMake Orbis. |
-| 5. Outils natifs | Construire TexturePacker pour l'hôte avec ses bibliothèques de développement natives. |
+| 5. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques de développement natives. |
 | 6. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/`, hors des sources. |
 | 7. Dépendances | Construire uniquement les dépendances exigées, une par une. |
 | 8. Kodi | Compiler Kodi avec les options minimales validées. |
@@ -46,7 +47,7 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 ## CI
 
-Le workflow `Kodi Configure` installe LLVM 18 et les bibliothèques natives nécessaires à TexturePacker, vérifie le bundle, récupère Kodi Omega 21.3, vérifie et applique le patch Orbis, construit TexturePacker sans la toolchain Orbis, puis exécute uniquement la configuration CMake cible. Il publie les journaux même si une étape échoue. Il ne lance pas `cmake --build` pour Kodi.
+Le workflow `Kodi Configure` installe les versions verrouillées de LLVM 18 et des bibliothèques natives TexturePacker, vérifie le bundle, récupère Kodi Omega 21.3, vérifie et applique le patch Orbis, construit TexturePacker avec Clang hôte et `TARGET_POSIX`, puis exécute uniquement la configuration CMake cible. Il publie les journaux même si une étape échoue. Il ne lance pas `cmake --build` pour Kodi.
 
 La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni la pile Linux GBM/DRM. Elle ne fournit pas encore de backend fenêtre, de rendu, d'entrée ou d'audio Orbis. Une compilation éventuelle ne prouverait donc pas que Kodi est exécutable sur PS4.
 
@@ -54,5 +55,6 @@ La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni
 
 - [Verrou OrbisSDK](../toolchain/orbis-sdk-v1.lock)
 - [Verrou Kodi Omega 21.3](../toolchain/kodi-omega-21.3.lock)
+- [Verrou outils natifs](../toolchain/native-tools.lock)
 - [Toolchain](../toolchain/README.md)
 - [Issue de suivi](https://github.com/Nabouna32/Kodi-PS4/issues/18)
