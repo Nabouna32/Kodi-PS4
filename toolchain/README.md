@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 2.1 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
+> Version : 2.2 | Dernière mise à jour : 2026-12-09 13:47 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -77,14 +77,14 @@ Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple
 
 ## 📦 Packaging et modules runtime PS4
 
-Le script historique `package-orbis-egl-zink-smoke.sh` ne fait pas partie du parcours actuellement pris en charge. Il attend les modules runtime `libSceFios2.prx`, `libc.prx` et `right.sprx`, qui ne sont pas fournis dans le bundle `orbis-sdk-v1`.
+Le script `package-orbis-egl-zink-smoke.sh` est temporairement suspendu. Il attend les modules runtime `libSceFios2.prx`, `libc.prx` et `right.sprx` ; leurs chemins et leur présence dans l'archive `orbis-sdk-v1` doivent encore être vérifiés par une CI fraîche.
 
 > [!WARNING]
-> Le script est désormais verrouillé en échec explicite tant que ces fichiers ne sont pas intégrés légalement et de façon reproductible au bundle OrbisSDK. Il ne doit plus chercher ces fichiers dans une installation OpenOrbis externe. Ne pas réinstaller OpenOrbis, ne pas définir `OPENORBIS_SDK_ROOT` ou `OO_PS4_TOOLCHAIN` manuellement et ne pas copier des modules provenant d'une autre installation.
+> Le script échoue explicitement pendant cette vérification. Il ne doit pas chercher ces fichiers dans une installation OpenOrbis externe : le seul SDK autorisé est le bundle OrbisSDK. Ne pas réinstaller OpenOrbis, ne pas définir `OPENORBIS_SDK_ROOT` ou `OO_PS4_TOOLCHAIN` manuellement et ne pas copier des modules provenant d'une autre installation.
 
-Les empreintes historiques de ces modules restent dans `toolchain/orbis-sdk-v1.lock` comme trace des fichiers attendus par les anciens PKG ; elles ne signifient pas que les fichiers sont présents dans le bundle. Les anciens PKG KODI26003 à KODI26005 ont été produits avec ces fichiers avant le retrait de l'installation séparée : ils ne démontrent pas que le packaging est reproductible depuis le bundle actuel.
+Les empreintes de ces modules dans `toolchain/orbis-sdk-v1.lock` permettent de les identifier, mais ne prouvent ni leur présence ni leur absence dans l'archive. La CI doit inventorier le bundle épinglé, retrouver les chemins exacts et vérifier les empreintes avant de réactiver le packaging. Les anciens PKG KODI26003 à KODI26005 ont été produits avec ces fichiers avant le retrait de l'installation séparée : ils ne démontrent pas que le packaging est reproductible depuis le bundle actuel.
 
-Les nouveaux PKG doivent rester dans `build/output/ps4/`. Tant que les modules runtime ne sont pas fournis par le bundle, aucun nouveau PKG de cette sonde ne doit être généré. Une validation locale d'un PKG existant ne remplace jamais l'installation et le lancement sur PS4 réelle. Le suivi de cette migration est dans l'issue [#22](https://github.com/Nabouna32/Kodi-PS4/issues/22).
+Les nouveaux PKG doivent rester dans `build/output/ps4/`. Tant que la CI n'a pas confirmé la présence, les chemins et les empreintes des modules runtime dans le bundle, aucun nouveau PKG de cette sonde ne doit être généré. Une validation locale d'un PKG existant ne remplace jamais l'installation et le lancement sur PS4 réelle. Le suivi de cette migration est dans l'issue [#22](https://github.com/Nabouna32/Kodi-PS4/issues/22).
 
 ### ⚠️ PkgTool et OpenSSL
 
@@ -126,6 +126,10 @@ toolchain/scripts/test-pkgtool.sh
 ```
 
 Le script définit `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` pour ne pas dépendre du paquet ICU de l'hôte. Les avertissements amont `CA2022`, `SYSLIB0021` et `SYSLIB0048` restent visibles et ne sont pas supprimés. L'extraction PFS/PKG et le déchiffrement EEKPfs restent à auditer avant validation.
+
+## 🔁 Workflow de build
+
+Le déroulement canonique — CI fraîche, corrections ciblées en PR, builds locaux incrémentaux lorsque le poste est disponible — est défini dans [docs/workflow-build.md](../docs/workflow-build.md). Ce document fait foi pour l'ordre des étapes et les preuves attendues.
 
 ## 🔎 Références
 
