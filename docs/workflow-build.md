@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 15:50 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-09 15:53 (Europe/Paris)
 
 ## Objectif
 
@@ -10,6 +10,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 
 - La CI utilise un runner Ubuntu 24.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
+- La toolchain hôte LLVM 18 est installée explicitement ; le bundle fournit les bibliothèques et en-têtes PS4, pas le compilateur hôte.
 - La configuration CMake et la compilation sont deux validations distinctes.
 - Une erreur observée est corrigée à sa cause, dans une PR ciblée.
 - Aucun patch ou changement des sources Kodi n'est ajouté par anticipation.
@@ -22,7 +23,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | Étape | Validation |
 | --- | --- |
 | 1. OrbisSDK | Télécharger l'archive épinglée, vérifier SHA-256, exécuter `verify.sh`, inventorier son contenu. |
-| 2. Toolchain | Vérifier les outils hôtes et charger la toolchain de base du bundle. |
+| 2. Toolchain | Installer LLVM 18, vérifier les outils hôtes et charger la toolchain de base du bundle. |
 | 3. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
 | 4. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/`, hors des sources. |
 | 5. Dépendances | Construire uniquement les dépendances exigées, une par une. |
@@ -31,7 +32,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 
 ## Répertoires générés
 
-- `upstream/kodi/` : checkout amont en lecture seule, au commit verrouillé.
+- `upstream/kodi/` : checkout amont au commit verrouillé.
 - `build/orbis-sdk-inspection/` : archive, SDK extrait et inventaire.
 - `build/kodi-configure/` : cache CMake, fichiers Ninja et journaux de configuration.
 
@@ -39,7 +40,7 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 ## CI
 
-Le workflow `Kodi Configure` vérifie le bundle, récupère Kodi Omega 21.3 et exécute uniquement la configuration CMake. Il publie les journaux même si la configuration échoue. Il ne lance pas encore `cmake --build`.
+Le workflow `Kodi Configure` installe LLVM 18, vérifie le bundle, récupère Kodi Omega 21.3 et exécute uniquement la configuration CMake. Il publie les journaux même si la configuration échoue. Il ne lance pas encore `cmake --build`.
 
 ## Références
 
