@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-09 04:54 (Europe/Paris)
+> Version : 2.0 | Dernière mise à jour : 2026-12-09 11:20 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -21,16 +21,44 @@ Le bundle est installé localement hors du dépôt. Les scripts du projet reçoi
 
 ## 🔧 Toolchain CMake du projet
 
-Le nom du fichier fournisseur est `toolchain/orbis-sdk.cmake` (et non `orbis.cmake`). Utiliser `toolchain/cmake/orbis-sdk-kodi.cmake`, pas directement la toolchain fournisseur. Le wrapper force les quatre composants (`sdk`, `orbis-compat`, sources Mesa et archives Mesa) à provenir du même bundle et ajoute `-fshort-wchar` aux compilations C++. Le test ABI impose `sizeof(wchar_t) == 2` et lie un programme utilisant `std::wstring`.
+Le nom du fichier fournisseur est `toolchain/orbis-sdk.cmake` (et non `orbis.cmake`). Utiliser `toolchain/cmake/orbis-sdk-kodi.cmake`, pas directement la toolchain fournisseur. Le wrapper force les quatre composants (`sdk`, `orbis-compat`, sources Mesa et archives Mesa) à provenir du même bundle et ajoute `-fshort-wchar` aux compilations C++. Le test ABI impose `sizeof(wchar_t) == 2` et lie un programme utilisant `std::wstring`. Le renderer doit être explicite : `APP_RENDER_SYSTEM=gles`. Le wrapper rejette `gl`, car le bundle ne fournit pas de frontend desktop `libGL.a`. Les variables de plateforme `ORBIS_SDK_BUNDLE_ROOT`, `DEPENDS_PATH`, `NATIVEPREFIX` et `APP_RENDER_SYSTEM` sont propagées aux projets `try_compile` de CMake.
+
+Pour préparer le worktree Kodi Omega 21.3 épinglé, exécuter :
+
+```bash
+toolchain/scripts/apply-kodi-omega-overlay.sh build/worktrees/kodi-omega-orbis-sdk
+```
+
+Le script vérifie le commit amont et exige un worktree propre, applique les patches versionnés puis copie l’overlay. Il modifie volontairement le worktree de build ; ne pas l’exécuter sur le clone de référence.
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/test-orbis-sdk-kodi.sh
+toolchain/scripts/test-orbis-sdk-kodi-toolchain.sh  # après tools/depends/configure
+toolchain/scripts/test-orbis-egl-zink.sh
 ```
 
-Le test conserve ses journaux dans `build/experiments/orbis-sdk-kodi-abi-smoke/`.
+Le test ABI seul conserve ses journaux dans `build/experiments/orbis-sdk-kodi-abi-smoke-base/`. Le test complet du wrapper et de l'overlay conserve ses journaux dans `build/experiments/orbis-sdk-kodi-toolchain-smoke/`, notamment `overlay/build.log`.
+
+> [!NOTE]
+> Cet avertissement fournisseur `gate=unproven` est un faux positif documenté plus bas. Les sondes valident le chemin ELF/EGL/GLES/Zink/RADV utilisé ici, mais pas la totalité de Kodi ni son fonctionnement sur PS4 réelle.
+
+## 🧰 Dépendances Kodi et incrémentalité
+
+La toolchain, l'ABI C++ et le lien de l'overlay EGL/GLES/RADV sont validés par les tests isolés ci-dessus. La configuration et la compilation complètes de Kodi ne sont pas encore validées.
+
+Des essais locaux ont permis de compiler CMake natif 3.26.4 ainsi que plusieurs dépendances natives et cible. Toutefois, les adaptations des Makefiles Kodi correspondantes sont en cours de découpage en patches indépendants ; elles ne font pas partie de cette PR tant que leurs PR dédiées ne sont pas fusionnées. Les artefacts locaux ne constituent donc pas encore une installation reproductible depuis `main`.
+
+Pour les tests CMake de ce dépôt, les commandes `cmake --build`/Ninja sont relancées sans supprimer le répertoire de build : le générateur ne recompile que les entrées invalidées. Les exécutions répétées des sondes ont confirmé `ninja: no work to do` lorsqu'aucune entrée ne change. Le graphe complet `tools/depends` reste à valider séparément, dépendance par dépendance. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
+
+
+## 🧪 Résultat du test matériel EGL/Zink
+
+Le klog de `KODI26004` confirme `EGL 1.5`, `GL_VERSION=OpenGL ES 3.2` et `GL_RENDERER=zink Vulkan 1.3 (PlayStation 4 Liverpool / RADV ORBIS)`. Le WSI initialise le scan-out 1920×1080 et entre dans `queue_present`, mais l'écran est resté noir. À la fermeture, la PS4 signale `CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC` (`0xa0d0c00a`) ; le rapport système précise qu'il ne s'agit pas d'un crash GPU.
+
+Le PKG `KODI26005` (`build/output/ps4/retest-multiframe/Kodi-PS4-EGL-Zink-smoke.pkg`, SHA-256 `682ccaade32e21dbe6949749e7afe0ba8b1dcdbddd0fdf9d9e225b62ea7772f2`) soumet trois frames et appelle `glFinish` pour tester le présent différé d'une frame. Il est validé localement ; le test PS4 reste en attente.
 
 ## 🎮 Sonde EGL / GLES / Zink / RADV
 
@@ -43,7 +71,9 @@ export PATH=/chemin/vers/llvm/bin:$PATH
 toolchain/scripts/test-orbis-egl-zink.sh
 ```
 
-Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles EGL, GLES, Zink, RADV et WSI. Il génère un EBoot dans `build/experiments/orbis-egl-zink-smoke/build/`. Seul le test sur PS4 confirme l'initialisation EGL et l'image affichée.
+Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles EGL, GLES, Zink, RADV et WSI. Il génère un EBoot dans `build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/`. Seul le test sur PS4 confirme l'initialisation EGL et l'image affichée.
+
+Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple-definition`, conformément au script `glrun.sh` du commit Mesa épinglé. Les tables de dispatch générées par Mesa utilisent des références faibles : `--start-group` seul laisse certains pointeurs nuls et provoque un saut à l'adresse zéro dès `eglInitialize`. La sonde OpenGL ne lie pas le shim `vkloader`, réservé aux applications qui appellent directement l'API Vulkan. Le bundle ne fournit pas de frontend desktop `libGL.a` : la configuration Kodi actuelle exige donc `APP_RENDER_SYSTEM=gles`. Pour `gl`, il faudra d'abord construire et valider un frontend Mesa desktop distinct.
 
 ## 📦 PKG de test
 
@@ -53,10 +83,10 @@ export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/package-orbis-egl-zink-smoke.sh \
-  --eboot build/experiments/orbis-egl-zink-smoke/build/eboot.bin
+  --eboot build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/eboot.bin
 ```
 
-Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
+Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il ajoute les modules runtime OpenOrbis 0.5.4 (`libSceFios2.prx`, `libc.prx`, `right.sprx`) et vérifie leurs SHA-256 avant packaging. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
 
 > [!IMPORTANT]
 > Le bundle `orbis-sdk-v1` ne contient pas les modules runtime OpenOrbis à placer dans `sce_module/`. Le packaging exige donc aussi l'installation OpenOrbis 0.5.4 d'origine, accessible par `OO_PS4_TOOLCHAIN` ou `OPENORBIS_SDK_ROOT`. Il copie `src/modules/libSceFios2.prx`, `src/modules/libc.prx` et le `sce_sys/about/right.sprx` de l'exemple officiel `hello_world`. Le script vérifie leurs SHA-256 épinglés dans `orbis-sdk-v1.lock` avant de les inclure dans le GP4. Ne pas remplacer ces fichiers par des modules provenant d'une autre version du SDK.

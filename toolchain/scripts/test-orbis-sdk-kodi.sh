@@ -17,10 +17,10 @@ for tool in cmake ninja clang++ llvm-ar llvm-ranlib ld.lld readelf; do
   fi
 done
 
-BUILD_DIR="$PROJECT_ROOT/build/experiments/orbis-sdk-kodi-abi-smoke"
+BUILD_DIR="$PROJECT_ROOT/build/experiments/orbis-sdk-kodi-abi-smoke-base"
 mkdir -p "$BUILD_DIR"
 cmake -S "$PROJECT_ROOT/toolchain/tests/orbis-sdk-kodi-smoke" -B "$BUILD_DIR/build" -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-kodi.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" 2>&1 | tee "$BUILD_DIR/configure.log"
 cmake --build "$BUILD_DIR/build" --verbose 2>&1 | tee "$BUILD_DIR/build.log"
 

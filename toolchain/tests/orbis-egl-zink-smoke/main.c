@@ -1,6 +1,7 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES2/gl2.h>
+#include <orbis/libkernel.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -67,14 +68,28 @@ int main(void)
   printf("GL_RENDERER=%s\n", renderer);
   glViewport(0, 0, 1920, 1080);
   glClearColor(0.08f, 0.18f, 0.32f, 1.0f);
-  glClear(GL_COLOR_BUFFER_BIT);
-  if (!eglSwapBuffers(display, surface))
-    return fail("eglSwapBuffers");
+  for (unsigned frame = 0; frame < 3; ++frame) {
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (!eglSwapBuffers(display, surface))
+      return fail("eglSwapBuffers");
+    printf("FRAME: submitted %u/3\n", frame + 1);
+    fflush(stdout);
+  }
+  glFinish();
+  puts("PASS: EGL + GLES2 context + Zink/RADV; three frames submitted and GPU finished");
+  fflush(stdout);
 
-  eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-  eglDestroySurface(display, surface);
-  eglDestroyContext(display, context);
-  eglTerminate(display);
-  puts("PASS: EGL + GLES2 context + Zink/RADV frame submitted");
-  return 0;
+  // Retail PS4 reports returning from main() as SIGSYS inside _exit. Keep the
+  // EGL surface and context alive after the deferred-present queue has advanced.
+  for (;;) {
+    const int32_t sleep_result = sceKernelUsleep(5U * 1000U * 1000U);
+    if (sleep_result != 0) {
+      fprintf(stderr, "FAIL: sceKernelUsleep returned %d\n", sleep_result);
+      fflush(stderr);
+      for (;;)
+        __asm__ volatile("pause");
+    }
+    puts("IDLE: frame retained; close the title with the PS button");
+    fflush(stdout);
+  }
 }
