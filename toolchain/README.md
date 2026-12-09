@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-09 05:44 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-09 05:46 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -78,6 +78,20 @@ toolchain/scripts/package-orbis-egl-zink-smoke.sh \
 ```
 
 Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il ajoute les modules runtime OpenOrbis 0.5.4 (`libSceFios2.prx`, `libc.prx`, `right.sprx`) et vérifie leurs SHA-256 avant packaging. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
+
+> [!IMPORTANT]
+> Le bundle `orbis-sdk-v1` ne contient pas les modules runtime OpenOrbis à placer dans `sce_module/`. Le packaging exige donc aussi l'installation OpenOrbis 0.5.4 d'origine, accessible par `OO_PS4_TOOLCHAIN` ou `OPENORBIS_SDK_ROOT`. Il copie `src/modules/libSceFios2.prx`, `src/modules/libc.prx` et le `sce_sys/about/right.sprx` de l'exemple officiel `hello_world`. Le script vérifie leurs SHA-256 épinglés dans `orbis-sdk-v1.lock` avant de les inclure dans le GP4. Ne pas remplacer ces fichiers par des modules provenant d'une autre version du SDK.
+
+```bash
+export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
+export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
+
+toolchain/scripts/package-orbis-egl-zink-smoke.sh \
+  --eboot build/experiments/orbis-egl-zink-smoke/build/eboot.bin \
+  --title-id KODI26002 \
+  --title "Kodi PS4 EGL Zink Smoke (modules)" \
+  --out-dir build/output/ps4/retest-fios2
+```
 
 ### ⚠️ PkgTool et OpenSSL
 

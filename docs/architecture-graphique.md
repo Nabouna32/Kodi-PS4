@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-09 05:44 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-09 05:46 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -68,7 +68,7 @@ La sonde EGL/GLES :
 
 ## 📦 Résultats des essais sur PS4
 
-- **KODI26001 — échec de packaging :** le titre s'installait et se lançait, mais `libSceFios2.prx` manquait dans `/app0/sce_module/`. Le manifeste GP4 n'incluait pas les modules runtime. Ce défaut a été corrigé dans la [PR #15](https://github.com/Nabouna32/Kodi-PS4/pull/15), fusionnée.
+- **KODI26001 — échec de packaging :** le titre s'installait et se lançait, mais `libSceFios2.prx` manquait dans `/app0/sce_module/`. Le manifeste GP4 n'incluait pas les modules runtime. Ce défaut a été corrigé dans la [PR #15](https://github.com/Nabouna32/Kodi-PS4/pull/15), fusionnée. Le correctif ajoute `libSceFios2.prx`, `libc.prx` et `sce_sys/about/right.sprx` avec vérification de leurs SHA-256.
 - **KODI26002 — échec pendant `eglInitialize` :** les modules `libSceFios2.prx` et `libc.prx` sont désormais chargés. Le log montre `SIGSEGV`, `RIP = 0` et un saut indirect depuis `vk_tramp_GetPhysicalDeviceProperties2` vers une adresse nulle. La pile symbolisée passe par `radv_init_wsi` → `wsi_device_init` → `vk_tramp_GetPhysicalDeviceProperties2`. La cause était la définition faible `vk_common_GetPhysicalDeviceProperties2` non extraite de l'archive RADV dans le lien statique.
 - **Correction locale :** la sonde lie désormais tout l'ICD RADV et autorise les définitions dupliquées générées également présentes dans Gallium. Elle ne lie plus le shim `vkloader`, inutile au chargement ICD interne de Zink.
 
