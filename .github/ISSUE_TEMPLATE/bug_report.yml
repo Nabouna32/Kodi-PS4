@@ -1,0 +1,51 @@
+name: "🐛 Signaler un bug"
+description: "Signaler un comportement incorrect ou une régression."
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: "Vérifiez les issues existantes et ne publiez aucun secret ni donnée personnelle."
+  - type: textarea
+    id: summary
+    attributes:
+      label: Résumé
+      description: Décrivez le problème en quelques phrases.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Étapes de reproduction
+      description: Étapes minimales et reproductibles.
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Résultat observé
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Version de Kodi-PS4 ou SHA concerné.
+  - type: input
+    id: environment
+    attributes:
+      label: Environnement
+      description: OS, outils, SDK, émulateur ou modèle de PS4 si pertinent.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs pertinents
+      description: Retirez les secrets, jetons et données personnelles avant de publier.
