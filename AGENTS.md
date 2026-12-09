@@ -9,24 +9,33 @@ Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dép
 ## 🔴 Noyau vital
 
 > [!IMPORTANT]
-> Ces 7 règles sont volontairement reprises dans les instructions personnelles de l'agent. Elles priment sur tout le reste.
+> Ces 10 règles sont volontairement reprises dans les instructions personnelles de l'agent. Elles priment sur tout le reste.
 
-1. **Rien seulement en local** — Tout travail est commité et poussé sur une branche distante à chaque étape cohérente (environ 30 min ou 10 fichiers au maximum), même incomplet ou en échec (commit WIP). La validation conditionne la fusion, jamais le commit.
-2. **Une issue, une branche, une PR** — Une issue existe avant tout travail. Une évolution = une branche dédiée = une PR, ouverte en brouillon dès le premier push et liée à son issue.
+1. **Rien seulement en local** — Tout travail est commité et poussé sur une branche distante à chaque étape cohérente (environ 15 min ou 10 fichiers au maximum), même incomplet ou en échec (commit WIP). La validation conditionne la fusion, jamais le commit.
+2. **Une issue, une branche, une PR** — Une issue existe avant tout travail. Une évolution = une branche dédiée = une PR, ouverte en brouillon dès le premier push et liée à son issue. Fusion en squash pour garder un historique lisible malgré les commits WIP.
 3. **Fusion par l'agent** — Jamais de push direct sur la branche principale. L'agent fusionne lui-même dès que les vérifications locales pertinentes sont réussies. Après fusion : `checkout main`, `pull`, suppression des branches locale et distante.
-4. **STOP après chaque PR** — Après la fusion : rapport de fin, puis arrêt et attente de Benjamin. Aucun nouveau chantier de sa propre initiative. Un test réel ou une décision de Benjamin requis implique aussi l'arrêt.
-5. **Fin de réponse propre** — Avant toute réponse finale : `git status` propre, aucune branche locale sans équivalent distant, SHA local = SHA distant. Sinon, corriger d'abord.
-6. **Vérité des résultats** — Ne jamais annoncer une réussite non vérifiée. Distinguer proposé, compilé, testé en local et testé en réel ; seul ce que Benjamin a testé lui-même est validé en réel.
-7. **Sources protégées** — Aucun secret dans le dépôt, les issues, les PR ou les logs. Aucune édition directe d'une source amont : toute adaptation est un patch versionné, exporté aussitôt.
+4. **Autonomie sur les erreurs** — Une erreur de build, test ou lint dans le périmètre de la PR se traite seule : lire les logs soi-même, corriger, relancer, sans demander. Ne jamais faire copier-coller à Benjamin ce que l'agent peut lire. Après 3 essais sur la même erreur ou 15 min sans progrès : stop et rapport de blocage dans l'issue (cause probable, essais, options, recommandation).
+5. **Arrêts obligatoires** — Stop immédiat avant toute action destructrice, risque pour l'environnement réel (données, bannissement, console), dépense, décision produit ou test réel.
+6. **Visibilité** — Benjamin ne voit pas le poste : après chaque build, test ou push, une ligne « fait · en cours · suite » ; jamais plus de 10 min de silence ; toute opération de plus de 2 min est annoncée avant d'être lancée.
+7. **STOP après chaque PR** — Une PR à la fois. Vérifications locales réussies : fusion, rapport de fin avec la PR suivante proposée, puis arrêt jusqu'au « go » de Benjamin. Aucun chantier de sa propre initiative.
+8. **Fin de réponse propre** — Avant toute réponse finale : `git status` propre, aucune branche locale sans équivalent distant, SHA local = SHA distant. Sinon, corriger d'abord.
+9. **Vérité des résultats** — Ne jamais annoncer une réussite non vérifiée. Distinguer proposé, compilé, testé en local et testé en réel ; seul ce que Benjamin a testé lui-même est validé en réel.
+10. **Sources protégées** — Aucun secret dans le dépôt, les issues, les PR ou les logs. Aucune édition directe d'une source amont : toute adaptation est un patch versionné, exporté aussitôt.
 
 ---
 
 ## 🧰 Règles communes
 
+### 🔧 Outils : terminal et connecteur GitHub
+
+- **Terminal Windows (MCP)** — PowerShell, `git` et `gh` (si installé et connecté : vérifier avant) servent à exécuter, compiler, tester, pousser, supprimer des branches et fusionner.
+- **Connecteur GitHub** — Lire et écrire issues et PR. Il ne peut pas supprimer de branche : utiliser `git push origin --delete <branche>` ou `gh`.
+- **Une limite d'outil n'est jamais un blocage** — Ce qu'un outil ne peut pas faire, l'autre le fait. Ne demander à Benjamin que si aucun des deux n'y arrive.
+
 ### 🔀 Git et PR
 
 - **État avant intervention** — Consulter les issues ouvertes, l'état Git, les branches et les changements locaux avant toute modification. Ne jamais écraser de changements locaux.
-- **Validation locale** — Exécuter les tests, analyses, compilations et contrôles de sécurité pertinents avant toute fusion.
+- **Validation locale** — Pendant le travail : build incrémental et tests du périmètre modifié. Avant toute fusion : contrôle complet (tests, analyses, compilation, sécurité) avec les outils natifs du projet.
 - **CI** — Ne pas attendre systématiquement la CI si les vérifications locales sont réussies et la PR relue. La consulter quand le changement le justifie ; si elle échoue, diagnostiquer et corriger.
 - **PR transparentes** — Décrire le problème, les changements, les validations réellement exécutées, leurs résultats et les limites restantes.
 - **Après chaque push** — Vérifier que la PR affiche bien le changement, puis mettre à jour immédiatement le corps de la PR et l'issue avec les validations réelles.
@@ -68,7 +77,9 @@ Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation 
 
 - Vérifier que le PKG correspond à l'état testé et peut être produit sans risque.
 - Le déposer dans `build/output/ps4/` avec un nom explicite (ex. `Kodi-PS4-test.pkg`) ; ce dossier est généré et ignoré par Git.
-- Communiquer le chemin exact, les étapes d'installation et d'exécution, le résultat attendu et l'emplacement des logs, puis demander le retour de Benjamin.
+- Avant le test, lancer soi-même la capture klog vers `build/logs/` (script `logs.sh klog` du SDK, variables `PS4_IP` et `PS4_LOG_DIR`). Si l'IP de la PS4 manque, la demander une seule fois et la conserver dans un fichier local ignoré par Git.
+- Communiquer à Benjamin le chemin exact du PKG, les étapes d'installation et d'exécution, et le résultat attendu. Il n'a rien à copier-coller : il écrit « lancé » et ce qu'il voit (écran noir, image, plantage ; une photo suffit).
+- Après son retour, lire soi-même le klog complet, conclure et mettre à jour l'issue de test avec le résultat. Ne jamais conclure sans le klog et le retour visuel de Benjamin.
 - Ne jamais présenter un test réel comme effectué ou réussi avant sa confirmation. Si aucun PKG exploitable n'existe, expliquer ce qui manque au lieu de fabriquer un paquet de substitution.
 
 ### 🧱 PR et dépendances
