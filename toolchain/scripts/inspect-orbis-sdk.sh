@@ -7,6 +7,7 @@ LOCK_FILE="${PROJECT_ROOT}/toolchain/orbis-sdk-v1.lock"
 WORK_DIR="${PROJECT_ROOT}/build/orbis-sdk-inspection"
 ARCHIVE_PATH="${WORK_DIR}/orbis-sdk-v1.tar.gz"
 INVENTORY_PATH="${WORK_DIR}/inventory.txt"
+SDK_ROOT_PATH="${WORK_DIR}/sdk-root.txt"
 
 lock_value() {
   local key="$1"
@@ -55,7 +56,7 @@ RELEASE_TAG="${RELEASE_URL##*/}"
 RELEASE_BASE="${RELEASE_URL%/releases/tag/*}"
 DOWNLOAD_URL="${RELEASE_BASE}/releases/download/${RELEASE_TAG}/${ARCHIVE}"
 mkdir -p "$WORK_DIR"
-rm -f -- "$ARCHIVE_PATH" "$INVENTORY_PATH"
+rm -f -- "$ARCHIVE_PATH" "$INVENTORY_PATH" "$SDK_ROOT_PATH"
 
 printf 'Bundle : %s\nRelease : %s\nArchive : %s\n' "$BUNDLE" "$RELEASE_URL" "$ARCHIVE"
 curl --fail --location --retry 3 --retry-all-errors "$DOWNLOAD_URL" --output "$ARCHIVE_PATH"
@@ -76,8 +77,15 @@ if grep -Eq '(^/|(^|/)\.\.(/|$))' "$WORK_DIR/archive-files.txt"; then
   exit 1
 fi
 
-EXTRACT_DIR="$(mktemp -d "$WORK_DIR/extracted.XXXXXX")"
-cleanup() { rm -rf -- "$EXTRACT_DIR"; }
+if [[ "${ORBIS_SDK_KEEP_EXTRACTED:-0}" == "1" ]]; then
+  EXTRACT_DIR="${WORK_DIR}/orbis-sdk-v1"
+  rm -rf -- "$EXTRACT_DIR"
+  mkdir -p "$EXTRACT_DIR"
+  cleanup() { :; }
+else
+  EXTRACT_DIR="$(mktemp -d "$WORK_DIR/extracted.XXXXXX")"
+  cleanup() { rm -rf -- "$EXTRACT_DIR"; }
+fi
 trap cleanup EXIT
 tar -xzf "$ARCHIVE_PATH" -C "$EXTRACT_DIR"
 
@@ -88,6 +96,7 @@ if [[ "${#VERIFY_SCRIPTS[@]}" -ne 1 ]]; then
   exit 1
 fi
 SDK_ROOT="$(dirname -- "${VERIFY_SCRIPTS[0]}")"
+printf '%s\n' "$SDK_ROOT" > "$SDK_ROOT_PATH"
 printf 'Racine SDK : %s\n' "$SDK_ROOT"
 (
   cd "$SDK_ROOT"
