@@ -21,7 +21,9 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf -- "$WORK_DIR"' EXIT
 TEST_PREFIX="$WORK_DIR/target-prefix"
 HOST_PREFIX="$WORK_DIR/host-prefix"
+PKG_CONFIG_HOST="$(command -v pkg-config)"
 mkdir -p \
+  "$TEST_PREFIX/bin" \
   "$TEST_PREFIX/lib/pkgconfig" \
   "$TEST_PREFIX/lib/cmake/TargetOnly" \
   "$HOST_PREFIX/lib/pkgconfig" \
@@ -50,6 +52,15 @@ Version: 9.9
 Libs: -L\${libdir} -lhost-only
 EOF
 
+cat > "$TEST_PREFIX/bin/orbis-pkg-config" <<EOF
+#!/usr/bin/env bash
+set -Eeuo pipefail
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+export PKG_CONFIG_LIBDIR="$TEST_PREFIX/lib/pkgconfig"
+exec "$PKG_CONFIG_HOST" "\$@"
+EOF
+chmod 755 "$TEST_PREFIX/bin/orbis-pkg-config"
+
 cat > "$TEST_PREFIX/lib/cmake/TargetOnly/TargetOnlyConfig.cmake" <<'EOF'
 set(TargetOnly_FOUND TRUE)
 EOF
@@ -75,6 +86,13 @@ find_package(TargetOnly CONFIG REQUIRED)
 find_package(HostOnly CONFIG QUIET)
 if(HostOnly_FOUND)
   message(FATAL_ERROR "CMake selected a host-only package for the Orbis target")
+endif()
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(TARGET_ONLY REQUIRED target-only)
+pkg_check_modules(HOST_ONLY QUIET host-only)
+if(HOST_ONLY_FOUND)
+  message(FATAL_ERROR "FindPkgConfig selected a host-only package for Orbis")
 endif()
 
 find_program(HOST_TOOL NAMES host-tool REQUIRED)
@@ -121,11 +139,17 @@ import sys
 
 source, destination, deps_prefix, test_prefix = sys.argv[1:]
 content = Path(source).read_text(encoding="utf-8")
-production_path = f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'"
-test_path = f"pkg_config_libdir = '{test_prefix}/lib/pkgconfig'"
-if production_path not in content:
-    raise SystemExit("Erreur : cross-file Meson non relié au préfixe de production attendu.")
-Path(destination).write_text(content.replace(production_path, test_path), encoding="utf-8")
+replacements = {
+    f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'":
+        f"pkg_config_libdir = '{test_prefix}/lib/pkgconfig'",
+    f"pkg-config = '{deps_prefix}/bin/orbis-pkg-config'":
+        f"pkg-config = '{test_prefix}/bin/orbis-pkg-config'",
+}
+for original, replacement in replacements.items():
+    if content.count(original) != 1:
+        raise SystemExit(f"Erreur : entrée de cross-file Meson absente ou ambiguë : {original}")
+    content = content.replace(original, replacement)
+Path(destination).write_text(content, encoding="utf-8")
 PY
 
 cat > "$WORK_DIR/meson.build" <<'EOF'
@@ -151,5 +175,5 @@ meson setup "$WORK_DIR/meson-build" "$WORK_DIR" \
   --buildtype release
 
 printf 'Validation CMake : packages cibles uniquement, programmes hôtes conservés.\n'
-printf 'Validation pkg-config : le paquet hôte est invisible.\n'
-printf 'Validation Meson : cross-file officiel, paquet cible visible, paquet hôte invisible.\n'
+printf 'Validation pkg-config : le wrapper masque les chemins hôtes hérités.\n'
+printf 'Validation Meson : cross-file officiel et wrapper, paquet cible visible, paquet hôte invisible.\n'
