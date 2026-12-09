@@ -11,11 +11,14 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/tests/freetype-bootstrap-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
@@ -32,11 +35,14 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/tests/freetype-bootstrap-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
@@ -89,6 +95,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/test-orbis-deps-isolation.sh | tee build/deps-orbis/isolation.log
 
+      - name: Construire FreeType bootstrap Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-freetype-bootstrap.sh | tee build/deps-orbis/freetype-bootstrap.log
+
       - name: Vérifier le garde-fou libass avant tout checkout Kodi
         run: |
           if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
@@ -123,6 +134,9 @@ jobs:
             build/deps-orbis/prepare.log
             build/deps-orbis/orbis-sdk-abi.log
             build/deps-orbis/isolation.log
+            build/deps-orbis/freetype-bootstrap.log
+            build/deps-orbis/logs/freetype-bootstrap-*.log
+            build/deps-orbis/logs/freetype-bootstrap-summary.txt
             build/deps-orbis/configure-gate.log
             build/experiments/orbis-sdk-kodi-abi-smoke-base/configure.log
             build/experiments/orbis-sdk-kodi-abi-smoke-base/build.log
