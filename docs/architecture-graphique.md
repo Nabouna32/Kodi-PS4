@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-09 10:55 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-09 13:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -40,7 +40,7 @@ Zink est présenté par le port Mesa comme un pilote OpenGL 4.6 sur Vulkan. Tout
 
 Le SDK Orbis expose `wchar_t` sur 16 bits, alors que le Clang Linux hôte le traite sur 32 bits par défaut. Les compilations C++ ciblées doivent donc utiliser `-fshort-wchar` et les bibliothèques C++ précompilées doivent correspondre à cette ABI.
 
-Le wrapper CMake du projet épingle `OO_PS4_TOOLCHAIN`, `ORBIS_COMPAT_DIR`, `ORBIS_MESA_SRC` et `ORBIS_MESA_BUILD` sur le même bundle et ajoute `-fshort-wchar` aux flags C++. Le test `toolchain/scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ qui impose `static_assert(sizeof(wchar_t) == 2)` et utilise `std::wstring`.
+Le wrapper CMake du projet dérive automatiquement `OO_PS4_TOOLCHAIN`, `ORBIS_COMPAT_DIR`, `ORBIS_MESA_SRC` et `ORBIS_MESA_BUILD` depuis `ORBIS_SDK_BUNDLE`, puis les épingle sur le même bundle et ajoute `-fshort-wchar` aux flags C++. `OO_PS4_TOOLCHAIN` est un nom interne hérité de l'interface fournisseur : ne pas le définir manuellement et ne pas installer un second SDK. Le test `toolchain/scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ qui impose `static_assert(sizeof(wchar_t) == 2)` et utilise `std::wstring`.
 
 ## 🧪 Tests reproductibles
 
@@ -48,7 +48,6 @@ Prérequis hôtes vérifiés : Clang/LLD/LLVM 21.1.8, CMake 4.2.3, Ninja 1.13.2 
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export OO_PS4_TOOLCHAIN=/chemin/vers/orbis-sdk-v1/sdk
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/test-orbis-sdk-kodi.sh
