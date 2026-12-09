@@ -4,6 +4,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 SDK_ROOT="${ORBIS_SDK_BUNDLE:-${ORBIS_SDK_BUNDLE_ROOT:-}}"
+OPENORBIS_SDK_ROOT="${OPENORBIS_SDK_ROOT:-${OO_PS4_TOOLCHAIN:-}}"
 EBOOT=""
 OUT_DIR="$PROJECT_ROOT/build/output/ps4"
 TITLE_ID="KODI26001"
@@ -34,6 +35,28 @@ if [[ ! "$TITLE_ID" =~ ^[A-Z]{4}[0-9]{5}$ ]]; then
 fi
 SDK_ROOT="$(realpath -e -- "$SDK_ROOT")"
 EBOOT="$(realpath -e -- "$EBOOT")"
+if [[ -z "$OPENORBIS_SDK_ROOT" ]]; then
+  printf 'Erreur : définissez OPENORBIS_SDK_ROOT (ou OO_PS4_TOOLCHAIN) vers OpenOrbis 0.5.4.\n' >&2
+  exit 2
+fi
+OPENORBIS_SDK_ROOT="$(realpath -e -- "$OPENORBIS_SDK_ROOT")"
+MODULES_DIR="$OPENORBIS_SDK_ROOT/src/modules"
+RIGHTS_FILE="$OPENORBIS_SDK_ROOT/samples/hello_world/sce_sys/about/right.sprx"
+verify_sdk_asset() {
+  local asset="$1" expected="$2" actual
+  if [[ ! -f "$asset" ]]; then
+    printf 'Fichier runtime OpenOrbis absent : %s\n' "$asset" >&2
+    exit 2
+  fi
+  actual="$(sha256sum "$asset" | cut -d ' ' -f1)"
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'Empreinte SHA-256 inattendue pour %s : %s\n' "$asset" "$actual" >&2
+    exit 2
+  fi
+}
+verify_sdk_asset "$MODULES_DIR/libSceFios2.prx" 3f8236c5996cf8e9917b8d27706d9743f6603d89de3b9859eacbb9f466b19c01
+verify_sdk_asset "$MODULES_DIR/libc.prx" 39ad53672bb0b14895f8465eb1619478ab935f5afe5dbf69c15f02cfc0a75ce6
+verify_sdk_asset "$RIGHTS_FILE" e3416f9c6152276b494982baf7b65ebcd8052274ffc42f95a776318022842b64
 PKGTOOL="$SCRIPT_DIR/pkgtool.sh"
 CREATE_GP4="$SDK_ROOT/sdk/bin/linux/create-gp4"
 for required_file in "$PKGTOOL" "$CREATE_GP4"; do
@@ -61,7 +84,10 @@ cleanup() { rm -rf -- "$STAGE"; }
 trap cleanup EXIT
 mkdir -p "$STAGE/sce_sys" "$STAGE/sce_module"
 cp -- "$EBOOT" "$STAGE/eboot.bin"
-
+cp -- "$MODULES_DIR/libSceFios2.prx" "$STAGE/sce_module/libSceFios2.prx"
+cp -- "$MODULES_DIR/libc.prx" "$STAGE/sce_module/libc.prx"
+mkdir -p "$STAGE/sce_sys/about"
+cp -- "$RIGHTS_FILE" "$STAGE/sce_sys/about/right.sprx"
 
 SFO="$STAGE/sce_sys/param.sfo"
 "$PKGTOOL" sfo_new "$SFO" >/dev/null
@@ -80,7 +106,7 @@ sfo_set VERSION Utf8 8 01.00
 CONTENT_ID="IV0000-${TITLE_ID}_00-${CONTENT_LABEL}"
 if ! (
   cd "$STAGE"
-  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo" >/dev/null &&
+  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/about/right.sprx sce_module/libSceFios2.prx sce_module/libc.prx" >/dev/null &&
     "$PKGTOOL" pkg_build pkg.gp4 . > pkg-build.log 2>&1
 ); then
   if [[ -f "$STAGE/pkg-build.log" ]]; then

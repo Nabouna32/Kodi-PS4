@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 04:21 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-09 04:54 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -49,6 +49,7 @@ Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles E
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
+export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/package-orbis-egl-zink-smoke.sh \
@@ -56,6 +57,20 @@ toolchain/scripts/package-orbis-egl-zink-smoke.sh \
 ```
 
 Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
+
+> [!IMPORTANT]
+> Le bundle `orbis-sdk-v1` ne contient pas les modules runtime OpenOrbis à placer dans `sce_module/`. Le packaging exige donc aussi l'installation OpenOrbis 0.5.4 d'origine, accessible par `OO_PS4_TOOLCHAIN` ou `OPENORBIS_SDK_ROOT`. Il copie `src/modules/libSceFios2.prx`, `src/modules/libc.prx` et le `sce_sys/about/right.sprx` de l'exemple officiel `hello_world`. Le script vérifie leurs SHA-256 épinglés dans `orbis-sdk-v1.lock` avant de les inclure dans le GP4. Ne pas remplacer ces fichiers par des modules provenant d'une autre version du SDK.
+
+```bash
+export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
+export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
+
+toolchain/scripts/package-orbis-egl-zink-smoke.sh \
+  --eboot build/experiments/orbis-egl-zink-smoke/build/eboot.bin \
+  --title-id KODI26002 \
+  --title "Kodi PS4 EGL Zink Smoke (modules)" \
+  --out-dir build/output/ps4/retest-fios2
+```
 
 ### ⚠️ PkgTool et OpenSSL
 

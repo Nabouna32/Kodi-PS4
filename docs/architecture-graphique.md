@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-09 04:21 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-09 04:54 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -70,11 +70,22 @@ Le lien statique doit contenir les symboles EGL, GLES, Zink, RADV et WSI Orbis, 
 
 ## 📦 Sonde prête pour la PS4
 
-Après compilation, création de l'EBoot, packaging et validation du PKG, le fichier de test est généré sous :
+Le premier PKG `KODI26001` est conservé comme trace du test initial. Le paquet corrigé à retester est généré sous :
 
-`build/output/ps4/Kodi-PS4-EGL-Zink-smoke.pkg`
+`build/output/ps4/retest-fios2/Kodi-PS4-EGL-Zink-smoke.pkg`
 
-Titre de test : `Kodi PS4 EGL Zink Smoke` (`KODI26001`). Suivi du test materiel : [issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Le programme doit afficher un fond bleu uniforme, puis écrire dans les logs la version EGL, `GL_VERSION`, `GL_RENDERER` et `PASS`.
+Le premier PKG (`KODI26001`) a bien été installé et son exécutable a été lancé, mais le processus a été arrêté avant l'entrée dans le code de la sonde : le log console signale l'absence de `/app0/sce_module/libSceFios2.prx` (`PRX_SCE_MODULE_LOAD_ERROR`, `0xa0020102`). Ce résultat ne valide ni n'invalide EGL/Zink/RADV.
+
+**Cause racine corrigée dans le packaging :** le script créait le répertoire `sce_module/` mais ne déclarait aucun fichier de ce répertoire dans la liste `--files` de `create-gp4`. Il omettait également les deux modules runtime standard et `sce_sys/about/right.sprx` attendus par le modèle de paquet OpenOrbis. Le script inclut maintenant `libSceFios2.prx`, `libc.prx` et `right.sprx`, après vérification de leurs empreintes SHA-256 épinglées. Les binaires proviennent de l'installation OpenOrbis 0.5.4, pas du bundle `orbis-sdk-v1`.
+
+Un nouveau PKG de retest a été créé et validé localement :
+- Titre : `Kodi PS4 EGL Zink Smoke (modules)` (`KODI26002`).
+- Fichier : `build/output/ps4/retest-fios2/Kodi-PS4-EGL-Zink-smoke.pkg`.
+- SHA-256 : `f67ff48d619cb76733c0092eb6ba416214a8d97f6e916a21393f4c079cddf210`.
+- GP4 : `build/output/ps4/retest-fios2/Kodi-PS4-EGL-Zink-smoke.gp4` (les trois fichiers runtime figurent dans la liste).
+- Validation locale : toutes les empreintes et signatures du PKG passent `pkg_validate`.
+
+Suivi du test matériel : [issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Le programme doit afficher un fond bleu uniforme, puis écrire dans les logs la version EGL, `GL_VERSION`, `GL_RENDERER` et `PASS`.
 
 Pour capturer les logs, démarrer avant le lancement du PKG le récepteur fourni par `orbis-compat` :
 
@@ -87,7 +98,7 @@ PS4_LOG_DIR="$PWD/build/output/ps4/logs" \
 Lancer ensuite le PKG depuis le menu d'installation des paquets de la PS4. Si l'écran reste noir ou si le programme échoue, conserver le log complet et le code d'erreur EGL. Le test doit être interrompu si la console se bloque ; ne pas conclure à un succès à partir du seul lancement de l'application.
 
 > [!IMPORTANT]
-> **État réel :** le code a été compilé et lié, l'EBoot a été généré, le PKG a été créé et ses signatures/digests ont été validés localement. Il n'a pas encore été installé ni exécuté sur une PS4 réelle. Le résultat EGL, le renderer effectivement sélectionné et l'affichage restent à confirmer par Benjamin.
+> **État réel :** le premier lancement console a échoué avant l'entrée dans la sonde, à cause des modules PRX absents du PKG. Le packaging a été corrigé et un second PKG a été validé localement ; son installation et son exécution sur PS4 restent à faire. EGL, le renderer réellement sélectionné et l'affichage ne sont donc toujours pas validés.
 
 ## ⚠️ Limites et risques connus
 
