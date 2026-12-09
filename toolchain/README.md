@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-09 20:54 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-09 20:59 (Europe/Paris)
 
 ## Bundle
 
@@ -24,7 +24,7 @@ Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbi
 
 Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `toolchain/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
 
-Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig` et `build/deps-orbis/libdata/pkgconfig`. Le cross-file Meson utilise les deux répertoires ; `libdata/pkgconfig` est le chemin par défaut du module Meson lorsque la machine cible est FreeBSD/Orbis. CMake utilise le même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
+Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig` et `build/deps-orbis/libdata/pkgconfig`. Le cross-file Meson utilise les deux répertoires ; `libdata/pkgconfig` est aussi utilisé par certaines versions du module Meson pour une machine cible FreeBSD/Orbis ; Meson 1.5 peut installer dans `lib/pkgconfig`. CMake utilise le même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
 
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
@@ -34,7 +34,7 @@ La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le
 - `PKG_CONFIG_EXECUTABLE` pointe vers le lanceur du préfixe ; les appels directs héritent également d'un environnement nettoyé.
 - Une absence du préfixe ou du lanceur est une erreur explicite.
 
-Les recettes Meson doivent utiliser le cross-file généré. Le wrapper et `pkg_config_libdir` couvrent `lib/pkgconfig` (CMake/Autotools) et `libdata/pkgconfig` (emplacement Meson par défaut pour la cible FreeBSD/Orbis). Les deux restent strictement sous le préfixe cible. Une absence de métadonnée cible reste une erreur visible.
+Les recettes Meson doivent utiliser le cross-file généré. Le wrapper et `pkg_config_libdir` couvrent `lib/pkgconfig` (CMake/Autotools) et `libdata/pkgconfig` (emplacement également utilisé par certaines versions de Meson pour FreeBSD/Orbis). Les deux restent strictement sous le préfixe cible. Une absence de métadonnée cible reste une erreur visible.
 
 Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolation.sh) crée des paquets factices présents uniquement côté hôte et côté cible. Il vérifie que CMake/pkg-config/Meson trouvent le paquet cible, refusent le paquet hôte et conservent la découverte d'un outil natif.
 

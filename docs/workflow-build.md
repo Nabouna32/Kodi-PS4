@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.6 | Dernière mise à jour : 2026-12-09 20:54 (Europe/Paris)
+> Version : 2.6 | Dernière mise à jour : 2026-12-09 20:59 (Europe/Paris)
 
 ## Objectif
 
@@ -18,7 +18,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - Les fonctionnalités optionnelles ne sont désactivées que lorsqu'elles sont réellement facultatives pour le profil visé.
 - Le préfixe cible `build/deps-orbis/` reste hors du SDK et hors du contrôle de version.
 - CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
-- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe, dans `lib/pkgconfig` et `libdata/pkgconfig` (convention Meson de la cible FreeBSD/Orbis).
+- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe, dans `lib/pkgconfig` et `libdata/pkgconfig` (emplacement également utilisé selon la version de Meson).
 - Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config.
 - Le cycle amont des polices est explicite : FreeType 2.13.2 sans HarfBuzz amorce HarfBuzz 8.3.0 ; FreeType est ensuite reconstruit avec HarfBuzz activé. FriBidi et libass sont construits après leurs prérequis réels.
 - Un smoke test configure et compile un programme C++ avec la vraie toolchain CMake Orbis ; il contrôle l'ELF et l'ABI 16 bits sans exécuter le programme sur PS4.

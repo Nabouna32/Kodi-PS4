@@ -198,7 +198,23 @@ printf '=== Installation HarfBuzz ===\n'
 meson install -C "$BUILD_DIR" 2>&1 | tee "$LOG_DIR/harfbuzz-install.log"
 
 LIBRARY="$DEPS_PREFIX/lib/libharfbuzz.a"
-PKG_CONFIG_FILE="$DEPS_PREFIX/libdata/pkgconfig/harfbuzz.pc"
+PKG_CONFIG_FILE=""
+for candidate in \
+  "$DEPS_PREFIX/lib/pkgconfig/harfbuzz.pc" \
+  "$DEPS_PREFIX/libdata/pkgconfig/harfbuzz.pc"; do
+  if [[ -s "$candidate" ]]; then
+    if [[ -n "$PKG_CONFIG_FILE" ]]; then
+      printf 'Erreur : harfbuzz.pc est installé dans deux emplacements cibles.\n' >&2
+      exit 1
+    fi
+    PKG_CONFIG_FILE="$candidate"
+  fi
+done
+if [[ -z "$PKG_CONFIG_FILE" ]]; then
+  printf 'Erreur : harfbuzz.pc absent de lib/pkgconfig et libdata/pkgconfig.\n' >&2
+  exit 1
+fi
+
 for artifact in \
   "$LIBRARY" \
   "$PKG_CONFIG_FILE" \
@@ -256,6 +272,7 @@ fi
   printf 'Library size: %s bytes\n' "$(stat -c %s "$LIBRARY")"
   printf 'Library SHA-256: %s\n' "$(sha256sum "$LIBRARY" | awk '{print $1}')"
   printf 'pkg-config version: %s\n' "$("$PKG_CONFIG_WRAPPER" --modversion harfbuzz)"
+  printf 'pkg-config file: %s\n' "$PKG_CONFIG_FILE"
   printf 'pkg-config prefix: %s\n' "$PKG_PREFIX"
   printf 'pkg-config flags: %s\n' "$PKG_FLAGS"
   printf 'FreeType bootstrap: %s\n' "$FREETYPE_PREFIX"
