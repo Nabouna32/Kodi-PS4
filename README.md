@@ -13,17 +13,19 @@ Projet de portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 via
 
 ## Démarrage
 
-Le dépôt est actuellement au stade de préparation. Consultez [AGENTS.md](AGENTS.md) avant toute intervention. Les instructions de contribution et de signalement de vulnérabilités sont disponibles dans [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
+Le dépôt est au stade de validation de faisabilité. Consultez [AGENTS.md](AGENTS.md) avant toute intervention. Les instructions de contribution et de signalement de vulnérabilités sont disponibles dans [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
 
-Aucune commande de build ou de test n'est publiée tant que la chaîne technique du projet n'a pas été établie.
+La chaîne OpenOrbis permet déjà de compiler l'exemple officiel `hello_world` et l'outil PkgTool a été reconstruit pour fonctionner avec OpenSSL 3. En revanche, la configuration et la compilation de Kodi pour PS4 ne sont pas encore validées. Consultez [toolchain/README.md](toolchain/README.md) pour construire et tester PkgTool. Ces validations partielles ne constituent pas un build Kodi.
 
 ## Statut des validations
 
 | Validation | État |
 | --- | --- |
-| Dépôt et règles de contribution | En préparation |
-| Architecture et dépendances | À définir |
-| Compilation locale | Non disponible |
+| Exemple officiel OpenOrbis `hello_world` | Compilé avec succès |
+| PkgTool.Core reconstruit (.NET 10 / OpenSSL 3) | Compilation et tests de fumée réussis |
+| Création et validation d'un PKG de test | Réussies sur l'exemple `hello_world` |
+| Configuration CMake de Kodi pour PS4 | Échec ; dépendances et chaîne de compilation à diagnostiquer |
+| Compilation complète de Kodi | Non réalisée |
 | Tests sur émulateur | Non réalisés |
 | Tests sur PS4 réelle | Non réalisés |
 
