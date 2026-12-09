@@ -15,6 +15,8 @@ on:
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
       - 'README.md'
@@ -34,6 +36,8 @@ on:
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
       - 'README.md'
@@ -75,6 +79,11 @@ jobs:
           mkdir -p build/deps-orbis
           bash toolchain/scripts/prepare-orbis-deps.sh | tee build/deps-orbis/prepare.log
 
+      - name: Vérifier l'intégration CMake et l'ABI Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/test-orbis-sdk-kodi.sh | tee build/deps-orbis/orbis-sdk-abi.log
+
       - name: Tester l'isolation CMake, pkg-config et Meson
         run: |
           set -o pipefail
@@ -112,7 +121,10 @@ jobs:
             build/kodi-host-tools/summary.txt
             build/orbis-sdk-inspection/inventory.txt
             build/deps-orbis/prepare.log
+            build/deps-orbis/orbis-sdk-abi.log
             build/deps-orbis/isolation.log
             build/deps-orbis/configure-gate.log
+            build/experiments/orbis-sdk-kodi-abi-smoke-base/configure.log
+            build/experiments/orbis-sdk-kodi-abi-smoke-base/build.log
           if-no-files-found: warn
           retention-days: 14
