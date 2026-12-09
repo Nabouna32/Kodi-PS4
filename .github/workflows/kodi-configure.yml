@@ -7,6 +7,8 @@ on:
       - 'toolchain/kodi-omega-21.3.lock'
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'docs/workflow-build.md'
@@ -19,6 +21,8 @@ on:
       - 'toolchain/kodi-omega-21.3.lock'
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'docs/workflow-build.md'
@@ -51,7 +55,7 @@ jobs:
       - name: Transmettre la racine du SDK
         run: echo "ORBIS_SDK_BUNDLE=$(cat build/orbis-sdk-inspection/sdk-root.txt)" >> "$GITHUB_ENV"
 
-      - name: Récupérer Kodi et configurer CMake
+      - name: Récupérer Kodi, appliquer le patch Orbis et configurer CMake
         run: bash toolchain/scripts/configure-kodi.sh
 
       - name: Publier les journaux de configuration

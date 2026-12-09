@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 15:53 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-09 16:11 (Europe/Paris)
 
 ## Bundle
 
@@ -14,7 +14,13 @@ Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce 
 
 La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-sdk-base.cmake). Elle sélectionne les composants du bundle vérifié et impose l'ABI C++ Orbis avec `wchar_t` sur 16 bits. Le fichier CMake fournisseur reste dans le bundle SDK.
 
+La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
+
 Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI de configuration installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
+
+## Adaptation Kodi
+
+Le patch [`patches/kodi-omega-21.3-orbis.patch`](patches/kodi-omega-21.3-orbis.patch) ajoute l'identité CMake Orbis et une base POSIX minimale au commit amont verrouillé. Le script `scripts/configure-kodi.sh` vérifie son applicabilité avant de l'appliquer. Le patch ne fournit pas de backend graphique, audio ou entrée PS4.
 
 ## ABI
 

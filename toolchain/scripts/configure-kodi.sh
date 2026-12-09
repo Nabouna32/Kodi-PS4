@@ -4,6 +4,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
+PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
 BUILD_DIR="${PROJECT_ROOT}/build/kodi-configure"
 SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
@@ -50,8 +51,12 @@ if [[ ! -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]]; then
   printf 'Erreur : toolchain OrbisSDK introuvable dans %s.\n' "$SDK_ROOT" >&2
   exit 1
 fi
+if [[ ! -f "$PATCH_FILE" ]]; then
+  printf 'Erreur : patch Kodi Orbis introuvable : %s\n' "$PATCH_FILE" >&2
+  exit 1
+fi
 
-for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld; do
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
     exit 2
@@ -67,6 +72,7 @@ llvm-ar --version | head -n 1
 ld.lld --version | head -n 1
 printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
+printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
 
 if [[ -e "$SOURCE_DIR" ]]; then
   printf 'Erreur : le répertoire source existe déjà ; refus de le réutiliser : %s\n' "$SOURCE_DIR" >&2
@@ -88,11 +94,18 @@ if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" ]]; then
   exit 1
 fi
 
-printf '%s\n' '=== Configuration CMake minimale ==='
+printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
+git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
+git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+git -C "$SOURCE_DIR" diff --check
+
+printf '%s\n' '=== Configuration CMake minimale Orbis ==='
 set -o pipefail
 cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/kodi-orbis.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
+  -DCORE_SYSTEM_NAME=orbis \
+  -DCORE_PLATFORM_NAME=orbis \
   -DENABLE_TESTING=OFF \
   -DENABLE_PYTHON=OFF \
   -DENABLE_DVDCSS=OFF \
@@ -101,11 +114,20 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DENABLE_OPTICAL=OFF \
   2>&1 | tee "$BUILD_DIR/configure.log"
 
+for entry in 'CORE_SYSTEM_NAME:STRING=orbis' 'CORE_PLATFORM_NAME:STRING=orbis'; do
+  if ! grep -Fxq "$entry" "$BUILD_DIR/CMakeCache.txt"; then
+    printf 'Erreur : identité Kodi attendue absente du cache CMake : %s\n' "$entry" >&2
+    exit 1
+  fi
+done
+
 {
   printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
   printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+  printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
   printf 'CMake: %s\n' "$(cmake --version | head -n 1)"
   printf 'Ninja: %s\n' "$(ninja --version)"
+  printf 'Kodi platform: %s\n' "$(grep -m1 '^CORE_SYSTEM_NAME:STRING=' "$BUILD_DIR/CMakeCache.txt" | cut -d= -f2-)"
   printf 'Configuration: SUCCESS\n'
 } > "$BUILD_DIR/summary.txt"
 
