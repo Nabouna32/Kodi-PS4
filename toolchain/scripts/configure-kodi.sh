@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+MODE="${1:-configure}"
+case "$MODE" in
+  configure|--prepare-only) ;;
+  *)
+    printf 'Usage: %s [--prepare-only]\n' "$0" >&2
+    exit 2
+    ;;
+esac
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
+LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
+PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
+SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
+BUILD_DIR="${PROJECT_ROOT}/build/kodi-configure"
+HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
+TEXTUREPACKER_BUILD_DIR="${HOST_TOOLS_DIR}/texturepacker"
+TEXTUREPACKER_EXECUTABLE="${HOST_TOOLS_DIR}/bin/TexturePacker"
+SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
+
+lock_value() {
+  local key="$1"
+  awk -F= -v key="$key" '
+    $1 == key {
+      count++
+      value = substr($0, index($0, "=") + 1)
+    }
+    END {
+      if (count != 1 || value == "") exit 1
+      print value
+    }
+  ' "$LOCK_FILE"
+}
+
+for key in repository version commit; do
+  if ! lock_value "$key" >/dev/null; then
+    printf 'Erreur : clé absente, vide ou dupliquée dans %s : %s\n' "$LOCK_FILE" "$key" >&2
+    exit 1
+  fi
+done
+
+KODI_REPOSITORY="$(lock_value repository)"
+KODI_VERSION="$(lock_value version)"
+KODI_COMMIT="$(lock_value commit)"
+
+if [[ ! "$KODI_COMMIT" =~ ^[[:xdigit:]]{40}$ ]]; then
+  printf 'Erreur : commit Kodi invalide dans %s.\n' "$LOCK_FILE" >&2
+  exit 1
+fi
+if [[ "$KODI_REPOSITORY" != "https://github.com/xbmc/xbmc.git" || "$KODI_VERSION" != "21.3" ]]; then
+  printf 'Erreur : source Kodi inattendue dans %s.\n' "$LOCK_FILE" >&2
+  exit 1
+fi
+if [[ -z "$SDK_ROOT" ]]; then
+  printf 'Erreur : définissez ORBIS_SDK_BUNDLE vers la racine extraite du bundle orbis-sdk-v1.\n' >&2
+  exit 2
+fi
+SDK_ROOT="$(realpath -e -- "$SDK_ROOT")"
+if [[ ! -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]]; then
+  printf 'Erreur : toolchain OrbisSDK introuvable dans %s.\n' "$SDK_ROOT" >&2
+  exit 1
+fi
+if [[ ! -f "$PATCH_FILE" ]]; then
+  printf 'Erreur : patch Kodi Orbis introuvable : %s\n' "$PATCH_FILE" >&2
+  exit 1
+fi
+
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld pkg-config sha256sum; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
+    exit 2
+  fi
+done
+
+printf '%s\n' '=== Outils hôtes ==='
+git --version
+cmake --version | head -n 1
+ninja --version
+clang --version | head -n 1
+llvm-ar --version | head -n 1
+ld.lld --version | head -n 1
+pkg-config --version
+printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
+printf 'OrbisSDK : %s\n' "$SDK_ROOT"
+printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+
+if [[ -e "$SOURCE_DIR" ]]; then
+  printf 'Erreur : le répertoire source existe déjà ; refus de le réutiliser : %s\n' "$SOURCE_DIR" >&2
+  exit 1
+fi
+if [[ "$MODE" == "configure" && -e "$BUILD_DIR" ]]; then
+  printf 'Erreur : le répertoire de build existe déjà ; une configuration vierge est requise : %s\n' "$BUILD_DIR" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname -- "$SOURCE_DIR")" "$HOST_TOOLS_DIR"
+git init "$SOURCE_DIR"
+git -C "$SOURCE_DIR" remote add origin "$KODI_REPOSITORY"
+git -C "$SOURCE_DIR" fetch --depth=1 origin "$KODI_COMMIT"
+git -C "$SOURCE_DIR" checkout --detach "$KODI_COMMIT"
+ACTUAL_COMMIT="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
+if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" ]]; then
+  printf 'Erreur : commit Kodi obtenu différent du commit verrouillé.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
+git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
+git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+git -C "$SOURCE_DIR" diff --check
+
+printf '%s\n' '=== Construction native de TexturePacker ==='
+cmake -S "$SOURCE_DIR/tools/depends/native/TexturePacker/src" -B "$TEXTUREPACKER_BUILD_DIR" -G Ninja \
+  -DKODI_SOURCE_DIR="$SOURCE_DIR" \
+  -DARCH_DEFINES=TARGET_POSIX \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOST_TOOLS_DIR" \
+  2>&1 | tee "$HOST_TOOLS_DIR/configure.log"
+cmake --build "$TEXTUREPACKER_BUILD_DIR" --target install --parallel "$(nproc)" \
+  2>&1 | tee "$HOST_TOOLS_DIR/build.log"
+if [[ ! -x "$TEXTUREPACKER_EXECUTABLE" ]]; then
+  printf 'Erreur : TexturePacker natif absent après installation : %s\n' "$TEXTUREPACKER_EXECUTABLE" >&2
+  exit 1
+fi
+printf 'TexturePacker hôte : %s\n' "$TEXTUREPACKER_EXECUTABLE"
+
+if [[ "$MODE" == "--prepare-only" ]]; then
+  {
+    printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
+    printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+    printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+    printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
+    printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
+    printf 'Preparation: SUCCESS\n'
+    printf 'Kodi CMake configure: NOT RUN (target dependencies are not built yet)\n'
+  } > "$HOST_TOOLS_DIR/summary.txt"
+  printf 'Préparation validée. Configuration Kodi non lancée : dépendances Orbis à construire.\n'
+  exit 0
+fi
+
+mkdir -p "$BUILD_DIR"
+printf '%s\n' '=== Configuration CMake minimale Orbis ==='
+set -o pipefail
+cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/kodi-orbis.cmake" \
+  -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
+  -DCORE_SYSTEM_NAME=orbis \
+  -DCORE_PLATFORM_NAME=orbis \
+  -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \
+  -DENABLE_TESTING=OFF \
+  -DENABLE_PYTHON=OFF \
+  -DENABLE_DVDCSS=OFF \
+  -DENABLE_UPNP=OFF \
+  -DENABLE_AIRTUNES=OFF \
+  -DENABLE_OPTICAL=OFF \
+  -DENABLE_XSLT=OFF \
+  2>&1 | tee "$BUILD_DIR/configure.log"
+
+for entry in 'CORE_SYSTEM_NAME:STRING=orbis' 'CORE_PLATFORM_NAME:STRING=orbis'; do
+  if ! grep -Fxq "$entry" "$BUILD_DIR/CMakeCache.txt"; then
+    printf 'Erreur : identité Kodi attendue absente du cache CMake : %s\n' "$entry" >&2
+    exit 1
+  fi
+done
+
+{
+  printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
+  printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+  printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+  printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
+  printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
+  printf 'CMake: %s\n' "$(cmake --version | head -n 1)"
+  printf 'Ninja: %s\n' "$(ninja --version)"
+  printf 'Kodi platform: %s\n' "$(grep -m1 '^CORE_SYSTEM_NAME:STRING=' "$BUILD_DIR/CMakeCache.txt" | cut -d= -f2-)"
+  printf 'Configuration: SUCCESS\n'
+} > "$BUILD_DIR/summary.txt"
+
+printf 'Configuration réussie. Build directory : %s\n' "$BUILD_DIR"

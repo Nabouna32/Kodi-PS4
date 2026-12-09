@@ -1,0 +1,79 @@
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'docs/workflow-build.md'
+      - 'README.md'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'docs/workflow-build.md'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prerequisites:
+    name: Valider le socle Orbis et les outils natifs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer les outils hôtes épinglés
+        run: |
+          sudo apt-get update
+          mapfile -t native_packages < <(awk -F= '$1 != "ubuntu" && NF == 2 { print $1 "=" $2 }' toolchain/native-tools.lock)
+          sudo apt-get install -y --no-install-recommends "${native_packages[@]}"
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          for package_spec in "${native_packages[@]}"; do
+            package="${package_spec%%=*}"
+            dpkg-query -W -f='${binary:Package}=${Version}\n' "$package"
+          done
+
+      - name: Vérifier et inventorier OrbisSDK
+        env:
+          ORBIS_SDK_KEEP_EXTRACTED: '1'
+        run: bash toolchain/scripts/inspect-orbis-sdk.sh
+
+      - name: Transmettre la racine du SDK
+        run: echo "ORBIS_SDK_BUNDLE=$(cat build/orbis-sdk-inspection/sdk-root.txt)" >> "$GITHUB_ENV"
+
+      - name: Vérifier le patch Kodi et construire les outils natifs
+        run: bash toolchain/scripts/configure-kodi.sh --prepare-only
+
+      - name: Publier les preuves de préparation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kodi-platform-prerequisites
+          path: |
+            build/kodi-host-tools/configure.log
+            build/kodi-host-tools/build.log
+            build/kodi-host-tools/summary.txt
+            build/orbis-sdk-inspection/inventory.txt
+          if-no-files-found: warn
+          retention-days: 14
