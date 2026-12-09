@@ -22,8 +22,7 @@ fi
 SDK_TOOLCHAIN="$SDK_ROOT/toolchain/orbis-sdk.cmake"
 MESON_TEMPLATE="$SDK_ROOT/toolchain/orbis.ini.in"
 COMPAT_ROOT="$SDK_ROOT/orbis-compat"
-KIT_ROOT="$SDK_ROOT"
-LINKER_SCRIPT="$KIT_ROOT/toolchain/orbis-tls.ld"
+LINKER_SCRIPT="$COMPAT_ROOT/cmake/orbis-tls.ld"
 COMPAT_HEADER="$COMPAT_ROOT/include/orbis_prefix.h"
 COMPAT_ARCHIVE="$COMPAT_ROOT/build/liborbis-compat.a"
 
@@ -35,7 +34,7 @@ for required in "$SDK_TOOLCHAIN" "$MESON_TEMPLATE" "$LINKER_SCRIPT" "$COMPAT_HEA
 done
 
 printf 'Modèle Meson officiel : %s\n' "$MESON_TEMPLATE"
-grep -nE '@ORBIS_|pkg-config|cmake =|orbis-tls\.ld' "$MESON_TEMPLATE"
+grep -nE '@ORBIS_|__BUNDLE__|pkg_config_libdir|pkg-config|cmake =|orbis-tls\.ld' "$MESON_TEMPLATE"
 
 for tool in python3 clang clang++ llvm-ar llvm-strip pkg-config sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -53,8 +52,9 @@ ORBIS_AR="$(command -v llvm-ar)"
 ORBIS_STRIP="$(command -v llvm-strip)"
 PKG_CONFIG_HOST="$(command -v pkg-config)"
 
-python3 - "$MESON_TEMPLATE" "$MESON_CROSS_FILE" "$ORBIS_CC" "$ORBIS_CXX" "$ORBIS_AR" "$ORBIS_STRIP" "$SDK_ROOT/sdk" "$COMPAT_ROOT" "$KIT_ROOT" "$DEPS_PREFIX" "$PKG_CONFIG_WRAPPER" <<'PY'
+python3 - "$MESON_TEMPLATE" "$MESON_CROSS_FILE" "$ORBIS_CC" "$ORBIS_CXX" "$ORBIS_AR" "$ORBIS_STRIP" "$SDK_ROOT" "$DEPS_PREFIX" "$PKG_CONFIG_WRAPPER" <<'PY'
 from pathlib import Path
+import re
 import sys
 
 (
@@ -64,9 +64,7 @@ import sys
     cxx,
     ar,
     strip,
-    sdk_root,
-    compat_root,
-    kit_root,
+    bundle_root,
     deps_prefix,
     pkg_config_wrapper,
 ) = sys.argv[1:]
@@ -76,13 +74,9 @@ values = {
     "@ORBIS_CXX@": cxx,
     "@ORBIS_AR@": ar,
     "@ORBIS_STRIP@": strip,
-    "@OO_PS4_TOOLCHAIN@": sdk_root,
-    "@ORBIS_COMPAT@": compat_root,
-    "@ORBIS_KIT@": kit_root,
-    "@ORBIS_CROSS@": deps_prefix,
 }
 
-for value in values.values():
+for value in (*values.values(), bundle_root, deps_prefix, pkg_config_wrapper):
     if any(character in value for character in ("'", "\n", "\r")):
         raise SystemExit("Erreur : chemin non représentable dans le cross-file Meson officiel.")
 
@@ -92,16 +86,30 @@ for token, value in values.items():
         raise SystemExit(f"Erreur : le modèle Meson officiel ne contient pas le marqueur attendu {token}.")
     content = content.replace(token, value)
 
+if "__BUNDLE__" not in content:
+    raise SystemExit("Erreur : le modèle Meson officiel ne contient pas le marqueur de racine __BUNDLE__.")
+content = content.replace("__BUNDLE__", bundle_root)
+
 pkg_config_entry = "pkg-config = 'pkg-config'"
 if content.count(pkg_config_entry) != 1:
     raise SystemExit("Erreur : entrée pkg-config absente ou ambiguë dans le modèle Meson officiel.")
 content = content.replace(pkg_config_entry, f"pkg-config = '{pkg_config_wrapper}'")
 
+pkg_config_pattern = re.compile(r"(?m)^(\s*pkg_config_libdir\s*=\s*)'[^']*'(\s*(?:#.*)?)$")
+matches = list(pkg_config_pattern.finditer(content))
+if len(matches) != 1:
+    raise SystemExit("Erreur : propriété pkg_config_libdir absente ou ambiguë dans le modèle Meson officiel.")
+content = pkg_config_pattern.sub(
+    lambda match: f"{match.group(1)}'{deps_prefix}/lib/pkgconfig'{match.group(2)}",
+    content,
+    count=1,
+)
+
 if "cmake = 'false'" not in content:
     raise SystemExit("Erreur : le modèle Meson ne bloque pas les recherches CMake hôtes.")
 if f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'" not in content:
     raise SystemExit("Erreur : le cross-file Meson ne limite pas pkg-config au préfixe Orbis.")
-if "@" in content:
+if "__BUNDLE__" in content or "@" in content:
     raise SystemExit("Erreur : marqueur non résolu dans le cross-file Meson généré.")
 
 Path(output_path).write_text(content, encoding="utf-8")
