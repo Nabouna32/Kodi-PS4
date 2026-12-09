@@ -1,0 +1,10 @@
+bundle=orbis-sdk-v1
+release=https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1
+archive=orbis-sdk-v1.tar.gz
+sha256=f4f079a4df334b46a76996f895283904283d6a006f97102aafaa53d4ecfc9622
+openorbis_sdk=v0.5.4
+mesa_commit=1a59cc147b54e3970814b37313e2f27357672e9d
+mesa_version=26.3.0-devel
+orbis_compat_commit=314078413251644820955bd09335836ad19f88bd
+vendor_cmake=toolchain/orbis-sdk.cmake
+project_cmake=toolchain/cmake/orbis-sdk-kodi.cmake
