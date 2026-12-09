@@ -1,33 +1,57 @@
-# Kodi-specific wrapper around the pinned orbis-sdk bundle toolchain.
-# The bundle's C++ flags currently omit -fshort-wchar although its target ABI
-# defines wchar_t as 16 bits. Keep the vendor bundle immutable and correct the
-# project integration here.
+# Kodi's platform layer needs the FreeBSD ABI classification used by Orbis.
+# The vendor toolchain itself remains Generic; only Kodi's platform selection
+# is mapped to FreeBSD 12 so it can load Kodi's FreeBSD ArchSetup.cmake.
 
-if(NOT DEFINED ORBIS_SDK_BUNDLE_ROOT)
-  if(DEFINED ENV{ORBIS_SDK_BUNDLE})
-    set(ORBIS_SDK_BUNDLE_ROOT "$ENV{ORBIS_SDK_BUNDLE}")
-  else()
-    message(FATAL_ERROR "Set ORBIS_SDK_BUNDLE_ROOT or ORBIS_SDK_BUNDLE to the orbis-sdk-v1 root")
-  endif()
+include("${CMAKE_CURRENT_LIST_DIR}/orbis-sdk-base.cmake")
+
+if(NOT DEFINED DEPENDS_PATH OR NOT IS_DIRECTORY "${DEPENDS_PATH}")
+  message(FATAL_ERROR "Set DEPENDS_PATH to the Kodi PS4 target dependency prefix from tools/depends")
+endif()
+if(NOT DEFINED NATIVEPREFIX OR NOT IS_DIRECTORY "${NATIVEPREFIX}")
+  message(FATAL_ERROR "Set NATIVEPREFIX to the Kodi host-native tools prefix from tools/depends")
 endif()
 
-get_filename_component(ORBIS_SDK_BUNDLE_ROOT "${ORBIS_SDK_BUNDLE_ROOT}" REALPATH)
-if(NOT EXISTS "${ORBIS_SDK_BUNDLE_ROOT}/toolchain/orbis-sdk.cmake")
-  message(FATAL_ERROR "Invalid orbis-sdk bundle: ${ORBIS_SDK_BUNDLE_ROOT}/toolchain/orbis-sdk.cmake not found")
+set(CMAKE_SYSTEM_NAME FreeBSD)
+set(CMAKE_SYSTEM_VERSION 12)
+set(CMAKE_SYSTEM_PROCESSOR amd64)
+set(CORE_SYSTEM_NAME freebsd CACHE STRING "Kodi system family" FORCE)
+set(CORE_PLATFORM_NAME ps4 CACHE STRING "Kodi PS4 platform" FORCE)
+if(NOT DEFINED APP_RENDER_SYSTEM OR NOT APP_RENDER_SYSTEM STREQUAL "gles")
+  message(FATAL_ERROR "The pinned orbis-sdk-v1 bundle currently exposes the GLES2 frontend only; configure Kodi explicitly with APP_RENDER_SYSTEM=gles")
 endif()
+set(KODI_DEPENDSBUILD 1 CACHE BOOL "Use Kodi native and target dependency prefixes" FORCE)
 
-# Pin every component to the same verified bundle. Do not let inherited shell
-# variables silently mix this bundle with another OpenOrbis/Mesa installation.
-set(OO_PS4_TOOLCHAIN "${ORBIS_SDK_BUNDLE_ROOT}/sdk" CACHE PATH "Pinned OpenOrbis SDK" FORCE)
-set(ORBIS_COMPAT_DIR "${ORBIS_SDK_BUNDLE_ROOT}/orbis-compat" CACHE PATH "Pinned orbis-compat" FORCE)
-set(ORBIS_MESA_SRC "${ORBIS_SDK_BUNDLE_ROOT}/mesa" CACHE PATH "Pinned Mesa sources/headers" FORCE)
-set(ORBIS_MESA_BUILD "${ORBIS_SDK_BUNDLE_ROOT}/mesa/build-orbis" CACHE PATH "Pinned Mesa build outputs" FORCE)
+set(CMAKE_FIND_ROOT_PATH
+  "${DEPENDS_PATH}"
+  "${OO_PS4_TOOLCHAIN}"
+  "${ORBIS_COMPAT_DIR}"
+  "${ORBIS_MESA_SRC}"
+  "${ORBIS_MESA_BUILD}")
+set(CMAKE_PREFIX_PATH
+  "${DEPENDS_PATH}"
+  "${OO_PS4_TOOLCHAIN}"
+  "${ORBIS_COMPAT_DIR}"
+  "${ORBIS_MESA_SRC}"
+  "${ORBIS_MESA_BUILD}")
+set(CMAKE_LIBRARY_PATH
+  "${DEPENDS_PATH}/lib"
+  "${OO_PS4_TOOLCHAIN}/lib"
+  "${ORBIS_COMPAT_DIR}/lib")
+set(CMAKE_INCLUDE_PATH
+  "${DEPENDS_PATH}/include"
+  "${OO_PS4_TOOLCHAIN}/include"
+  "${ORBIS_COMPAT_DIR}/include"
+  "${ORBIS_MESA_SRC}/include")
 
-include("${ORBIS_SDK_BUNDLE_ROOT}/toolchain/orbis-sdk.cmake")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+set(ENV{PKG_CONFIG_LIBDIR} "${DEPENDS_PATH}/lib/pkgconfig:${DEPENDS_PATH}/share/pkgconfig")
+# Preserve the Kodi dependency roots and explicit renderer in CMake try_compile projects.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES DEPENDS_PATH NATIVEPREFIX APP_RENDER_SYSTEM)
+list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 
-string(FIND " ${CMAKE_CXX_FLAGS_INIT} " " -fshort-wchar " _short_wchar_index)
-if(_short_wchar_index EQUAL -1)
-  string(APPEND CMAKE_CXX_FLAGS_INIT " -fshort-wchar")
-endif()
-
-message(STATUS "Kodi PS4 ABI: C++ wchar_t forced to 16 bits (-fshort-wchar)")
+message(STATUS "Kodi platform mapping: FreeBSD ABI 12 / CORE_PLATFORM_NAME=ps4")
+message(STATUS "Kodi renderer: GLES2 via Mesa Zink/RADV")
+message(STATUS "Kodi dependency prefixes: target=${DEPENDS_PATH}; native=${NATIVEPREFIX}")

@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-09 04:21 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-09 05:44 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -21,16 +21,35 @@ Le bundle est installé localement hors du dépôt. Les scripts du projet reçoi
 
 ## 🔧 Toolchain CMake du projet
 
-Le nom du fichier fournisseur est `toolchain/orbis-sdk.cmake` (et non `orbis.cmake`). Utiliser `toolchain/cmake/orbis-sdk-kodi.cmake`, pas directement la toolchain fournisseur. Le wrapper force les quatre composants (`sdk`, `orbis-compat`, sources Mesa et archives Mesa) à provenir du même bundle et ajoute `-fshort-wchar` aux compilations C++. Le test ABI impose `sizeof(wchar_t) == 2` et lie un programme utilisant `std::wstring`.
+Le nom du fichier fournisseur est `toolchain/orbis-sdk.cmake` (et non `orbis.cmake`). Utiliser `toolchain/cmake/orbis-sdk-kodi.cmake`, pas directement la toolchain fournisseur. Le wrapper force les quatre composants (`sdk`, `orbis-compat`, sources Mesa et archives Mesa) à provenir du même bundle et ajoute `-fshort-wchar` aux compilations C++. Le test ABI impose `sizeof(wchar_t) == 2` et lie un programme utilisant `std::wstring`. Le renderer doit être explicite : `APP_RENDER_SYSTEM=gles`. Le wrapper rejette `gl`, car le bundle ne fournit pas de frontend desktop `libGL.a`. Les variables de plateforme `ORBIS_SDK_BUNDLE_ROOT`, `DEPENDS_PATH`, `NATIVEPREFIX` et `APP_RENDER_SYSTEM` sont propagées aux projets `try_compile` de CMake.
+
+Pour préparer le worktree Kodi Omega 21.3 épinglé, exécuter :
+
+```bash
+toolchain/scripts/apply-kodi-omega-overlay.sh build/worktrees/kodi-omega-orbis-sdk
+```
+
+Le script vérifie le commit amont et exige un worktree propre, applique les patches versionnés puis copie l’overlay. Il modifie volontairement le worktree de build ; ne pas l’exécuter sur le clone de référence.
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/test-orbis-sdk-kodi.sh
+toolchain/scripts/test-orbis-sdk-kodi-toolchain.sh  # après tools/depends/configure
+toolchain/scripts/test-orbis-egl-zink.sh
 ```
 
-Le test conserve ses journaux dans `build/experiments/orbis-sdk-kodi-abi-smoke/`.
+Le test ABI seul conserve ses journaux dans `build/experiments/orbis-sdk-kodi-abi-smoke-base/`. Le test complet du wrapper et de l'overlay conserve ses journaux dans `build/experiments/orbis-sdk-kodi-toolchain-smoke/`, notamment `overlay/build.log`.
+
+> [!NOTE]
+> Cet avertissement fournisseur `gate=unproven` est un faux positif documenté plus bas. Les sondes valident le chemin ELF/EGL/GLES/Zink/RADV utilisé ici, mais pas la totalité de Kodi ni son fonctionnement sur PS4 réelle.
+
+## 🧰 Dépendances natives Kodi et CMake
+
+Kodi Omega 21.3 épingle CMake natif 3.26.4 dans `tools/depends`. Son script `./bootstrap` échoue actuellement pendant les tests de fonctionnalités du compilateur avec GCC 15.2. Un build isolé de la même version CMake 3.26.4, configuré et compilé avec le CMake hôte 4.2.3, a réussi ; cette méthode n'est pas encore intégrée au Makefile natif ni installée dans `NATIVEPREFIX/bin`. Ne pas créer de marqueur `.installed` tant que le binaire réel n'est pas installé et vérifié.
+
+Les premières dépendances natives `liblzo2`, `libpng` et `giflib` ont été compilées. La configuration CMake complète de Kodi n'a pas encore été atteinte ; les dépendances restantes et l'intégration du CMake natif restent suivies dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
 
 ## 🎮 Sonde EGL / GLES / Zink / RADV
 
@@ -43,19 +62,22 @@ export PATH=/chemin/vers/llvm/bin:$PATH
 toolchain/scripts/test-orbis-egl-zink.sh
 ```
 
-Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles EGL, GLES, Zink, RADV et WSI. Il génère un EBoot dans `build/experiments/orbis-egl-zink-smoke/build/`. Seul le test sur PS4 confirme l'initialisation EGL et l'image affichée.
+Le test vérifie l'ELF PIE, les dépendances Sony et la présence des symboles EGL, GLES, Zink, RADV et WSI. Il génère un EBoot dans `build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/`. Seul le test sur PS4 confirme l'initialisation EGL et l'image affichée.
+
+Le lien statique embarque l'ICD RADV avec `--whole-archive` et `--allow-multiple-definition`, conformément au script `glrun.sh` du commit Mesa épinglé. Les tables de dispatch générées par Mesa utilisent des références faibles : `--start-group` seul laisse certains pointeurs nuls et provoque un saut à l'adresse zéro dès `eglInitialize`. La sonde OpenGL ne lie pas le shim `vkloader`, réservé aux applications qui appellent directement l'API Vulkan. Le bundle ne fournit pas de frontend desktop `libGL.a` : la configuration Kodi actuelle exige donc `APP_RENDER_SYSTEM=gles`. Pour `gl`, il faudra d'abord construire et valider un frontend Mesa desktop distinct.
 
 ## 📦 PKG de test
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
+export OO_PS4_TOOLCHAIN=/chemin/vers/OpenOrbis/v0.5.4
 export PATH=/chemin/vers/llvm/bin:$PATH
 
 toolchain/scripts/package-orbis-egl-zink-smoke.sh \
-  --eboot build/experiments/orbis-egl-zink-smoke/build/eboot.bin
+  --eboot build/experiments/orbis-egl-zink-smoke-radv-linkfix/build/eboot.bin
 ```
 
-Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
+Le script utilise le `create-gp4` du bundle et le PkgTool reconstruit par le projet. Il ajoute les modules runtime OpenOrbis 0.5.4 (`libSceFios2.prx`, `libc.prx`, `right.sprx`) et vérifie leurs SHA-256 avant packaging. Il refuse d'écraser les fichiers de sortie existants et place le PKG dans `build/output/ps4/`. Il valide ensuite les digests et signatures avec `pkg_validate`. La validation locale du PKG ne remplace pas l'installation et le lancement sur console.
 
 ### ⚠️ PkgTool et OpenSSL
 
