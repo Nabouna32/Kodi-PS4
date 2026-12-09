@@ -41,15 +41,16 @@ for tool in python3 clang clang++ llvm-ar llvm-strip pkg-config sha256sum; do
   fi
 done
 
-mkdir -p "$DEPS_PREFIX/lib/pkgconfig" "$DEPS_PREFIX/meson"
+mkdir -p "$DEPS_PREFIX/bin" "$DEPS_PREFIX/lib/pkgconfig" "$DEPS_PREFIX/meson"
 MESON_CROSS_FILE="$DEPS_PREFIX/meson/orbis.ini"
+PKG_CONFIG_WRAPPER="$DEPS_PREFIX/bin/orbis-pkg-config"
 ORBIS_CC="$(command -v clang)"
 ORBIS_CXX="$(command -v clang++)"
 ORBIS_AR="$(command -v llvm-ar)"
 ORBIS_STRIP="$(command -v llvm-strip)"
 PKG_CONFIG_HOST="$(command -v pkg-config)"
 
-python3 - "$MESON_TEMPLATE" "$MESON_CROSS_FILE" "$ORBIS_CC" "$ORBIS_CXX" "$ORBIS_AR" "$ORBIS_STRIP" "$SDK_ROOT/sdk" "$COMPAT_ROOT" "$KIT_ROOT" "$DEPS_PREFIX" <<'PY'
+python3 - "$MESON_TEMPLATE" "$MESON_CROSS_FILE" "$ORBIS_CC" "$ORBIS_CXX" "$ORBIS_AR" "$ORBIS_STRIP" "$SDK_ROOT/sdk" "$COMPAT_ROOT" "$KIT_ROOT" "$DEPS_PREFIX" "$PKG_CONFIG_WRAPPER" <<'PY'
 from pathlib import Path
 import sys
 
@@ -64,6 +65,7 @@ import sys
     compat_root,
     kit_root,
     deps_prefix,
+    pkg_config_wrapper,
 ) = sys.argv[1:]
 
 values = {
@@ -87,6 +89,11 @@ for token, value in values.items():
         raise SystemExit(f"Erreur : le modèle Meson officiel ne contient pas le marqueur attendu {token}.")
     content = content.replace(token, value)
 
+pkg_config_entry = "pkg-config = 'pkg-config'"
+if content.count(pkg_config_entry) != 1:
+    raise SystemExit("Erreur : entrée pkg-config absente ou ambiguë dans le modèle Meson officiel.")
+content = content.replace(pkg_config_entry, f"pkg-config = '{pkg_config_wrapper}'")
+
 if "cmake = 'false'" not in content:
     raise SystemExit("Erreur : le modèle Meson ne bloque pas les recherches CMake hôtes.")
 if f"pkg_config_libdir = '{deps_prefix}/lib/pkgconfig'" not in content:
@@ -97,6 +104,15 @@ if "@" in content:
 Path(output_path).write_text(content, encoding="utf-8")
 PY
 
+cat > "$PKG_CONFIG_WRAPPER" <<EOF
+#!/usr/bin/env bash
+set -Eeuo pipefail
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+exec "$PKG_CONFIG_HOST" "\$@"
+EOF
+chmod 755 "$PKG_CONFIG_WRAPPER"
+
 export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
 export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
@@ -105,5 +121,6 @@ printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"
 printf 'Cross-file Meson officiel : %s\n' "$MESON_CROSS_FILE"
 printf 'Modèle Meson : %s\n' "$MESON_TEMPLATE"
 printf 'Modèle SHA-256 : %s\n' "$(sha256sum "$MESON_TEMPLATE" | awk '{print $1}')"
+printf 'pkg-config cible : %s\n' "$PKG_CONFIG_WRAPPER"
 printf 'pkg-config hôte : %s\n' "$PKG_CONFIG_HOST"
 printf 'PKG_CONFIG_LIBDIR : %s\n' "$PKG_CONFIG_LIBDIR"
