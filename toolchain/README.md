@@ -1,6 +1,6 @@
 # 🧰 Intégration de la chaîne de compilation
 
-> Version : 2.3 | Dernière mise à jour : 2026-12-09 14:04 (Europe/Paris)
+> Version : 2.4 | Dernière mise à jour : 2026-12-09 15:16 (Europe/Paris)
 
 Cette documentation couvre le bundle `orbis-sdk-v1`, son intégration CMake et les outils de packaging. Le SDK reste une dépendance externe : aucun binaire du bundle n'est commité.
 
@@ -54,11 +54,9 @@ Des essais locaux ont permis de compiler CMake natif 3.26.4 ainsi que plusieurs 
 Pour les tests CMake de ce dépôt, les commandes `cmake --build`/Ninja sont relancées sans supprimer le répertoire de build : le générateur ne recompile que les entrées invalidées. Les exécutions répétées des sondes ont confirmé `ninja: no work to do` lorsqu'aucune entrée ne change. Le graphe complet `tools/depends` reste à valider séparément, dépendance par dépendance. Suivi dans l'issue [#12](https://github.com/Nabouna32/Kodi-PS4/issues/12).
 
 
-## 🧪 Résultat du test matériel EGL/Zink
+## 🧪 Résultats matériels EGL/Zink
 
-Le klog de `KODI26004` confirme `EGL 1.5`, `GL_VERSION=OpenGL ES 3.2` et `GL_RENDERER=zink Vulkan 1.3 (PlayStation 4 Liverpool / RADV ORBIS)`. Le WSI initialise le scan-out 1920×1080 et entre dans `queue_present`, mais l'écran est resté noir. À la fermeture, la PS4 signale `CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC` (`0xa0d0c00a`) ; le rapport système précise qu'il ne s'agit pas d'un crash GPU.
-
-Le PKG `KODI26005` (`build/output/ps4/retest-multiframe/Kodi-PS4-EGL-Zink-smoke.pkg`, SHA-256 `682ccaade32e21dbe6949749e7afe0ba8b1dcdbddd0fdf9d9e225b62ea7772f2`) soumet trois frames et appelle `glFinish` pour tester le présent différé d'une frame. Il est validé localement ; le test PS4 reste en attente.
+Les résultats détaillés des essais PS4, les klogs, les PKG historiques et leur interprétation sont centralisés dans [docs/architecture-graphique.md](../docs/architecture-graphique.md). Le suivi des actions de retest sur console est maintenu dans [l'issue #13](https://github.com/Nabouna32/Kodi-PS4/issues/13). Cette documentation toolchain ne duplique pas ces résultats.
 
 ## 🎮 Sonde EGL / GLES / Zink / RADV
 
