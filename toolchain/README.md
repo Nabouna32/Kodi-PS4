@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-09 17:01 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-09 17:11 (Europe/Paris)
 
 ## Bundle
 
@@ -14,19 +14,41 @@ Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce 
 
 La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-sdk-base.cmake). Elle sélectionne les composants du bundle vérifié et impose l'ABI C++ Orbis avec `wchar_t` sur 16 bits. Le fichier CMake fournisseur reste dans le bundle SDK.
 
-La configuration Kodi utilisera [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
+La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
 Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
+
+## Préfixe de dépendances Orbis
+
+Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbis/`, hors du bundle SDK. Le chemin peut être redéfini par `ORBIS_DEPS_PREFIX` ; aucun chemin personnel n'est imposé. Le répertoire `build/` est ignoré par Git.
+
+Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `cmake/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
+
+La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
+
+- `CMAKE_FIND_ROOT_PATH` et `CMAKE_PREFIX_PATH` incluent le préfixe cible.
+- `CMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER` conserve les exécutables sur l'hôte.
+- Les modes Include, Library et Package sont limités aux racines cibles.
+- `PKG_CONFIG_LIBDIR` ne contient que `build/deps-orbis/lib/pkgconfig`.
+- `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR` hérités sont supprimés ; aucun .pc de l'hôte ne peut compléter silencieusement le préfixe.
+
+Les recettes Meson doivent utiliser le cross-file généré. Les dépendances utilisent `--prefix build/deps-orbis --libdir lib` afin que leurs fichiers .pc rejoignent le répertoire interrogé. Une absence de métadonnée cible reste une erreur visible.
+
+Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolation.sh) crée des paquets factices présents uniquement côté hôte et côté cible. Il vérifie que CMake/pkg-config/Meson trouvent le paquet cible, refusent le paquet hôte et conservent la découverte d'un outil natif.
 
 ## Outils natifs Kodi
 
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 24.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
+Meson 1.5 est également verrouillé dans ce fichier pour les recettes de dépendances cibles.
+
 Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, comme le fait le contexte Kodi lorsqu'il ajoute TexturePacker en sous-répertoire.
 
 ## Préparation Kodi
 
-Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible. Sans préfixe de dépendances Orbis, la configuration Kodi n'est pas considérée comme validée.
+Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique le patch Orbis, prépare le préfixe et son cross-file Meson, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible.
+
+Le mode de configuration normal exige la présence de `libass.a` et `libass.pc` dans le préfixe avant de lancer CMake. La configuration Kodi ne doit pas être tentée avant que libass et sa chaîne de dépendances soient réellement installés pour Orbis.
 
 ## Adaptation Kodi
 
