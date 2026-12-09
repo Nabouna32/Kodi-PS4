@@ -17,6 +17,7 @@ PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
 BUILD_DIR="${PROJECT_ROOT}/build/kodi-configure"
 HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
+DEPS_PREFIX="${ORBIS_DEPS_PREFIX:-${PROJECT_ROOT}/build/deps-orbis}"
 TEXTUREPACKER_BUILD_DIR="${HOST_TOOLS_DIR}/texturepacker"
 TEXTUREPACKER_EXECUTABLE="${HOST_TOOLS_DIR}/bin/TexturePacker"
 SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
@@ -68,12 +69,17 @@ if [[ ! -f "$PATCH_FILE" ]]; then
   exit 1
 fi
 
-for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib ld.lld pkg-config sha256sum; do
+for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib llvm-strip ld.lld pkg-config python3 meson sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Erreur : outil requis introuvable : %s.\n' "$tool" >&2
     exit 2
   fi
 done
+
+export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
+bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 printf '%s\n' '=== Outils hôtes ==='
 git --version
@@ -81,10 +87,13 @@ cmake --version | head -n 1
 ninja --version
 clang --version | head -n 1
 llvm-ar --version | head -n 1
+llvm-strip --version | head -n 1
 ld.lld --version | head -n 1
+meson --version
 pkg-config --version
 printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
+printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"
 printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
 
 if [[ -e "$SOURCE_DIR" ]]; then
@@ -133,14 +142,21 @@ if [[ "$MODE" == "--prepare-only" ]]; then
   {
     printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
     printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+    printf 'Orbis dependency prefix: %s\n' "$DEPS_PREFIX"
+    printf 'Meson cross-file: %s\n' "$DEPS_PREFIX/meson/orbis.ini"
     printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
     printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
     printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
     printf 'Preparation: SUCCESS\n'
-    printf 'Kodi CMake configure: NOT RUN (target dependencies are not built yet)\n'
+    printf 'Kodi CMake configure: NOT RUN (libass target dependency is not installed yet)\n'
   } > "$HOST_TOOLS_DIR/summary.txt"
-  printf 'Préparation validée. Configuration Kodi non lancée : dépendances Orbis à construire.\n'
+  printf 'Préparation validée. Configuration Kodi non lancée : libass Orbis n’est pas encore installé.\n'
   exit 0
+fi
+
+if [[ ! -f "$DEPS_PREFIX/lib/pkgconfig/libass.pc" || ! -f "$DEPS_PREFIX/lib/libass.a" ]]; then
+  printf 'Erreur : libass Orbis n’est pas installé dans %s ; la configuration Kodi est interdite avant cette dépendance.\n' "$DEPS_PREFIX" >&2
+  exit 1
 fi
 
 mkdir -p "$BUILD_DIR"
@@ -149,6 +165,7 @@ set -o pipefail
 cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/kodi-orbis.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
+  -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
   -DCORE_SYSTEM_NAME=orbis \
   -DCORE_PLATFORM_NAME=orbis \
   -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \
@@ -171,6 +188,8 @@ done
 {
   printf 'Kodi version: %s\nKodi commit: %s\n' "$KODI_VERSION" "$ACTUAL_COMMIT"
   printf 'OrbisSDK root: %s\n' "$SDK_ROOT"
+  printf 'Orbis dependency prefix: %s\n' "$DEPS_PREFIX"
+  printf 'Meson cross-file: %s\n' "$DEPS_PREFIX/meson/orbis.ini"
   printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
   printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
   printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
