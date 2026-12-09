@@ -3,8 +3,8 @@ set -Eeuo pipefail
 
 printf '%s\n' \
   'Erreur : packaging EGL/Zink indisponible avec le bundle OrbisSDK actuel.' \
-  'Les modules runtime libSceFios2.prx, libc.prx et right.sprx ne sont pas fournis dans orbis-sdk-v1.' \
+  'La présence, les chemins et les empreintes des modules runtime libSceFios2.prx, libc.prx et right.sprx dans orbis-sdk-v1 n’ont pas encore été vérifiés par la CI.' \
   'Aucune installation OpenOrbis séparée n’est prise en charge : ne définissez pas OPENORBIS_SDK_ROOT ou OO_PS4_TOOLCHAIN.' \
-  'Réintégrer légalement ces fichiers au bundle et vérifier leurs empreintes avant de réactiver le packaging.' \
+  'Faire inventorier l’archive OrbisSDK par la CI, puis adapter le packaging aux chemins réellement présents et vérifier les empreintes avant de le réactiver.' \
   'Suivi : https://github.com/Nabouna32/Kodi-PS4/issues/22' >&2
 exit 2
