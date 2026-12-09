@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-09 17:17 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-09 17:20 (Europe/Paris)
 
 ## Bundle
 
@@ -52,19 +52,13 @@ Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi �
 
 Le mode de configuration normal exige la présence de `libass.a` et `libass.pc` dans le préfixe avant de cloner les sources Kodi ou de lancer CMake. La CI vérifie ce garde-fou et confirme qu'aucun checkout ni répertoire de build Kodi n'est créé lorsque libass manque.
 
-## Adaptation Kodi
+## ABI et intégration CMake
 
-Le patch [`patches/kodi-omega-21.3-orbis.patch`](patches/kodi-omega-21.3-orbis.patch) ajoute l'identité CMake Orbis, une base POSIX minimale et un garde-fou dans `FindASS.cmake` pour ne modifier la cible pkg-config `PkgConfig::PC_ASS` que si elle existe. Le garde-fou ne rend pas libass facultatif : Kodi exige toujours `ASS>=0.15.0`.
-
-Le patch ne fournit pas de backend graphique, audio ou entrée PS4.
-
-## ABI
-
-Le test autonome `scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ pour vérifier cette propriété.
+Le test autonome `scripts/test-orbis-sdk-kodi.sh` prépare le préfixe puis configure et compile le projet de contrôle avec la vraie toolchain `cmake/orbis-sdk-base.cmake`. Il vérifie l'ELF, la liaison à `libkernel.so` et `wchar_t` sur 16 bits. Il ne lance pas l'exécutable sur une PS4.
 
 ## Outils
 
-Le test ABI requiert Linux, Bash, CMake, Ninja, Clang++, LLVM, LLD et readelf. Le chemin du bundle est fourni par `ORBIS_SDK_BUNDLE`.
+Le test ABI requiert Linux, Bash, CMake, Ninja, Clang, LLVM, LLD, pkg-config, Python 3 et readelf. Le chemin du bundle est fourni par `ORBIS_SDK_BUNDLE`.
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
