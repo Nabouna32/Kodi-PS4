@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-09 15:36 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-09 15:50 (Europe/Paris)
 
 ## Bundle
 
@@ -8,11 +8,15 @@ Le projet utilise le bundle officiel `orbis-sdk-v1`, défini dans [`orbis-sdk-v1
 
 Téléchargement : [release orbis-sdk-v1](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
-Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce contrôle et inventorie son contenu avant toute configuration de Kodi.
+Après extraction, le bundle expose `verify.sh` à sa racine. La CI exécute ce contrôle et inventorie son contenu avant de lancer la configuration Kodi.
+
+## Toolchain
+
+La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-sdk-base.cmake). Elle sélectionne les composants du bundle vérifié et impose l'ABI C++ Orbis avec `wchar_t` sur 16 bits. Le fichier CMake fournisseur reste dans le bundle SDK.
 
 ## ABI
 
-L'ABI Orbis utilise `wchar_t` sur 16 bits. Le test autonome `scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ pour vérifier cette propriété.
+Le test autonome `scripts/test-orbis-sdk-kodi.sh` compile et lie un programme C++ pour vérifier cette propriété.
 
 ## Outils
 
