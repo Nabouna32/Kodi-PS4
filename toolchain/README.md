@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-09 17:14 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-09 17:17 (Europe/Paris)
 
 ## Bundle
 
@@ -50,7 +50,7 @@ Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, com
 
 Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique le patch Orbis, prépare le préfixe et son cross-file Meson, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible.
 
-Le mode de configuration normal exige la présence de `libass.a` et `libass.pc` dans le préfixe avant de lancer CMake. La configuration Kodi ne doit pas être tentée avant que libass et sa chaîne de dépendances soient réellement installés pour Orbis.
+Le mode de configuration normal exige la présence de `libass.a` et `libass.pc` dans le préfixe avant de cloner les sources Kodi ou de lancer CMake. La CI vérifie ce garde-fou et confirme qu'aucun checkout ni répertoire de build Kodi n'est créé lorsque libass manque.
 
 ## Adaptation Kodi
 
