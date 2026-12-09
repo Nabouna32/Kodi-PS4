@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.1 | Dernière mise à jour : 2026-12-09 17:11 (Europe/Paris)
+> Version : 2.2 | Dernière mise à jour : 2026-12-09 17:14 (Europe/Paris)
 
 ## Objectif
 
@@ -18,7 +18,8 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - Les fonctionnalités optionnelles ne sont désactivées que lorsqu'elles sont réellement facultatives pour le profil visé.
 - Le préfixe cible `build/deps-orbis/` reste hors du SDK et hors du contrôle de version.
 - CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
-- Meson utilise le modèle officiel `cmake/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et limite pkg-config au préfixe cible.
+- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe.
+- Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config.
 - La configuration CMake et la compilation sont deux validations distinctes.
 - Une erreur observée est corrigée à sa cause, dans une PR ciblée.
 - Une CI verte ne valide que les commandes réellement exécutées ; le fonctionnement sur PS4 nécessite un test matériel.
@@ -45,7 +46,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - `upstream/kodi/` : checkout amont au commit verrouillé, puis patch appliqué par le script.
 - `build/orbis-sdk-inspection/` : archive, SDK extrait et inventaire.
 - `build/kodi-host-tools/` : outils natifs exécutés pendant la configuration et le build.
-- `build/deps-orbis/` : préfixe des bibliothèques cibles, cross-file Meson généré et journaux de contrôle.
+- `build/deps-orbis/` : préfixe des bibliothèques cibles, wrapper pkg-config, cross-file Meson et journaux de contrôle.
 - `build/kodi-configure/` : cache CMake, fichiers Ninja et journaux de configuration.
 
 Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et ne doivent pas être versionnés.
