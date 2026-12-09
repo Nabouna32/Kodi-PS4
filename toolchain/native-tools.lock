@@ -6,3 +6,4 @@ libgif-dev=5.2.2-1ubuntu1.2
 libjpeg-dev=8c-2ubuntu11
 liblzo2-dev=2.10-2build4
 libpng-dev=1.6.43-5ubuntu0.7
+meson-1.5=1.5.1-2ubuntu1~24.04.2
