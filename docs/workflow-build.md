@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.7 | Dernière mise à jour : 2026-12-09 21:12 (Europe/Paris)
+> Version : 2.8 | Dernière mise à jour : 2026-12-09 21:40 (Europe/Paris)
 
 ## Objectif
 
@@ -61,9 +61,9 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 Le workflow `Kodi Platform Prerequisites` installe les versions verrouillées de LLVM 18, Meson 1.5 et des bibliothèques natives TexturePacker. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
 
-La CI construit d'abord BZip2 1.0.8, puis FreeType 2.13.2 sans HarfBuzz, puis HarfBuzz 8.3.0 avec `freetype=enabled`, conformément aux recettes Kodi 21.3. FreeType final sera construit ensuite avec BZip2 et HarfBuzz activés. BZip2, FreeType bootstrap et HarfBuzz sont compilés depuis leurs archives verrouillées et liés dans des smoke tests ELF Orbis ; la CI ne lance pas la configuration CMake de Kodi, qui reste bloquée par l'absence de libass Orbis. Le mode de configuration normal exige maintenant explicitement `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
+La CI construit BZip2 1.0.8, FreeType 2.13.2 bootstrap sans HarfBuzz, HarfBuzz 8.3.0 avec `freetype=enabled`, puis FreeType final avec BZip2 et HarfBuzz obligatoires, conformément aux recettes Kodi 21.3. Chaque bibliothèque est compilée depuis son archive verrouillée et liée dans un smoke ELF Orbis. Les smoke tests HarfBuzz et FreeType final lient explicitement BZip2, requis transitivement par FreeType. La CI ne lance pas la configuration CMake de Kodi, qui reste bloquée par l'absence de libass Orbis. Le mode de configuration normal exige `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
 
-La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). FreeType bootstrap et HarfBuzz sont désormais construits par des scripts distincts ; FreeType final, FriBidi et libass restent suivis dans des PR séparées. La CI reprendra la configuration Kodi puis lancera `cmake --build` uniquement lorsque toutes les dépendances cibles seront installées.
+La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). FreeType bootstrap, HarfBuzz et FreeType final sont construits par des scripts distincts et des répertoires CMake séparés ; FriBidi et libass restent suivis dans des PR séparées. La CI reprendra la configuration Kodi puis lancera `cmake --build` uniquement lorsque toutes les dépendances cibles seront installées.
 
 La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni la pile Linux GBM/DRM. Elle ne fournit pas encore de backend fenêtre, de rendu, d'entrée ou d'audio Orbis. Une compilation éventuelle ne prouverait donc pas que Kodi est exécutable sur PS4.
 

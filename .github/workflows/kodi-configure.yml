@@ -13,6 +13,7 @@ on:
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
@@ -25,6 +26,7 @@ on:
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
       - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
+      - 'toolchain/tests/freetype-final-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
@@ -43,6 +45,7 @@ on:
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
@@ -55,6 +58,7 @@ on:
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
       - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
+      - 'toolchain/tests/freetype-final-smoke/**'
       - 'toolchain/tests/orbis-sdk-kodi-smoke/**'
       - 'docs/workflow-build.md'
       - 'toolchain/README.md'
@@ -122,6 +126,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-harfbuzz.sh | tee build/deps-orbis/harfbuzz.log
 
+      - name: Construire FreeType final avec BZip2 et HarfBuzz
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-freetype-final-orbis.sh | tee build/deps-orbis/freetype-final.log
+
       - name: Vérifier le garde-fou libass avant tout checkout Kodi
         run: |
           if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
@@ -160,11 +169,15 @@ jobs:
             build/deps-orbis/logs/bzip2-*.log
             build/deps-orbis/logs/bzip2-summary.txt
             build/deps-orbis/freetype-bootstrap.log
+            build/deps-orbis/freetype-final.log
             build/deps-orbis/harfbuzz.log
             build/deps-orbis/logs/harfbuzz-*.log
             build/deps-orbis/logs/harfbuzz-summary.txt
             build/deps-orbis/logs/freetype-bootstrap-*.log
+            build/deps-orbis/logs/freetype-final-*.log
+            build/deps-orbis/logs/harfbuzz-final-freetype-smoke-build.log
             build/deps-orbis/logs/freetype-bootstrap-summary.txt
+            build/deps-orbis/logs/freetype-final-summary.txt
             build/deps-orbis/configure-gate.log
             build/experiments/orbis-sdk-kodi-abi-smoke-base/configure.log
             build/experiments/orbis-sdk-kodi-abi-smoke-base/build.log
