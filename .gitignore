@@ -1,0 +1,8 @@
+# Kodi upstream source checkout (pinned separately; never modify as project source)
+/upstream/
+
+# Read-only reference repositories
+/reference/
+
+# Local build outputs, experiments and linked worktrees
+/build/
