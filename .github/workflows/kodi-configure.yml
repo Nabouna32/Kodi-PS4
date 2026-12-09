@@ -8,11 +8,15 @@ on:
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/native-tools.lock'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'docs/workflow-build.md'
+      - 'toolchain/README.md'
       - 'README.md'
   push:
     branches:
@@ -23,11 +27,15 @@ on:
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/native-tools.lock'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
       - 'toolchain/scripts/configure-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
       - 'docs/workflow-build.md'
+      - 'toolchain/README.md'
       - 'README.md'
   workflow_dispatch:
 
@@ -62,6 +70,16 @@ jobs:
       - name: Transmettre la racine du SDK
         run: echo "ORBIS_SDK_BUNDLE=$(cat build/orbis-sdk-inspection/sdk-root.txt)" >> "$GITHUB_ENV"
 
+      - name: Préparer le préfixe et le cross-file Meson
+        run: |
+          mkdir -p build/deps-orbis
+          bash toolchain/scripts/prepare-orbis-deps.sh | tee build/deps-orbis/prepare.log
+
+      - name: Tester l'isolation CMake, pkg-config et Meson
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/test-orbis-deps-isolation.sh | tee build/deps-orbis/isolation.log
+
       - name: Vérifier le patch Kodi et construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -75,5 +93,7 @@ jobs:
             build/kodi-host-tools/build.log
             build/kodi-host-tools/summary.txt
             build/orbis-sdk-inspection/inventory.txt
+            build/deps-orbis/prepare.log
+            build/deps-orbis/isolation.log
           if-no-files-found: warn
           retention-days: 14
