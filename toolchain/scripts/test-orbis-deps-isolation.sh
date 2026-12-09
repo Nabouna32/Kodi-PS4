@@ -24,11 +24,24 @@ HOST_PREFIX="$WORK_DIR/host-prefix"
 PKG_CONFIG_HOST="$(command -v pkg-config)"
 mkdir -p \
   "$TEST_PREFIX/bin" \
+  "$TEST_PREFIX/include" \
+  "$TEST_PREFIX/lib" \
   "$TEST_PREFIX/lib/pkgconfig" \
   "$TEST_PREFIX/lib/cmake/TargetOnly" \
+  "$HOST_PREFIX/bin" \
+  "$HOST_PREFIX/include" \
+  "$HOST_PREFIX/lib" \
   "$HOST_PREFIX/lib/pkgconfig" \
-  "$HOST_PREFIX/lib/cmake/HostOnly" \
-  "$HOST_PREFIX/bin"
+  "$HOST_PREFIX/lib/cmake/HostOnly"
+
+cat > "$TEST_PREFIX/include/target-only.h" <<'EOF'
+#define TARGET_ONLY_HEADER 1
+EOF
+cat > "$HOST_PREFIX/include/host-only.h" <<'EOF'
+#define HOST_ONLY_HEADER 1
+EOF
+: > "$TEST_PREFIX/lib/libtarget-only.a"
+: > "$HOST_PREFIX/lib/libhost-only.a"
 
 cat > "$TEST_PREFIX/lib/pkgconfig/target-only.pc" <<EOF
 prefix=$TEST_PREFIX
@@ -88,6 +101,24 @@ if(HostOnly_FOUND)
   message(FATAL_ERROR "CMake selected a host-only package for the Orbis target")
 endif()
 
+find_path(TARGET_ONLY_INCLUDE_DIR NAMES target-only.h REQUIRED)
+if(NOT TARGET_ONLY_INCLUDE_DIR STREQUAL EXPECTED_TARGET_INCLUDE_DIR)
+  message(FATAL_ERROR "CMake selected an unexpected target include directory: ${TARGET_ONLY_INCLUDE_DIR}")
+endif()
+find_path(HOST_ONLY_INCLUDE_DIR NAMES host-only.h)
+if(HOST_ONLY_INCLUDE_DIR)
+  message(FATAL_ERROR "CMake selected a host-only include directory")
+endif()
+
+find_library(TARGET_ONLY_LIBRARY NAMES target-only REQUIRED)
+if(NOT TARGET_ONLY_LIBRARY STREQUAL EXPECTED_TARGET_LIBRARY)
+  message(FATAL_ERROR "CMake selected an unexpected target library: ${TARGET_ONLY_LIBRARY}")
+endif()
+find_library(HOST_ONLY_LIBRARY NAMES host-only)
+if(HOST_ONLY_LIBRARY)
+  message(FATAL_ERROR "CMake selected a host-only library")
+endif()
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(TARGET_ONLY REQUIRED target-only)
 pkg_check_modules(HOST_ONLY QUIET host-only)
@@ -130,6 +161,8 @@ cmake -S "$WORK_DIR" -B "$WORK_DIR/cmake-build" \
   -DORBIS_DEPS_PREFIX="$TEST_PREFIX" \
   -DCMAKE_PREFIX_PATH="$HOST_PREFIX" \
   -DCMAKE_PROGRAM_PATH="$HOST_PREFIX/bin" \
+  -DEXPECTED_TARGET_INCLUDE_DIR="$TEST_PREFIX/include" \
+  -DEXPECTED_TARGET_LIBRARY="$TEST_PREFIX/lib/libtarget-only.a" \
   -DEXPECTED_HOST_TOOL="$HOST_PREFIX/bin/host-tool"
 
 MESON_TEST_CROSS_FILE="$WORK_DIR/orbis-test.ini"
@@ -174,6 +207,6 @@ meson setup "$WORK_DIR/meson-build" "$WORK_DIR" \
   --libdir lib \
   --buildtype release
 
-printf 'Validation CMake : packages cibles uniquement, programmes hôtes conservés.\n'
+printf 'Validation CMake : headers/bibliothèques cibles uniquement, programmes hôtes conservés.\n'
 printf 'Validation pkg-config : le wrapper masque les chemins hôtes hérités.\n'
 printf 'Validation Meson : cross-file officiel et wrapper, paquet cible visible, paquet hôte invisible.\n'
