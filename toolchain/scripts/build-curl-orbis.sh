@@ -3,10 +3,10 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 source "$SCRIPT_DIR/host-tools-env.sh"
-LOCK="$ROOT/toolchain/curl-8.10.0.lock"
-PATCH_DIR="$ROOT/toolchain/patches/curl"
+LOCK="$PROJECT_ROOT/toolchain/curl-8.10.0.lock"
+PATCH_DIR="$PROJECT_ROOT/toolchain/patches/curl"
 SDK="$(printenv ORBIS_SDK_BUNDLE 2>/dev/null || true)"
-PREFIX="$(printenv ORBIS_DEPS_PREFIX 2>/dev/null || printf '%s' "$ROOT/build/deps-orbis")"
+PREFIX="$(printenv ORBIS_DEPS_PREFIX 2>/dev/null || printf '%s' "$PROJECT_ROOT/build/deps-orbis")"
 lock() { awk -F= -v k="$1" '$1==k {n++;v=substr($0,index($0,"=")+1)} END {if(n!=1||v=="")exit 1;print v}' "$LOCK"; }
 for k in version archive url sha512; do lock "$k" >/dev/null || { echo "Verrou Curl invalide: $k" >&2; exit 1; }; done
 VERSION="$(lock version)"; ARCHIVE="$(lock archive)"; URL="$(lock url)"; SHA512="$(lock sha512)"
@@ -23,7 +23,7 @@ for t in curl sha512sum sha256sum tar patch autoreconf make cmake ninja clang ll
 PREFIX="$(mkdir -p "$PREFIX" && realpath -e "$PREFIX")"
 [[ "$PREFIX" != "$SDK" && "$PREFIX" != "$SDK/"* ]] || { echo "Préfixe cible dans le SDK." >&2; exit 1; }
 export ORBIS_DEPS_PREFIX="$PREFIX"
-bash "$ROOT/toolchain/scripts/prepare-orbis-deps.sh"
+bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 PKG="$PREFIX/bin/orbis-pkg-config"; [[ -x "$PKG" ]] || { echo "Lanceur pkg-config absent." >&2; exit 1; }
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG="$PKG" PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
@@ -34,9 +34,9 @@ CFLAGS="--target=$TARGET -fPIC -funwind-tables -O2"
 CPPFLAGS="-D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1 -isysroot $SDK/sdk -isystem $SDK/orbis-compat/include -isystem $SDK/sdk/include -I$PREFIX/include"
 LDFLAGS="-L$PREFIX/lib -L$SDK/sdk/lib -L$SDK/orbis-compat/build -fuse-ld=lld -nostdlib -pie -Wl,-e,main -Wl,-m,elf_x86_64 -Wl,--script=$SDK/orbis-compat/cmake/orbis-tls.ld -Wl,--eh-frame-hdr -Wl,--no-rosegment"
 LIBS="-lorbis-compat -lSceNet -lc -lkernel -lc++ -pthread"
-ARCHIVE_PATH="$ROOT/build/sources/$ARCHIVE"; BUILD="$PREFIX/work/curl-$VERSION-$HOST_TOOLCHAIN_ID-$(printf '%s' "$SHA512" | cut -c1-12)-$(printf '%s%s' "$H1" "$H2" | sha256sum | cut -c1-16)"
+ARCHIVE_PATH="$PROJECT_ROOT/build/sources/$ARCHIVE"; BUILD="$PREFIX/work/curl-$VERSION-$HOST_TOOLCHAIN_ID-$(printf '%s' "$SHA512" | cut -c1-12)-$(printf '%s%s' "$H1" "$H2" | sha256sum | cut -c1-16)"
 SRC="$BUILD/source"; SMOKE="$BUILD/smoke"; LOG="$PREFIX/logs"
-mkdir -p "$ROOT/build/sources" "$BUILD" "$LOG"
+mkdir -p "$PROJECT_ROOT/build/sources" "$BUILD" "$LOG"
 if [[ -f "$ARCHIVE_PATH" ]]; then
   [[ "$(sha512sum "$ARCHIVE_PATH" | cut -d' ' -f1)" == "$SHA512" ]] || { echo "SHA-512 archive cache incorrect." >&2; exit 1; }
 else
@@ -116,13 +116,13 @@ for f in -lcurl -lssl -lcrypto -lnghttp2 -lz; do [[ " $STATIC_LIBS " == *" $f "*
 for s in curl_global_init curl_easy_init curl_easy_setopt curl_version_info; do llvm-nm -g --defined-only "$LIB" | grep -E "[[:space:]]$s$" >/dev/null || { echo "Symbole Curl absent: $s" >&2; exit 1; }; done
 llvm-nm -u "$LIB" | grep -E '[[:space:]]nghttp2_session_client_new$' >/dev/null || { echo "Référence nghttp2 absente de libcurl.a." >&2; exit 1; }
 if [[ -f "$SMOKE/CMakeCache.txt" ]]; then
- grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$ROOT/toolchain/tests/curl-orbis-smoke" "$SMOKE/CMakeCache.txt" &&
- grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$SMOKE/CMakeCache.txt" &&
+ grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$PROJECT_ROOT/toolchain/tests/curl-orbis-smoke" "$SMOKE/CMakeCache.txt" &&
+ grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$SMOKE/CMakeCache.txt" &&
  grep -Eq "^ORBIS_DEPS_PREFIX:[^=]+=$PREFIX$" "$SMOKE/CMakeCache.txt" || { echo "Cache smoke Curl incompatible." >&2; exit 1; }
 elif [[ -d "$SMOKE" && -n "$(find "$SMOKE" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then echo "Répertoire smoke non vide sans cache." >&2; exit 1; fi
 echo "=== Smoke CMake/Ninja Orbis ==="
-cmake -S "$ROOT/toolchain/tests/curl-orbis-smoke" -B "$SMOKE" -G Ninja \
- -DCMAKE_TOOLCHAIN_FILE="$ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
+cmake -S "$PROJECT_ROOT/toolchain/tests/curl-orbis-smoke" -B "$SMOKE" -G Ninja \
+ -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
  -DORBIS_SDK_BUNDLE_ROOT="$SDK" -DORBIS_DEPS_PREFIX="$PREFIX" 2>&1 | tee "$LOG/curl-smoke-configure.log"
 cmake --build "$SMOKE" --parallel "$JOBS" --verbose 2>&1 | tee "$LOG/curl-smoke-build.log"
 BIN="$SMOKE/curl-orbis-smoke"
