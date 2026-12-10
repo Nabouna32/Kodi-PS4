@@ -35,6 +35,7 @@ jobs:
             toolchain/scripts/inspect-orbis-sdk.sh \
             toolchain/scripts/test-orbis-sdk-kodi.sh \
             toolchain/scripts/build-zlib-orbis.sh \
+            toolchain/scripts/build-libpng-orbis.sh \
             toolchain/scripts/build-expat-orbis.sh \
             toolchain/scripts/build-fontconfig-orbis.sh; do
             bash -n "$script"
