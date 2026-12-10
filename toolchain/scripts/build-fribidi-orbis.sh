@@ -93,14 +93,14 @@ PATCH_SHA256="$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
 PATCH_MARKER="$SOURCE_DIR/.project-patch-sha256"
 if [[ -f "$PATCH_MARKER" ]]; then
   [[ "$(cat "$PATCH_MARKER")" == "$PATCH_SHA256" ]] &&
-    git -C "$SOURCE_DIR" apply --reverse --check "$PATCH_FILE" || {
+    git -C "$PROJECT_ROOT" apply --reverse --check --directory="build/sources/fribidi-$VERSION" "$PATCH_FILE" || {
       echo "FriBidi source patch marker or applied content differs." >&2; exit 1;
     }
 else
-  git -C "$SOURCE_DIR" apply --check "$PATCH_FILE" || {
+  git -C "$PROJECT_ROOT" apply --check --directory="build/sources/fribidi-$VERSION" "$PATCH_FILE" || {
     echo "FriBidi patch does not apply to the locked source." >&2; exit 1;
   }
-  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+  git -C "$PROJECT_ROOT" apply --directory="build/sources/fribidi-$VERSION" "$PATCH_FILE"
   printf '%s\n' "$PATCH_SHA256" > "$PATCH_MARKER"
 fi
 
