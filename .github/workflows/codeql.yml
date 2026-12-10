@@ -40,6 +40,7 @@ jobs:
             toolchain/scripts/build-fontconfig-orbis.sh \
             toolchain/scripts/build-libass-orbis.sh \
             toolchain/scripts/build-libcdio-orbis.sh \
+            toolchain/scripts/build-curl-orbis.sh \
             toolchain/scripts/build-openssl-orbis.sh; do
             bash -n "$script"
           done
