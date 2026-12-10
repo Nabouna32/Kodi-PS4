@@ -50,7 +50,6 @@ endif()
 add_executable(curl-orbis-smoke main.c)
 target_include_directories(curl-orbis-smoke PRIVATE
   "${CURL_INCLUDE_DIR}" "${OPENSSL_INCLUDE_DIR}" "${PC_NGHTTP2_INCLUDE_DIRS}")
-target_compile_options(curl-orbis-smoke PRIVATE -pthread)
 target_link_options(curl-orbis-smoke PRIVATE -pthread)
 target_link_libraries(curl-orbis-smoke PRIVATE
   "${CURL_LIBRARY_RELEASE}"

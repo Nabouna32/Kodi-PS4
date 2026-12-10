@@ -79,7 +79,7 @@ cflags=$CFLAGS
 cppflags=$CPPFLAGS
 ldflags=$LDFLAGS
 libs=$LIBS
-configure_options=static,openssl,nghttp2,zlib,ipv6,ca-fallback,no-ldap,no-ssh,no-rtmp,no-idn2,no-psl,no-zstd,no-brotli,no-gssapi,no-http3,no-alternative-tls"
+configure_options=static,openssl,nghttp2,zlib,ipv6,ca-fallback,no-ldap,no-libssh2,no-rtmp,no-idn2,no-psl,no-zstd,no-brotli,no-gssapi,no-http3,no-alternative-tls"
 if [[ -f "$BUILD/build-inputs.txt" ]]; then [[ "$(cat "$BUILD/build-inputs.txt")" == "$INPUTS" ]] || { echo "Entrées Curl différentes; cache refusé." >&2; exit 1; }
 else printf '%s' "$INPUTS" > "$BUILD/build-inputs.txt"; fi
 JOBS="$(printenv JOBS 2>/dev/null || nproc)"
