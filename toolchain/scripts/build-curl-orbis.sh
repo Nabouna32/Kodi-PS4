@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 source "$SCRIPT_DIR/host-tools-env.sh"
 LOCK="$PROJECT_ROOT/toolchain/curl-8.10.0.lock"
 PATCH_DIR="$PROJECT_ROOT/toolchain/patches/curl"
