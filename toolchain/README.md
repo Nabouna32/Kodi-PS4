@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-10 13:32 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-10 14:04 (Europe/Paris)
 
 ## Bundle
 
@@ -75,6 +75,14 @@ La recette Kodi Omega 21.3 déclare libpng: zlib et libass dépend de libpng. Le
 Les patches 0001-disable-example-programs.patch et 0002-install-static-library-only.patch reprennent les adaptations de la recette Kodi : les programmes d'exemple ne sont pas construits et seule l'archive statique est installée. Le patch projet 0003-name-static-library-libz.patch corrige le nom de sortie pour la plateforme CMake Generic : la recette Kodi attend libz.a, alors que la déclaration CMake amont produit autrement libzlibstatic.a hors des plateformes reconnues comme UNIX. Ce patch ne change ni l'API ni le contenu de la bibliothèque.
 
 Le script vérifie l'archive par SHA-512, applique et contrôle les patches sur la copie extraite, associe le cache CMake à la toolchain et aux entrées, puis vérifie libz.a, zlib.h, zconf.h et zlib.pc. Le smoke test utilise FindZLIB, exige que headers et archive proviennent du préfixe cible, puis lie compress2 et uncompress dans un ELF Orbis vérifié. Il n'exécute pas ce binaire sur le PC ni sur PS4.
+
+## Expat Orbis
+
+La recette Kodi Omega 21.3 déclare Expat 2.4.9 comme dépendance directe de libass et de Fontconfig (fontconfig: freetype2 expat ...). Le verrou expat-2.4.9.lock reprend l’archive Kodi et son SHA-512. Le script scripts/build-expat-orbis.sh construit la cible statique avec CMake/Ninja dans le préfixe build/deps-orbis/.
+
+Les options suivent la recette Kodi : outils, exemples, tests et documentation désactivés ; bibliothèque partagée désactivée ; fichier pkg-config activé. Le script vérifie libexpat.a, expat.h, expat_external.h et expat.pc, la version et le préfixe pkg-config, puis utilise FindEXPAT pour exiger que les headers et l’archive proviennent exclusivement du préfixe cible. Aucun outil hôte xmlwf n’est installé.
+
+Entropie sécurisée : la toolchain conserve CMAKE_SYSTEM_NAME=Generic, donc CMake ne définit pas UNIX pour cette cible FreeBSD/Orbis. Expat active normalement EXPAT_DEV_URANDOM par défaut sous UNIX ; le script active explicitement EXPAT_DEV_URANDOM=ON, puis contrôle XML_DEV_URANDOM dans expat_config.h. Il n’active jamais XML_POOR_ENTROPY et ne modifie pas les sources amont. L’ELF smoke lie les API XML et est vérifié avec readelf ; il n’est pas exécuté sur une PS4 réelle, donc la disponibilité runtime de /dev/urandom reste à valider sur matériel.
 
 ## BZip2 Orbis
 
