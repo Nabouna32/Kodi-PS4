@@ -30,7 +30,15 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Vérifier la syntaxe des scripts shell
-        run: bash -n toolchain/scripts/inspect-orbis-sdk.sh toolchain/scripts/test-orbis-sdk-kodi.sh toolchain/scripts/build-zlib-orbis.sh toolchain/scripts/build-expat-orbis.sh
+        run: |
+          for script in \
+            toolchain/scripts/inspect-orbis-sdk.sh \
+            toolchain/scripts/test-orbis-sdk-kodi.sh \
+            toolchain/scripts/build-zlib-orbis.sh \
+            toolchain/scripts/build-expat-orbis.sh \
+            toolchain/scripts/build-fontconfig-orbis.sh; do
+            bash -n "$script"
+          done
 
       - name: Détecter les sources C/C++
         id: detect

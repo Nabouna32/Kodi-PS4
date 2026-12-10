@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-10 14:04 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-10 14:22 (Europe/Paris)
 
 ## Bundle
 
@@ -16,7 +16,7 @@ La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-
 
 La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
-Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4 et GNU Make 4.4.1.
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1 et gperf 3.3.
 
 ## Environnement hôte verrouillé
 
@@ -31,6 +31,7 @@ L'environnement de référence local et CI est Ubuntu 26.04. Les versions des pa
 | pkg-config | 2.5.1 |
 | Python | 3.14.4 |
 | GNU Make | 4.4.1 |
+| gperf | 3.3 |
 
 Sur un poste Ubuntu 26.04, exécuter :
 
@@ -84,6 +85,14 @@ Les options suivent la recette Kodi : outils, exemples, tests et documentation d
 
 Entropie sécurisée : la toolchain conserve CMAKE_SYSTEM_NAME=Generic, donc CMake ne définit pas UNIX pour cette cible FreeBSD/Orbis. Expat active normalement EXPAT_DEV_URANDOM par défaut sous UNIX ; le script active explicitement EXPAT_DEV_URANDOM=ON, puis contrôle XML_DEV_URANDOM dans expat_config.h. Il n’active jamais XML_POOR_ENTROPY et ne modifie pas les sources amont. L’ELF smoke lie les API XML et est vérifié avec readelf ; il n’est pas exécuté sur une PS4 réelle, donc la disponibilité runtime de /dev/urandom reste à valider sur matériel.
 
+
+## Fontconfig Orbis
+
+La recette Kodi Omega 21.3 fixe Fontconfig 2.14.0 comme dépendance de libass, avec Expat et FreeType. Le verrou fontconfig-2.14.0.lock reprend l'archive officielle freedesktop et son SHA-512. Le script scripts/build-fontconfig-orbis.sh vérifie les deux prérequis dans le préfixe cible, puis utilise le cross-file Meson officiel, le wrapper pkg-config isolé et les options Kodi : documentation, tests et outils désactivés, bibliothèque statique. NLS est aussi désactivé explicitement car les traductions ne sont pas nécessaires au profil minimal. gperf 3.3 est verrouillé comme outil hôte de génération.
+
+Meson choisit libdata/pkgconfig pour cette cible FreeBSD si l'emplacement n'est pas explicite. Le patch versionné patches/fontconfig/0001-force-canonical-pkgconfig-dir.patch fixe l'installation de fontconfig.pc dans le seul répertoire autorisé lib/pkgconfig. Il est appliqué et vérifié par empreinte sur la copie extraite ; le SDK et les sources amont restent intacts. La recette Kodi ne demande pas libuuid pour Orbis ; libiconv reste conditionnel à NEED_LIBICONV et n'est pas ajouté sans exigence effective.
+
+Le script vérifie libfontconfig.a, les headers, fontconfig.pc, sa version et ses dépendances transitives FreeType/Expat. Le smoke test CMake utilise le wrapper pkg-config et lie FcInitLoadConfigAndFonts, FcPatternCreate et FcPatternDestroy dans un ELF Orbis vérifié avec readelf. Le binaire n'est pas exécuté sur PS4 réelle. Les journaux, le résumé et les empreintes restent dans build/deps-orbis/logs/.
 ## BZip2 Orbis
 
 La recette Kodi Omega 21.3 déclare BZip2 comme dépendance directe de FreeType final et impose `FT_REQUIRE_BZIP2=ON`. Le bundle OrbisSDK ne fournit pas BZip2 ; la recette `scripts/build-bzip2-orbis.sh` construit donc la version 1.0.8 verrouillée dans `bzip2-1.0.8.lock` depuis l'archive officielle Sourceware, avec le SHA-512 de la recette Kodi.
@@ -146,7 +155,7 @@ Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'in
 
 Le script vérifie `libfribidi.a`, les headers publics, `fribidi.pc`, la résolution pkg-config dans le préfixe cible et les symboles publics. Le smoke test C configure et lie `fribidi_log2vis` dans un ELF Orbis vérifié avec readelf. Il n'est pas exécuté sur le PC ni sur PS4.
 
-La CI Ubuntu 26.04 vierge reconstruit FriBidi après FreeType final et publie le résumé, les journaux et l'empreinte SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
+La CI Ubuntu 26.04 vierge reconstruit FriBidi et Fontconfig après FreeType final et publie leurs résumés, journaux et empreintes SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
 
 ## FreeType final Orbis
 
