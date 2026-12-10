@@ -1,0 +1,11 @@
+--- a/lib/cf-socket.c
++++ b/lib/cf-socket.c
+@@ -780,7 +780,7 @@
+     }
+   }
+ #ifdef IP_BIND_ADDRESS_NO_PORT
+-  (void)setsockopt(sockfd, SOL_IP, IP_BIND_ADDRESS_NO_PORT, &on, sizeof(on));
++  (void)setsockopt(sockfd, IPPROTO_IP, IP_BIND_ADDRESS_NO_PORT, &on, sizeof(on));
+ #endif
+   for(;;) {
+     if(bind(sockfd, sock, sizeof_sa) >= 0) {

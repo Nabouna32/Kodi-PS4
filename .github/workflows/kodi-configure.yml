@@ -56,6 +56,10 @@ on:
       - 'toolchain/scripts/build-nghttp2-orbis.sh'
       - 'toolchain/nghttp2-1.46.0.lock'
       - 'toolchain/tests/nghttp2-orbis-smoke/**'
+      - 'toolchain/scripts/build-curl-orbis.sh'
+      - 'toolchain/curl-8.10.0.lock'
+      - 'toolchain/patches/curl/**'
+      - 'toolchain/tests/curl-orbis-smoke/**'
       - 'toolchain/libass-0.17.1.lock'
       - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
@@ -126,6 +130,10 @@ on:
       - 'toolchain/scripts/build-nghttp2-orbis.sh'
       - 'toolchain/nghttp2-1.46.0.lock'
       - 'toolchain/tests/nghttp2-orbis-smoke/**'
+      - 'toolchain/scripts/build-curl-orbis.sh'
+      - 'toolchain/curl-8.10.0.lock'
+      - 'toolchain/patches/curl/**'
+      - 'toolchain/tests/curl-orbis-smoke/**'
       - 'toolchain/libass-0.17.1.lock'
       - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
@@ -244,6 +252,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-nghttp2-orbis.sh | tee build/deps-orbis/nghttp2.log
 
+      - name: Construire Curl 8.10.0 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-curl-orbis.sh | tee build/deps-orbis/curl.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -285,6 +298,9 @@ jobs:
             build/deps-orbis/nghttp2.log
             build/deps-orbis/logs/nghttp2-*.log
             build/deps-orbis/logs/nghttp2-summary.txt
+            build/deps-orbis/curl.log
+            build/deps-orbis/logs/curl-*.log
+            build/deps-orbis/logs/curl-summary.txt
             build/deps-orbis/logs/openssl-*.log
             build/deps-orbis/logs/openssl-summary.txt
             build/deps-orbis/logs/libcdio-*.log
