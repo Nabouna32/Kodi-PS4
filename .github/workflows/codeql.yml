@@ -38,7 +38,8 @@ jobs:
             toolchain/scripts/build-libpng-orbis.sh \
             toolchain/scripts/build-expat-orbis.sh \
             toolchain/scripts/build-fontconfig-orbis.sh \
-            toolchain/scripts/build-libass-orbis.sh; do
+            toolchain/scripts/build-libass-orbis.sh \
+            toolchain/scripts/build-libcdio-orbis.sh; do
             bash -n "$script"
           done
 

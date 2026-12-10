@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-10 15:20 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-10 16:06 (Europe/Paris)
 
 ## Bundle
 
@@ -16,7 +16,7 @@ La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-
 
 La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
-Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1 et gperf 3.3.
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1, NASM 3.01, gperf 3.3 et les outils Autotools verrouillés (Autoconf 2.72, Automake 1.18.1, Gettext 0.23.2, Libtool 2.5.4).
 
 ## Environnement hôte verrouillé
 
@@ -33,6 +33,10 @@ L'environnement de référence local et CI est Ubuntu 26.04. Les versions des pa
 | GNU Make | 4.4.1 |
 | NASM | 3.01 |
 | gperf | 3.3 |
+| Autoconf | 2.72 |
+| Automake | 1.18.1 |
+| Gettext | 0.23.2 |
+| Libtool / libtoolize | 2.5.4 |
 
 Sur un poste Ubuntu 26.04, exécuter :
 
@@ -180,3 +184,12 @@ La recette Kodi Omega 21.3 fixe libass 0.17.1 comme dépendance directe. Le verr
 Autoconf doit pouvoir lier son programme de test avec la toolchain Orbis : les options de lien du SDK sont donc transmises uniquement à `configure`. Pendant la création de l'archive statique, Make reçoit un `LDFLAGS` limité au préfixe cible. Cela évite d'incorporer accidentellement `liborbis-compat.a` dans `libass.a` ; le script contrôle explicitement le contenu de l'archive. NASM 3.01 est épinglé comme outil hôte dans `native-tools.lock`, car la recette libass active automatiquement ses routines assembleur x86_64 lorsque NASM est disponible. Sa version participe à `HOST_TOOLCHAIN_ID`.
 
 Le smoke test CMake utilise le vrai toolchain Orbis et `pkg-config` isolé, puis lie l'API libass et ses dépendances dans un ELF Orbis. Le script vérifie les headers, `libass.a`, les symboles publics, la version et le préfixe pkg-config, l'architecture ELF et `libkernel.so`. Il ne lance pas le binaire sur PS4 réelle. Les journaux et l'empreinte de l'archive statique sont conservés dans `build/deps-orbis/logs/`.
+
+
+## libcdio Orbis
+
+La recette Kodi Omega 21.3 fixe libcdio 0.80 et l'archive du miroir Kodi dans le verrou libcdio-0.80.lock. Le script scripts/build-libcdio-orbis.sh reproduit les options de la recette : pilotes CD/DVD et outils d'exemple désactivés, C++ désactivé et bibliothèque partagée désactivée. Joliet reste activé : la toolchain Orbis fournit iconv et nl_langinfo(CODESET), vérifiés par la configuration croisée.
+
+Les deux patches Kodi ont été audités séparément. configure.patch ne corrige que la détection Linux et ne s'applique pas au triplet cible FreeBSD/Orbis. Le patch cross.patch supprime des tests d'exécution qui ne sont pas valides en cross-compilation ; le patch projet remplace les tests S_ISLNK/S_ISSOCK par des contrôles de compilation, les sondes de variables timezone par des tests de liaison, et déclare explicitement l'ordre des bitfields uniquement pour l'ABI x86_64 little-endian Orbis. Il remplace aussi AM_LANGINFO_CODESET, absent des macros Autotools disponibles, par son test de liaison équivalent. Aucune source Kodi n'est modifiée.
+
+Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle de Kodi a séparément confirmé que son FindCdio détecte libcdio 0.80 dans le préfixe. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio et ASS dans le préfixe, puis révélé Curl comme prochain prérequis obligatoire ; OpenSSL 1.1.1w, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et #68.
