@@ -23,6 +23,10 @@ on:
       - 'toolchain/tests/zlib-orbis-smoke/**'
       - 'toolchain/scripts/build-expat-orbis.sh'
       - 'toolchain/expat-2.4.9.lock'
+      - 'toolchain/scripts/build-fontconfig-orbis.sh'
+      - 'toolchain/fontconfig-2.14.0.lock'
+      - 'toolchain/patches/fontconfig/**'
+      - 'toolchain/tests/fontconfig-orbis-smoke/**'
       - 'toolchain/tests/expat-orbis-smoke/**'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
@@ -72,6 +76,10 @@ on:
       - 'toolchain/tests/zlib-orbis-smoke/**'
       - 'toolchain/scripts/build-expat-orbis.sh'
       - 'toolchain/expat-2.4.9.lock'
+      - 'toolchain/scripts/build-fontconfig-orbis.sh'
+      - 'toolchain/fontconfig-2.14.0.lock'
+      - 'toolchain/patches/fontconfig/**'
+      - 'toolchain/tests/fontconfig-orbis-smoke/**'
       - 'toolchain/tests/expat-orbis-smoke/**'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
@@ -172,6 +180,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-fribidi-orbis.sh | tee build/deps-orbis/fribidi.log
 
+      - name: Construire Fontconfig Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-fontconfig-orbis.sh | tee build/deps-orbis/fontconfig.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -203,6 +216,9 @@ jobs:
             build/deps-orbis/freetype-bootstrap.log
             build/deps-orbis/freetype-final.log
             build/deps-orbis/harfbuzz.log
+            build/deps-orbis/fontconfig.log
+            build/deps-orbis/logs/fontconfig-*.log
+            build/deps-orbis/logs/fontconfig-summary.txt
             build/deps-orbis/fribidi.log
             build/deps-orbis/logs/fribidi-*.log
             build/deps-orbis/logs/fribidi-summary.txt

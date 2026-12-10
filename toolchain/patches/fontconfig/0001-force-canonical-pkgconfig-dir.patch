@@ -1,0 +1,7 @@
+diff --git a/src/meson.build b/src/meson.build
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -93,1 +93,2 @@ pkgmod.generate(libfontconfig,
+-  ])
++  ],
++  install_dir: join_paths(get_option('libdir'), 'pkgconfig'))
