@@ -38,7 +38,7 @@ if [[ -d "$SOURCE_DIR" ]]; then
   [[ -f "$SOURCE_DIR/.source-sha512" && "$(cat "$SOURCE_DIR/.source-sha512")" == "$SHA512" ]] || { echo "Unverified existing libpng source." >&2; exit 1; }
 else
   TEMP_SOURCE="$SOURCE_DIR.part.$$"; mkdir -p "$TEMP_SOURCE"; tar -xf "$SOURCE_ARCHIVE" --strip-components=1 -C "$TEMP_SOURCE"
-  [[ -f "$TEMP_SOURCE/CMakeLists.txt" && -f "$TEMP_SOURCE/png.h" && -f "$TEMP_SOURCE/pnglibconf.h.prebuilt" ]] || { echo "Incomplete libpng source archive." >&2; exit 1; }
+  [[ -f "$TEMP_SOURCE/CMakeLists.txt" && -f "$TEMP_SOURCE/png.h" && -f "$TEMP_SOURCE/scripts/pnglibconf.h.prebuilt" ]] || { echo "Incomplete libpng source archive." >&2; exit 1; }
   printf '%s\n' "$SHA512" > "$TEMP_SOURCE/.source-sha512"; mv "$TEMP_SOURCE" "$SOURCE_DIR"
 fi
 CC="$(command -v clang)"; CLANG_VERSION="$("$CC" --version | awk 'NR==1 {print; exit}')"
