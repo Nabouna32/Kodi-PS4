@@ -15,6 +15,7 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
@@ -51,6 +52,7 @@ on:
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
       - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
@@ -79,7 +81,7 @@ permissions:
 jobs:
   prerequisites:
     name: Valider le socle Orbis et les outils natifs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - name: Récupérer le dépôt

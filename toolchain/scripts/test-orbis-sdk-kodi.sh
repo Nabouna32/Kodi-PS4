@@ -25,7 +25,7 @@ export PKG_CONFIG="$DEPS_PREFIX/bin/orbis-pkg-config"
 export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
-BUILD_DIR="$PROJECT_ROOT/build/experiments/orbis-sdk-kodi-abi-smoke-base"
+BUILD_DIR="${ORBIS_SDK_KODI_SMOKE_DIR:-$PROJECT_ROOT/build/experiments/orbis-sdk-kodi-abi-smoke-base}"
 mkdir -p "$BUILD_DIR"
 cmake -S "$PROJECT_ROOT/toolchain/tests/orbis-sdk-kodi-smoke" -B "$BUILD_DIR/build" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \

@@ -1,0 +1,42 @@
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -676,6 +676,7 @@
+     requires: ['harfbuzz = @0@'.format(meson.project_version())],
+     subdirs: [meson.project_name()],
+     version: meson.project_version(),
++    install_dir: get_option('libdir') / 'pkgconfig',
+   )
+ endif
+ 
+@@ -744,6 +745,7 @@
+   description: 'HarfBuzz text shaping library',
+   subdirs: [meson.project_name()],
+   version: meson.project_version(),
++  install_dir: get_option('libdir') / 'pkgconfig',
+ )
+ 
+ pkgmod.generate(libharfbuzz_subset,
+@@ -751,6 +753,7 @@
+   requires: ['harfbuzz = @0@'.format(meson.project_version())],
+   subdirs: [meson.project_name()],
+   version: meson.project_version(),
++  install_dir: get_option('libdir') / 'pkgconfig',
+ )
+ 
+ libharfbuzz_icu_dep = null_dep
+@@ -785,6 +788,7 @@
+     requires: ['harfbuzz = @0@'.format(meson.project_version())],
+     subdirs: [meson.project_name()],
+     version: meson.project_version(),
++    install_dir: get_option('libdir') / 'pkgconfig',
+   )
+ 
+   install_headers(hb_icu_headers, subdir: meson.project_name())
+@@ -981,6 +985,7 @@
+     requires: ['harfbuzz = @0@'.format(meson.project_version()), 'glib-2.0', 'gobject-2.0'],
+     subdirs: [meson.project_name()],
+     version: meson.project_version(),
++    install_dir: get_option('libdir') / 'pkgconfig',
+   )
+ 
+   install_headers(hb_gobject_headers, subdir: meson.project_name())

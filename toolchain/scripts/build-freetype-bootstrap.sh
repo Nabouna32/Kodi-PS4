@@ -74,10 +74,10 @@ bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 SOURCE_CACHE="$PROJECT_ROOT/build/sources"
 SOURCE_ARCHIVE="$SOURCE_CACHE/$ARCHIVE"
 SOURCE_DIR="$SOURCE_CACHE/freetype-$VERSION"
-BUILD_ROOT="$PROJECT_ROOT/build/deps-orbis/work/freetype-bootstrap"
+BUILD_ROOT="$DEPS_PREFIX/work/freetype-bootstrap-$HOST_TOOLCHAIN_ID"
 BUILD_DIR="$BUILD_ROOT/build"
 SMOKE_DIR="$BUILD_ROOT/smoke"
-LOG_DIR="$PROJECT_ROOT/build/deps-orbis/logs"
+LOG_DIR="$DEPS_PREFIX/logs"
 mkdir -p "$SOURCE_CACHE" "$BUILD_ROOT" "$LOG_DIR"
 
 if [[ -f "$SOURCE_ARCHIVE" ]]; then
@@ -115,7 +115,12 @@ fi
 
 if [[ -f "$BUILD_DIR/CMakeCache.txt" ]]; then
   if ! grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$SOURCE_DIR" "$BUILD_DIR/CMakeCache.txt" ||
-     ! grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$BUILD_DIR/CMakeCache.txt"; then
+     ! grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$BUILD_DIR/CMakeCache.txt" ||
+     { grep -q "^CMAKE_C_COMPILER:" "$BUILD_DIR/CMakeCache.txt" &&
+       ! grep -Eq "^CMAKE_C_COMPILER:[^=]+=$(command -v clang)$" "$BUILD_DIR/CMakeCache.txt"; } ||
+     { grep -q "^CMAKE_CXX_COMPILER:" "$BUILD_DIR/CMakeCache.txt" &&
+       ! grep -Eq "^CMAKE_CXX_COMPILER:[^=]+=$(command -v clang++)$" "$BUILD_DIR/CMakeCache.txt"; } ||
+     ! grep -Eq "^ORBIS_DEPS_PREFIX:[^=]+=$DEPS_PREFIX$" "$BUILD_DIR/CMakeCache.txt"; then
     printf 'Erreur : cache CMake FreeType existant associé à une autre source ou toolchain : %s\n' "$BUILD_DIR" >&2
     exit 1
   fi
@@ -140,6 +145,7 @@ unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 printf '=== Configuration FreeType %s (bootstrap sans HarfBuzz) ===\n' "$VERSION"
 cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
   -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
   -DCMAKE_BUILD_TYPE=Release \

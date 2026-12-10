@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.9 | Dernière mise à jour : 2026-12-10 05:17 (Europe/Paris)
+> Version : 2.10 | Dernière mise à jour : 2026-12-10 09:23 (Europe/Paris)
 
 ## Objectif
 
@@ -8,18 +8,18 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 
 ## Méthode
 
-- La CI utilise un runner Ubuntu 24.04 vierge et reconstruit les étapes depuis zéro.
+- La CI utilise un runner Ubuntu 26.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
-- Les paquets APT hôtes sont verrouillés dans `toolchain/native-tools.lock` ; CMake et Ninja sont verrouillés par SHA-256 dans `toolchain/host-binaries.lock`.
-- Le PC et la CI utilisent Ubuntu 24.04, LLVM/Clang/LLD 18.1.3, CMake 3.31.6, Ninja 1.13.2, Meson 1.5.1, pkg-config 1.8.1, Python 3.12.3 et GNU Make 4.3. `toolchain/scripts/install-host-tools.sh` installe et vérifie ces versions ; tout écart bloque le build.
+- Les paquets APT hôtes, dont Ninja, sont verrouillés dans `toolchain/native-tools.lock` ; CMake 4.5.1 est verrouillé par SHA-256 dans `toolchain/host-binaries.lock`.
+- Le PC et la CI utilisent Ubuntu 26.04, LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4 et GNU Make 4.4.1. `toolchain/scripts/install-host-tools.sh` installe et vérifie ces versions ; tout écart bloque le build. L'identifiant HOST_TOOLCHAIN_ID sépare les caches par toolchain sans supprimer les anciens.
 - Les outils exécutés pendant le build Kodi sont compilés pour l'hôte ; ils ne doivent pas recevoir la toolchain Orbis.
 - Le SDK conserve `CMAKE_SYSTEM_NAME=Generic`. Kodi reçoit une identité distincte `CORE_SYSTEM_NAME=orbis` via un wrapper propre au projet.
 - Toute adaptation Kodi est un patch versionné, appliqué après vérification au commit amont exact ; le clone de référence n'est jamais édité directement.
 - Les fonctionnalités optionnelles ne sont désactivées que lorsqu'elles sont réellement facultatives pour le profil visé.
 - Le préfixe cible `build/deps-orbis/` reste hors du SDK et hors du contrôle de version.
 - CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
-- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe dans le répertoire canonique `lib/pkgconfig`. Meson 1.5.1 est verrouillé ; aucun second chemin n'est recherché.
-- Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config.
+- Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe dans le répertoire canonique `lib/pkgconfig`. Meson 1.10.1 est verrouillé ; aucun second chemin n'est recherché.
+- Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config. Un patch HarfBuzz versionné force l'installation de ses fichiers .pc dans le seul répertoire cible lib/pkgconfig.
 - La chaîne amont des polices est explicite : BZip2 1.0.8, FreeType 2.13.2 sans HarfBuzz, HarfBuzz 8.3.0, puis FreeType final avec BZip2 et HarfBuzz activés. FriBidi et libass sont construits après leurs prérequis réels.
 - Un smoke test configure et compile un programme C++ avec la vraie toolchain CMake Orbis ; il contrôle l'ELF et l'ABI 16 bits sans exécuter le programme sur PS4.
 - Le mode de configuration normal exige `libass.a` et `libass.pc` avant tout checkout Kodi ; une absence bloque sans créer de source ni de build Kodi.
@@ -59,7 +59,7 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 ## CI actuelle
 
-Le workflow `Kodi Platform Prerequisites` exécute `toolchain/scripts/install-host-tools.sh` : il installe les paquets hôtes verrouillés, télécharge CMake 3.31.6 et Ninja 1.13.2 avec SHA-256 vérifié, puis vérifie l'environnement avant le build. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
+Le workflow `Kodi Platform Prerequisites` exécute `toolchain/scripts/install-host-tools.sh` : il installe les paquets hôtes verrouillés, télécharge CMake 4.5.1 avec SHA-256 vérifié et installe Ninja 1.13.2 depuis le paquet Ubuntu verrouillé, puis vérifie l'environnement avant le build. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
 
 La CI construit BZip2 1.0.8, FreeType 2.13.2 bootstrap sans HarfBuzz, HarfBuzz 8.3.0 avec `freetype=enabled`, puis FreeType final avec BZip2 et HarfBuzz obligatoires, conformément aux recettes Kodi 21.3. Chaque bibliothèque est compilée depuis son archive verrouillée et liée dans un smoke ELF Orbis. Les smoke tests HarfBuzz et FreeType final lient explicitement BZip2, requis transitivement par FreeType. La CI ne lance pas la configuration CMake de Kodi, qui reste bloquée par l'absence de libass Orbis. Le mode de configuration normal exige `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
 
@@ -73,7 +73,7 @@ La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni
 - [Verrou Kodi Omega 21.3](../toolchain/kodi-omega-21.3.lock)
 - [Verrou outils natifs](../toolchain/native-tools.lock)
 - [Verrou binaires hôtes](../toolchain/host-binaries.lock)
-- [Alignement PC/CI](https://github.com/Nabouna32/Kodi-PS4/issues/44)
+- [Alignement PC/CI](https://github.com/Nabouna32/Kodi-PS4/issues/46)
 - [Toolchain](../toolchain/README.md)
 - [Issue de suivi](https://github.com/Nabouna32/Kodi-PS4/issues/18)
 - [Préfixe de dépendances](https://github.com/Nabouna32/Kodi-PS4/issues/33)

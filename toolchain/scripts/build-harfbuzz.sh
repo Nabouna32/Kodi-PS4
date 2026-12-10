@@ -109,7 +109,7 @@ fi
 SOURCE_CACHE="$PROJECT_ROOT/build/sources"
 SOURCE_ARCHIVE="$SOURCE_CACHE/$ARCHIVE"
 SOURCE_DIR="$SOURCE_CACHE/harfbuzz-$VERSION"
-BUILD_ROOT="$DEPS_PREFIX/work/harfbuzz-orbis"
+BUILD_ROOT="$DEPS_PREFIX/work/harfbuzz-orbis-$HOST_TOOLCHAIN_ID"
 BUILD_DIR="$BUILD_ROOT/build"
 SMOKE_DIR="$BUILD_ROOT/smoke"
 LOG_DIR="$DEPS_PREFIX/logs"
@@ -151,10 +151,28 @@ if [[ ! -f "$SOURCE_DIR/meson.build" || ! -f "$SOURCE_DIR/src/hb-ft.h" ||
   printf 'Erreur : archive HarfBuzz extraite incomplète : %s\n' "$SOURCE_DIR" >&2
   exit 1
 fi
+PATCH_FILE="$PROJECT_ROOT/toolchain/patches/harfbuzz/0001-force-canonical-pkgconfig-dir.patch"
+PATCH_SHA256="$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+PATCH_MARKER="$SOURCE_DIR/.project-patch-sha256"
+if [[ -f "$PATCH_MARKER" ]]; then
+  if [[ "$(cat "$PATCH_MARKER")" != "$PATCH_SHA256" ]] ||
+     ! git -C "$SOURCE_DIR" apply --reverse --check "$PATCH_FILE"; then
+    printf 'Erreur : patch HarfBuzz déjà appliqué mais son empreinte ou son contenu diverge.\n' >&2
+    exit 1
+  fi
+else
+  if ! git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"; then
+    printf 'Erreur : le patch HarfBuzz ne correspond pas à la source verrouillée.\n' >&2
+    exit 1
+  fi
+  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+  printf '%s\n' "$PATCH_SHA256" > "$PATCH_MARKER"
+fi
 
 BUILD_ID_FILE="$BUILD_ROOT/build-inputs.txt"
 EXPECTED_BUILD_ID="source=$SOURCE_DIR
 sha512=$SHA512
+patch_sha256=$PATCH_SHA256
 cross=$MESON_CROSS_FILE
 cross_sha256=$(sha256sum "$MESON_CROSS_FILE" | awk '{print $1}')
 prefix=$DEPS_PREFIX
