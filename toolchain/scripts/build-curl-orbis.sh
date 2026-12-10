@@ -27,7 +27,10 @@ bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 PKG="$PREFIX/bin/orbis-pkg-config"; [[ -x "$PKG" ]] || { echo "Lanceur pkg-config absent." >&2; exit 1; }
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG="$PKG" PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
-for p in libssl=3.5.10 libcrypto=3.5.10 libnghttp2=1.46.0 zlib=1.3; do "$PKG" --exists "$p" || { echo "Dépendance cible absente: $p" >&2; exit 1; }; done
+for spec in libssl:3.5.10 libcrypto:3.5.10 openssl:3.5.10 libnghttp2:1.46.0 zlib:1.3; do
+  package="${spec%%:*}"; expected="${spec#*:}"; actual="$("$PKG" --modversion "$package")"
+  [[ "$actual" == "$expected" ]] || { echo "Version de dépendance cible incorrecte: $package=$actual (attendu $expected)" >&2; exit 1; }
+done
 TARGET=x86_64-pc-freebsd12-elf; HOST=x86_64-pc-freebsd12.0
 CC="$(command -v clang)"; AR="$(command -v llvm-ar)"; RANLIB="$(command -v llvm-ranlib)"; NM="$(command -v llvm-nm)"
 CFLAGS="--target=$TARGET -fPIC -funwind-tables -O2"
