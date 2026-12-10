@@ -1,8 +1,7 @@
 diff --git a/meson.build b/meson.build
-index 0000000..0000000 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -126,5 +126,6 @@ pkg.generate(libfribidi,
+@@ -103,6 +103,7 @@ pkg.generate(libfribidi,
    name: 'GNU FriBidi',
    filebase: 'fribidi',
    description: 'Unicode Bidirectional Algorithm Library',
