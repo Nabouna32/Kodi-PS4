@@ -27,7 +27,446 @@ on:
       - 'toolchain/bzip2-1.0.8.lock'
       - 'toolchain/freetype-2.13.2.lock'
       - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
+name: Kodi Platform Prerequisites
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kodi-configure.yml'
+      - 'toolchain/kodi-omega-21.3.lock'
+      - 'toolchain/orbis-sdk-v1.lock'
+      - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
+      - 'toolchain/cmake/orbis-sdk-base.cmake'
+      - 'toolchain/cmake/orbis-deps.cmake'
+      - 'toolchain/cmake/kodi-orbis.cmake'
+      - 'toolchain/patches/kodi-omega-21.3-orbis.patch'
+      - 'toolchain/patches/harfbuzz/**'
+      - 'toolchain/scripts/build-bzip2-orbis.sh'
+      - 'toolchain/scripts/build-freetype-bootstrap.sh'
+      - 'toolchain/scripts/build-freetype-final-orbis.sh'
+      - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/inspect-orbis-sdk.sh'
+      - 'toolchain/scripts/prepare-orbis-deps.sh'
+      - 'toolchain/scripts/test-orbis-deps-isolation.sh'
+      - 'toolchain/scripts/test-orbis-sdk-kodi.sh'
+      - 'toolchain/bzip2-1.0.8.lock'
+      - 'toolchain/freetype-2.13.2.lock'
+      - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
+      - 'toolchain/tests/fribidi-orbis-smoke/**'
+      - 'toolchain/patches/fribidi/**'
+      - 'toolchain/fribidi-1.0.11.lock'
+      - 'toolchain/scripts/build-fribidi-orbis.sh'
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
       - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
@@ -133,6 +572,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-freetype-final-orbis.sh | tee build/deps-orbis/freetype-final.log
 
+      - name: Construire FriBidi Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-fribidi-orbis.sh | tee build/deps-orbis/fribidi.log
+
       - name: Vérifier le garde-fou libass avant tout checkout Kodi
         run: |
           if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
@@ -173,6 +617,9 @@ jobs:
             build/deps-orbis/freetype-bootstrap.log
             build/deps-orbis/freetype-final.log
             build/deps-orbis/harfbuzz.log
+            build/deps-orbis/fribidi.log
+            build/deps-orbis/logs/fribidi-*.log
+            build/deps-orbis/logs/fribidi-summary.txt
             build/deps-orbis/logs/harfbuzz-*.log
             build/deps-orbis/logs/harfbuzz-summary.txt
             build/deps-orbis/logs/freetype-bootstrap-*.log
