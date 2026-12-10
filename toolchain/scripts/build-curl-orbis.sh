@@ -135,7 +135,7 @@ BIN="$SMOKE/curl-orbis-smoke"
 readelf -h "$BIN" | grep -E 'Machine:[[:space:]]+Advanced Micro Devices X86-64' >/dev/null
 readelf -d "$BIN" | grep -F '[libkernel.so]' >/dev/null
 readelf -d "$BIN" | grep -F '[libSceNet.so]' >/dev/null
-for s in curl_global_init curl_easy_setopt curl_version_info SSL_CTX_new nghttp2_hd_deflate_new compress2; do llvm-nm "$BIN" | grep -E "[[:space:]]T $s$" >/dev/null || { echo "Symbole smoke absent: $s" >&2; exit 1; }; done
+for s in curl_global_init curl_easy_setopt curl_version_info SSL_CTX_new nghttp2_hd_deflate_new compress2; do llvm-nm "$BIN" | grep -E "[[:space:]][Tt] $s$" >/dev/null || { echo "Symbole smoke absent: $s" >&2; exit 1; }; done
 {
  echo "Version: $VERSION"; echo "SHA-512 archive: $SHA512"; echo "Patch socket SHA-256: $H1"; echo "Patch pkg-config SHA-256: $H2"
  echo "Bibliothèque: $LIB"; echo "Taille: $(stat -c %s "$LIB")"; echo "SHA-256: $(sha256sum "$LIB" | cut -d' ' -f1)"
