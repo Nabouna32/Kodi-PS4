@@ -113,7 +113,7 @@ make -C "$SRC/lib" install 2>&1 | tee "$LOG/curl-install-library.log"
 make -C "$SRC/include" install 2>&1 | tee "$LOG/curl-install-headers.log"
 make -C "$SRC" install-pkgconfigDATA 2>&1 | tee "$LOG/curl-install-pkgconfig.log"
 LIB="$PREFIX/lib/libcurl.a"; PC="$PREFIX/lib/pkgconfig/libcurl.pc"
-for f in "$LIB" "$PREFIX/include/curl/curl.h" "$PREFIX/include/curl/curlver.h" "$PREFIX/include/curl/curlbuild.h" "$PC"; do [[ -s "$f" ]] || { echo "Artefact Curl absent: $f" >&2; exit 1; }; done
+for f in "$LIB" "$PREFIX/include/curl/curl.h" "$PREFIX/include/curl/curlver.h" "$PC"; do [[ -s "$f" ]] || { echo "Artefact Curl absent: $f" >&2; exit 1; }; done
 [[ ! -e "$PREFIX/lib/libcurl.so" ]] || { echo "libcurl partagée installée." >&2; exit 1; }
 [[ "$("$PKG" --modversion libcurl)" == "$VERSION" && "$(realpath -e "$("$PKG" --variable=prefix libcurl)")" == "$PREFIX" ]] || { echo "Métadonnées pkg-config Curl incorrectes." >&2; exit 1; }
 ! grep -E '^(Requires|Requires\.private):' "$PC" >/dev/null || { echo "libcurl.pc conserve des Requires." >&2; exit 1; }
