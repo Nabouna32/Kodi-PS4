@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.32 | Dernière mise à jour : 2026-12-10 17:38 (Europe/Paris)
+> Version : 1.33 | Dernière mise à jour : 2026-12-10 21:50 (Europe/Paris)
 
 ## Bundle
 
@@ -206,7 +206,18 @@ Options de construction : no-shared, zlib, no-tests, no-module, no-devcryptoeng,
 
 Le staging reste build/deps-orbis, mais les chemins runtime sont ceux de la cible : OPENSSLDIR=/usr/local/ssl, ENGINESDIR=/usr/local/lib/engines-3 et MODULESDIR=/usr/local/lib/ossl-modules. Le script scripts/build-openssl-orbis.sh installe uniquement libssl.a, libcrypto.a, headers et fichiers pkg-config. Aucun exécutable OpenSSL, aucune bibliothèque partagée et aucun provider dynamique ne sont installés.
 
-Le smoke CMake/Ninja vérifie les versions pkg-config exactes, l'origine des headers et archives dans le préfixe, le chargement du provider default, la récupération SHA-256 et les API TLS/certificats utilisées par Curl. Il lie zlib et libSceNet.so dans un ELF Orbis et vérifie libSceNet.so et libkernel.so. Le build local de Curl 8.10.0 contre OpenSSL 3.5.10 a également réussi après une adaptation socket Orbis suivie dans l'issue #68 ; HTTP/2 reste à valider avec nghttp2 (#67). Aucun ELF smoke n'a été exécuté sur PS4 réelle.
+Le smoke CMake/Ninja vérifie les versions pkg-config exactes, l'origine des headers et archives dans le préfixe, le chargement du provider default, la récupération SHA-256 et les API TLS/certificats utilisées par Curl. Il lie zlib et libSceNet.so dans un ELF Orbis et vérifie libSceNet.so et libkernel.so. Le build local de Curl 8.10.0 contre OpenSSL 3.5.10 a également réussi après une adaptation socket Orbis suivie dans l'issue #68. nghttp2 1.46.0 est maintenant construit et lié dans un smoke ELF Orbis ; son intégration HTTP/2 avec Curl reste à valider dans l'issue #68. Aucun ELF smoke n'a été exécuté sur PS4 réelle.
 
 > [!NOTE]
 > OpenSSL 1.1.1w n'est pas conservé dans le préfixe ni dans le dépôt. La branche 3.5 LTS est maintenue jusqu'au 8 avril 2030 selon la stratégie officielle : https://www.openssl-library.org/policies/releasestrat/.
+
+
+## nghttp2 1.46.0 Orbis
+
+La recette Kodi Omega 21.3 exige nghttp2 1.46.0 avant Curl 8.10.0 (--with-nghttp2=$(PREFIX)). Le verrou nghttp2-1.46.0.lock fixe l'archive GitHub Releases officielle et ses SHA-512/SHA-256, vérifiés sur l'archive téléchargée. Le script scripts/build-nghttp2-orbis.sh construit avec la toolchain CMake Orbis et Ninja dans un répertoire associé à HOST_TOOLCHAIN_ID et au SHA-512 de la source.
+
+Les options suivent la recette Kodi : ENABLE_DEBUG=OFF, ENABLE_FAILMALLOC=OFF, ENABLE_LIB_ONLY=ON, ENABLE_STATIC_LIB=ON et ENABLE_SHARED_LIB=OFF. Applications, outils HPACK, exemples, bindings Python, bibliothèque Asio et HTTP/3 sont désactivés explicitement. Les options de dépendances non requises (Libxml2/Jemalloc) restent désactivées. CMake 4.5.1 exige CMAKE_POLICY_VERSION_MINIMUM=3.5 pour accepter le minimum historique de nghttp2 1.46.0 ; aucune source amont n'est modifiée.
+
+Seuls libnghttp2.a, les headers publics et libnghttp2.pc sont nécessaires au préfixe. Le script contrôle la version et le préfixe pkg-config, les symboles publics, l'absence de bibliothèque partagée et l'absence d'objets du SDK dans l'archive. Le smoke test CMake vérifie que headers et archive proviennent exclusivement du préfixe Orbis, puis lie les API HPACK dans un ELF Orbis vérifié avec readelf. Le binaire n'est pas exécuté sur PS4 réelle. Les journaux, le résumé et les empreintes sont conservés dans build/deps-orbis/logs/.
+
+La CI Ubuntu 26.04 reconstruit nghttp2 après OpenSSL et publie le log, les traces CMake/Ninja et le résumé. Curl 8.10.0 est le prochain composant de la chaîne (#68).
