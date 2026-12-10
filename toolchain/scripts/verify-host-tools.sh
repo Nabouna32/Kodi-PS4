@@ -19,7 +19,7 @@ CA="$(value "$BINARY_LOCK" cmake_archive)"
 CH="$(value "$BINARY_LOCK" cmake_sha256)"
 ARCHIVE="$TOOLS/downloads/$CA"
 [[ -s "$ARCHIVE" && "$(sha256sum "$ARCHIVE" | awk '{print $1}')" == "$CH" ]] || { echo "CMake archive missing or SHA-256 mismatch." >&2; exit 1; }
-EXPECTED_HOST_TOOLCHAIN_ID="ubuntu-$EXPECTED_UBUNTU-clang-$(value "$BINARY_LOCK" clang_version)-cmake-$CV-meson-$(value "$BINARY_LOCK" meson_version)-ninja-$(value "$BINARY_LOCK" ninja_version)-pkg-$(value "$BINARY_LOCK" pkg_config_version)-python-$(value "$BINARY_LOCK" python_version)-make-$(value "$BINARY_LOCK" make_version)"
+EXPECTED_HOST_TOOLCHAIN_ID="ubuntu-$EXPECTED_UBUNTU-clang-$(value "$BINARY_LOCK" clang_version)-cmake-$CV-meson-$(value "$BINARY_LOCK" meson_version)-ninja-$(value "$BINARY_LOCK" ninja_version)-pkg-$(value "$BINARY_LOCK" pkg_config_version)-python-$(value "$BINARY_LOCK" python_version)-make-$(value "$BINARY_LOCK" make_version)-nasm-$(value "$NATIVE_LOCK" nasm)"
 [[ -v HOST_TOOLCHAIN_ID && "$HOST_TOOLCHAIN_ID" == "$EXPECTED_HOST_TOOLCHAIN_ID" ]] || { echo "Host toolchain identity is missing or stale." >&2; exit 1; }
 [[ "$(realpath -e "$(command -v cmake)")" == "$TOOLS/cmake-$CV-linux-x86_64/bin/cmake" ]] || { echo "CMake outside lock." >&2; exit 1; }
 [[ "$(realpath -e "$(command -v ninja)")" == "/usr/bin/ninja" ]] || { echo "Ninja outside lock." >&2; exit 1; }
