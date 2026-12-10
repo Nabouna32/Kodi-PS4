@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-10 09:52 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-10 13:32 (Europe/Paris)
 
 ## Bundle
 
@@ -67,6 +67,14 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 26.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
 Meson 1.10.1, Python 3.14.4, pkg-config 2.5.1 et GNU Make 4.4.1 sont vérifiés par `scripts/verify-host-tools.sh` avant les compilations.
+
+## zlib Orbis
+
+La recette Kodi Omega 21.3 déclare libpng: zlib et libass dépend de libpng. Le verrou zlib-1.3.lock reprend la version 1.3, l'archive Kodi zlib-1.3.tar.xz et son SHA-512. Le script scripts/build-zlib-orbis.sh construit uniquement la cible statique dans le préfixe build/deps-orbis/.
+
+Les patches 0001-disable-example-programs.patch et 0002-install-static-library-only.patch reprennent les adaptations de la recette Kodi : les programmes d'exemple ne sont pas construits et seule l'archive statique est installée. Le patch projet 0003-name-static-library-libz.patch corrige le nom de sortie pour la plateforme CMake Generic : la recette Kodi attend libz.a, alors que la déclaration CMake amont produit autrement libzlibstatic.a hors des plateformes reconnues comme UNIX. Ce patch ne change ni l'API ni le contenu de la bibliothèque.
+
+Le script vérifie l'archive par SHA-512, applique et contrôle les patches sur la copie extraite, associe le cache CMake à la toolchain et aux entrées, puis vérifie libz.a, zlib.h, zconf.h et zlib.pc. Le smoke test utilise FindZLIB, exige que headers et archive proviennent du préfixe cible, puis lie compress2 et uncompress dans un ELF Orbis vérifié. Il n'exécute pas ce binaire sur le PC ni sur PS4.
 
 ## BZip2 Orbis
 
