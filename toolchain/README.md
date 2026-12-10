@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-10 14:22 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2026-12-10 14:45 (Europe/Paris)
 
 ## Bundle
 
@@ -77,6 +77,13 @@ Les patches 0001-disable-example-programs.patch et 0002-install-static-library-o
 
 Le script vérifie l'archive par SHA-512, applique et contrôle les patches sur la copie extraite, associe le cache CMake à la toolchain et aux entrées, puis vérifie libz.a, zlib.h, zconf.h et zlib.pc. Le smoke test utilise FindZLIB, exige que headers et archive proviennent du préfixe cible, puis lie compress2 et uncompress dans un ELF Orbis vérifié. Il n'exécute pas ce binaire sur le PC ni sur PS4.
 
+## libpng Orbis
+
+La recette Kodi Omega 21.3 fixe libpng 1.6.37 comme dépendance directe de libass, avec zlib. Le verrou libpng-1.6.37.lock reprend l'archive du miroir Kodi et son SHA-512. Le script scripts/build-libpng-orbis.sh construit la bibliothèque statique avec CMake/Ninja dans build/deps-orbis/.
+
+Les options reproduisent la recette Kodi : PNG_SHARED=OFF, PNG_STATIC=ON, PNG_TESTS=OFF, PNG_DEBUG=OFF, PNG_HARDWARE_OPTIMIZATIONS=ON et PNG_BUILD_ZLIB=ON. Les chemins ZLIB_LIBRARY et ZLIB_INCLUDE_DIR sont imposés vers le zlib 1.3 du préfixe cible ; le cache CMake est contrôlé avant compilation. CMake 4.5.1 reçoit CMAKE_POLICY_VERSION_MINIMUM=3.5 car libpng 1.6.37 annonce une compatibilité historique antérieure à 3.5 ; aucune source amont n'est modifiée.
+
+Le script vérifie libpng16.a, l'alias libpng.a, les headers, libpng.pc, la version et le préfixe pkg-config. Le smoke test utilise FindPNG et FindZLIB, exige les archives et headers du préfixe Orbis, puis lie les API libpng/zlib dans un ELF Orbis vérifié avec readelf. Il n'exécute pas le binaire sur PS4 réelle. Les journaux, le résumé et les empreintes SHA-256 restent dans build/deps-orbis/logs/.
 ## Expat Orbis
 
 La recette Kodi Omega 21.3 déclare Expat 2.4.9 comme dépendance directe de libass et de Fontconfig (fontconfig: freetype2 expat ...). Le verrou expat-2.4.9.lock reprend l’archive Kodi et son SHA-512. Le script scripts/build-expat-orbis.sh construit la cible statique avec CMake/Ninja dans le préfixe build/deps-orbis/.
@@ -155,7 +162,7 @@ Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'in
 
 Le script vérifie `libfribidi.a`, les headers publics, `fribidi.pc`, la résolution pkg-config dans le préfixe cible et les symboles publics. Le smoke test C configure et lie `fribidi_log2vis` dans un ELF Orbis vérifié avec readelf. Il n'est pas exécuté sur le PC ni sur PS4.
 
-La CI Ubuntu 26.04 vierge reconstruit FriBidi et Fontconfig après FreeType final et publie leurs résumés, journaux et empreintes SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
+La CI Ubuntu 26.04 vierge reconstruit dans l'ordre les dépendances zlib, libpng, Expat, BZip2, FreeType bootstrap, HarfBuzz, FreeType final, FriBidi et Fontconfig et publie leurs résumés, journaux et empreintes SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
 
 ## FreeType final Orbis
 

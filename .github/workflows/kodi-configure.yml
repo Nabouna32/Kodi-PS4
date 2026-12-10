@@ -18,6 +18,9 @@ on:
       - 'toolchain/patches/harfbuzz/**'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-zlib-orbis.sh'
+      - 'toolchain/scripts/build-libpng-orbis.sh'
+      - 'toolchain/libpng-1.6.37.lock'
+      - 'toolchain/tests/libpng-orbis-smoke/**'
       - 'toolchain/zlib-1.3.lock'
       - 'toolchain/patches/zlib/**'
       - 'toolchain/tests/zlib-orbis-smoke/**'
@@ -71,6 +74,9 @@ on:
       - 'toolchain/patches/harfbuzz/**'
       - 'toolchain/scripts/build-bzip2-orbis.sh'
       - 'toolchain/scripts/build-zlib-orbis.sh'
+      - 'toolchain/scripts/build-libpng-orbis.sh'
+      - 'toolchain/libpng-1.6.37.lock'
+      - 'toolchain/tests/libpng-orbis-smoke/**'
       - 'toolchain/zlib-1.3.lock'
       - 'toolchain/patches/zlib/**'
       - 'toolchain/tests/zlib-orbis-smoke/**'
@@ -150,6 +156,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-zlib-orbis.sh | tee build/deps-orbis/zlib.log
 
+      - name: Construire libpng Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-libpng-orbis.sh | tee build/deps-orbis/libpng.log
+
       - name: Construire Expat Orbis
         run: |
           set -o pipefail
@@ -206,6 +217,9 @@ jobs:
             build/deps-orbis/isolation.log
             build/deps-orbis/bzip2.log
             build/deps-orbis/zlib.log
+            build/deps-orbis/libpng.log
+            build/deps-orbis/logs/libpng-*.log
+            build/deps-orbis/logs/libpng-summary.txt
             build/deps-orbis/expat.log
             build/deps-orbis/logs/expat-*.log
             build/deps-orbis/logs/expat-summary.txt
