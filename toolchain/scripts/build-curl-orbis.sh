@@ -78,7 +78,8 @@ toolchain=$HOST_TOOLCHAIN_ID
 cflags=$CFLAGS
 cppflags=$CPPFLAGS
 ldflags=$LDFLAGS
-libs=$LIBS"
+libs=$LIBS
+configure_options=static,openssl,nghttp2,zlib,ipv6,ca-fallback,no-ldap,no-ssh,no-rtmp,no-idn2,no-psl,no-zstd,no-brotli,no-gssapi,no-http3,no-alternative-tls"
 if [[ -f "$BUILD/build-inputs.txt" ]]; then [[ "$(cat "$BUILD/build-inputs.txt")" == "$INPUTS" ]] || { echo "Entrées Curl différentes; cache refusé." >&2; exit 1; }
 else printf '%s' "$INPUTS" > "$BUILD/build-inputs.txt"; fi
 JOBS="$(printenv JOBS 2>/dev/null || nproc)"
@@ -90,17 +91,19 @@ echo "=== Configure Curl pour Orbis ==="
  env CC="$CC" AR="$AR" RANLIB="$RANLIB" NM="$NM" CFLAGS="$CFLAGS" CPPFLAGS="$CPPFLAGS" LDFLAGS="$LDFLAGS" LIBS="$LIBS" \
    PKG_CONFIG="$PKG" PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR" \
    ./configure --build="$(./config.guess)" --host="$HOST" --prefix="$PREFIX" \
-   --disable-shared --enable-static --disable-ldap --without-libssh2 --disable-ntlm-wb \
+   --disable-shared --enable-static --disable-ldap --without-libssh2 \
    --enable-ipv6 --without-librtmp --without-libidn2 --with-ca-fallback \
    --with-ssl="$PREFIX" --with-nghttp2="$PREFIX" --with-zlib="$PREFIX" \
-   --without-libpsl --without-zstd --without-brotli --without-gssapi --without-gsasl \
+   --without-libpsl --without-zstd --without-brotli --without-gssapi \
    --without-hyper --without-ngtcp2 --without-nghttp3 --without-quiche --without-msh3 \
-   --without-gnutls --without-nss --without-mbedtls --without-wolfssl \
+   --without-gnutls --without-mbedtls --without-wolfssl \
    2>&1 | tee "$LOG/curl-configure.log"
 )
-for v in "SSL: enabled (OpenSSL v3+)" "HTTP2: enabled (nghttp2)" "zlib: enabled" "IPv6: enabled" "Shared: no" "Static: yes"; do
-  grep -Fq "$v" "$LOG/curl-configure.log" || { echo "Option Curl attendue absente: $v" >&2; exit 1; }
-done
+grep -Eq '^[[:space:]]*SSL:[[:space:]]+enabled \(OpenSSL v3\+\)' "$LOG/curl-configure.log" || { echo "OpenSSL 3 non activé dans Curl." >&2; exit 1; }
+grep -Eq '^[[:space:]]*HTTP2:[[:space:]]+enabled \(nghttp2\)' "$LOG/curl-configure.log" || { echo "HTTP/2 nghttp2 non activé dans Curl." >&2; exit 1; }
+grep -Eq '^[[:space:]]*zlib:[[:space:]]+enabled' "$LOG/curl-configure.log" || { echo "zlib non activé dans Curl." >&2; exit 1; }
+grep -Eq '^[[:space:]]*IPv6:[[:space:]]+enabled' "$LOG/curl-configure.log" || { echo "IPv6 non activé dans Curl." >&2; exit 1; }
+grep -Fq 'Build libcurl:    Shared=no, Static=yes' "$LOG/curl-configure.log" || { echo "Curl n'est pas configuré en statique uniquement." >&2; exit 1; }
 echo "=== Build libcurl statique ==="
 make -C "$SRC/lib" --jobs="$JOBS" V=1 2>&1 | tee "$LOG/curl-build.log"
 BUILT="$SRC/lib/.libs/libcurl.a"; [[ -s "$BUILT" ]] || { echo "libcurl.a absente." >&2; exit 1; }

@@ -11,7 +11,7 @@ static CURLcode (*volatile curl_setopt_fn)(CURL *, CURLoption, ...) = curl_easy_
 static CURLcode (*volatile curl_perform_fn)(CURL *) = curl_easy_perform;
 static void (*volatile curl_cleanup_fn)(CURL *) = curl_easy_cleanup;
 static SSL_CTX *(*volatile ssl_ctx_new_fn)(const SSL_METHOD *) = SSL_CTX_new;
-static int (*volatile nghttp2_new_fn)(nghttp2_hd_deflater **, const nghttp2_hd_deflater_config *) =
+static int (*volatile nghttp2_new_fn)(nghttp2_hd_deflater **, size_t) =
     nghttp2_hd_deflate_new;
 
 int main(void)
