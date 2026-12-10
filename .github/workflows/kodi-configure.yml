@@ -45,6 +45,10 @@ on:
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/scripts/build-fribidi-orbis.sh'
       - 'toolchain/scripts/build-libass-orbis.sh'
+      - 'toolchain/scripts/build-libcdio-orbis.sh'
+      - 'toolchain/libcdio-0.80.lock'
+      - 'toolchain/patches/libcdio/**'
+      - 'toolchain/tests/libcdio-orbis-smoke/**'
       - 'toolchain/libass-0.17.1.lock'
       - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
@@ -104,6 +108,10 @@ on:
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/scripts/build-fribidi-orbis.sh'
       - 'toolchain/scripts/build-libass-orbis.sh'
+      - 'toolchain/scripts/build-libcdio-orbis.sh'
+      - 'toolchain/libcdio-0.80.lock'
+      - 'toolchain/patches/libcdio/**'
+      - 'toolchain/tests/libcdio-orbis-smoke/**'
       - 'toolchain/libass-0.17.1.lock'
       - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
@@ -207,6 +215,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-libass-orbis.sh | tee build/deps-orbis/libass.log
 
+      - name: Construire libcdio Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-libcdio-orbis.sh | tee build/deps-orbis/libcdio.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -243,6 +256,9 @@ jobs:
             build/deps-orbis/harfbuzz.log
             build/deps-orbis/fontconfig.log
             build/deps-orbis/libass.log
+            build/deps-orbis/libcdio.log
+            build/deps-orbis/logs/libcdio-*.log
+            build/deps-orbis/logs/libcdio-summary.txt
             build/deps-orbis/logs/libass-*.log
             build/deps-orbis/logs/libass-summary.txt
             build/deps-orbis/logs/fontconfig-*.log

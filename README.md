@@ -1,6 +1,6 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.4 | Dernière mise à jour : 2026-12-10 15:20 (Europe/Paris)
+> Version : 2.6 | Dernière mise à jour : 2026-12-10 15:49 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
@@ -15,7 +15,7 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 - 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
 - 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
 - 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
-- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et plusieurs bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Le diagnostic CMake détecte maintenant libass 0.17.1 et bloque la configuration sur CDIO, une autre dépendance obligatoire.
+- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et plusieurs bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Le diagnostic CMake détecte maintenant libass 0.17.1 et libcdio 0.80 ; le prochain blocage obligatoire est Curl.
 - 🚧 **À faire :** terminer la chaîne de dépendances, obtenir une configuration CMake Kodi complète, compiler Kodi, puis développer le backend console (affichage, rendu, entrées, audio).
 
 ## 🟡 État d'avancement
@@ -25,7 +25,8 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 | Bundle OrbisSDK et toolchain | Vérifiés par la CI |
 | Préfixe et isolation CMake/pkg-config/Meson | Tests dédiés |
 | Plusieurs dépendances Orbis | Construites et testées séparément |
-| Configuration CMake complète de Kodi | **Bloquée : CDIO manquant** |
+| libcdio 0.80 | Compilé, installé et lié dans un smoke ELF Orbis |
+| Configuration CMake complète de Kodi | **Bloquée : Curl manquant** |
 | Compilation Ninja de Kodi | **Pas encore réalisée** |
 | Backend graphique et entrées Orbis | À développer |
 | PKG et test sur PS4 réelle | Pas disponibles |
@@ -92,6 +93,7 @@ Les scripts dédiés se lancent depuis la racine du dépôt, après déclaration
 
 ```bash
 bash toolchain/scripts/build-libass-orbis.sh
+bash toolchain/scripts/build-libcdio-orbis.sh
 ```
 
 Le préfixe par défaut est `build/deps-orbis/`. Il peut être personnalisé avec `ORBIS_DEPS_PREFIX`. Les sources, caches et journaux restent dans `build/` et ne sont pas versionnés.
@@ -114,6 +116,7 @@ Le préfixe par défaut est `build/deps-orbis/`. Il peut être personnalisé ave
 - [Outils natifs](toolchain/native-tools.lock)
 - [Règles de contribution et d'automatisation](AGENTS.md)
 - [Suivi de la chaîne de dépendances — issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33)
+- [OpenSSL — issue #66](https://github.com/Nabouna32/Kodi-PS4/issues/66) · [nghttp2 — issue #67](https://github.com/Nabouna32/Kodi-PS4/issues/67) · [Curl — issue #68](https://github.com/Nabouna32/Kodi-PS4/issues/68)
 
 ## ⚖️ Licences
 
