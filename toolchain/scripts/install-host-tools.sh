@@ -24,7 +24,8 @@ ACTUAL_SHA256="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
 [[ "$ACTUAL_SHA256" == "$CH" ]] || { echo "CMake SHA-256 mismatch: expected $CH, got $ACTUAL_SHA256." >&2; exit 1; }
 CMAKE_DIR="$TOOLS/cmake-$CV-linux-x86_64"
 if [[ ! -x "$CMAKE_DIR/bin/cmake" ]]; then [[ ! -e "$CMAKE_DIR" ]] || { echo "Incomplete CMake directory: $CMAKE_DIR" >&2; exit 1; }; tar -xzf "$ARCHIVE" -C "$TOOLS"; fi
-HOST_TOOLCHAIN_ID="ubuntu-$EXPECTED_UBUNTU-clang-$(value "$BINARY_LOCK" clang_version)-cmake-$CV-meson-$(value "$BINARY_LOCK" meson_version)-ninja-$(value "$BINARY_LOCK" ninja_version)-pkg-$(value "$BINARY_LOCK" pkg_config_version)-python-$(value "$BINARY_LOCK" python_version)-make-$(value "$BINARY_LOCK" make_version)-nasm-$(value "$NATIVE_LOCK" nasm)-autoconf-$(value "$NATIVE_LOCK" autoconf)-automake-$(value "$NATIVE_LOCK" automake)-gettext-$(value "$NATIVE_LOCK" gettext)-libtool-$(value "$NATIVE_LOCK" libtool)-libtool-bin-$(value "$NATIVE_LOCK" libtool-bin)"
+AUTOTOOLS_LOCK_ID="$(printf '%s' "$(value "$NATIVE_LOCK" autoconf)|$(value "$NATIVE_LOCK" automake)|$(value "$NATIVE_LOCK" gettext)|$(value "$NATIVE_LOCK" libtool)|$(value "$NATIVE_LOCK" libtool-bin)" | sha256sum | cut -c1-12)"
+HOST_TOOLCHAIN_ID="ubuntu-$EXPECTED_UBUNTU-clang-$(value "$BINARY_LOCK" clang_version)-cmake-$CV-meson-$(value "$BINARY_LOCK" meson_version)-ninja-$(value "$BINARY_LOCK" ninja_version)-pkg-$(value "$BINARY_LOCK" pkg_config_version)-python-$(value "$BINARY_LOCK" python_version)-make-$(value "$BINARY_LOCK" make_version)-nasm-$(value "$NATIVE_LOCK" nasm)-autotools-$AUTOTOOLS_LOCK_ID"
 printf 'export HOST_TOOLCHAIN_ID="%s"\nexport PATH="%s:/usr/lib/llvm-22/bin:/usr/bin:/bin:$PATH"\n' "$HOST_TOOLCHAIN_ID" "$CMAKE_DIR/bin" > "$TOOLS/activate.sh"
 if [[ -v GITHUB_PATH ]]; then printf '%s\n' "$CMAKE_DIR/bin" "/usr/lib/llvm-22/bin" "/usr/bin" "/bin" >> "$GITHUB_PATH"; fi
 source "$TOOLS/activate.sh"

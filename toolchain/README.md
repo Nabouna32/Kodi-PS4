@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-10 15:49 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-10 16:00 (Europe/Paris)
 
 ## Bundle
 
