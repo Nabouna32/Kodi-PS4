@@ -32,7 +32,7 @@ for p in harfbuzz freetype2; do
   [[ "$(realpath -e "$resolved")" == "$PREFIX" ]] || { echo "$p resolved outside target prefix: $resolved" >&2; exit 1; }
 done
 SOURCES="$ROOT/build/sources"; ARCHIVE_PATH="$SOURCES/$ARCHIVE"; SOURCE="$SOURCES/freetype-$VERSION"
-BUILD_ROOT="$PREFIX/work/freetype-final-orbis"; BUILD="$BUILD_ROOT/build"; SMOKE="$BUILD_ROOT/smoke"; LOGS="$PREFIX/logs"
+BUILD_ROOT="$PREFIX/work/freetype-final-orbis-$HOST_TOOLCHAIN_ID"; BUILD="$BUILD_ROOT/build"; SMOKE="$BUILD_ROOT/smoke"; LOGS="$PREFIX/logs"
 mkdir -p "$SOURCES" "$BUILD_ROOT" "$LOGS"
 if [[ -f "$ARCHIVE_PATH" ]]; then
   [[ "$(sha512sum "$ARCHIVE_PATH" | awk '{print $1}')" == "$SHA512" ]] || { echo "Cached FreeType SHA-512 mismatch." >&2; exit 1; }
@@ -67,6 +67,7 @@ JOBS="${JOBS:-$(nproc)}"; [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid JOBS
 echo "=== Configure FreeType $VERSION final: BZip2 + HarfBuzz required ==="
 cmake -S "$SOURCE" -B "$BUILD" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK" -DORBIS_DEPS_PREFIX="$PREFIX" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include -DBUILD_SHARED_LIBS=OFF \
@@ -112,8 +113,8 @@ for symbol in FT_Init_FreeType hb_ft_font_create_referenced BZ2_bzBuffToBuffComp
   nm -g --defined-only "$BINARY" | grep -E "[[:space:]]$symbol$" >/dev/null || { echo "Smoke symbol missing: $symbol" >&2; exit 1; }
 done
 echo "=== Rebuild HarfBuzz smoke after FreeType replacement ==="
-cmake --build "$PREFIX/work/harfbuzz-orbis/smoke" --parallel "$JOBS" --verbose 2>&1 | tee "$LOGS/harfbuzz-final-freetype-smoke-build.log"
-readelf -h "$PREFIX/work/harfbuzz-orbis/smoke/harfbuzz-orbis-smoke" | grep -E 'Type:.*DYN.*Position-Independent Executable file' >/dev/null
+cmake --build "$PREFIX/work/harfbuzz-orbis-$HOST_TOOLCHAIN_ID/smoke" --parallel "$JOBS" --verbose 2>&1 | tee "$LOGS/harfbuzz-final-freetype-smoke-build.log"
+readelf -h "$PREFIX/work/harfbuzz-orbis-$HOST_TOOLCHAIN_ID/smoke/harfbuzz-orbis-smoke" | grep -E 'Type:.*DYN.*Position-Independent Executable file' >/dev/null
 {
   printf 'FreeType version: %s\nArchive SHA-512: %s\n' "$VERSION" "$SHA512"
   printf 'Library: %s\nLibrary size: %s bytes\nLibrary SHA-256: %s\n' "$LIB" "$(stat -c %s "$LIB")" "$(sha256sum "$LIB" | awk '{print $1}')"
