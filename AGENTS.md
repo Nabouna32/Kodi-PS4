@@ -95,6 +95,13 @@ Proposer activement un test sur une vraie PS4 dès qu'il apporte une validation 
 - Les modifications des worktrees amont sont uniquement générées par ce script ou temporaires ; vérifier leur origine et leur diff avant usage.
 - Le clone de référence reste propre. Téléchargements, sources extraites, caches et builds restent dans des répertoires générés ignorés par Git.
 
+### 🔁 Cycle normal de diagnostic et de compilation Kodi
+
+- **Configuration d'abord** — Pour identifier les blocages du portage, lancer la configuration réelle avec `bash toolchain/scripts/configure-kodi.sh configure`. Ne jamais arrêter artificiellement avant CMake parce qu'une dépendance est supposée absente ; laisser CMake effectuer ses recherches et exposer ses erreurs exactes.
+- **Ninja ensuite** — Lancer `bash toolchain/scripts/build-kodi.sh` uniquement après une configuration CMake réussie. Le script compile dans le même répertoire `build/kodi/` avec Ninja. Une configuration échouée ne doit jamais être présentée comme un build lancé.
+- **Boucle de résolution** — Lire les journaux CMake/Ninja dans `build/kodi/`, corriger la cause racine, puis relancer la configuration et, si elle réussit, la compilation. Ajouter ou construire une dépendance uniquement sur la base d'une erreur CMake/Ninja observée ou d'une exigence explicite vérifiée dans la recette Kodi verrouillée ; pas d'audit spéculatif préalable.
+- **Incrémentalité** — Garder un seul checkout `upstream/kodi/` et un seul répertoire CMake/Ninja `build/kodi/`. Réutiliser le cache lorsque la source, les options et la toolchain restent compatibles ; CMake/Ninja réévaluent les entrées modifiées. Si l'identité de la toolchain hôte change, le script invalide et recrée uniquement le cache généré `build/kodi/`. Ne jamais supprimer les sources, le SDK, les outils natifs, les dépendances installées ou les PKG pour réinitialiser un build.
+
 ### 📦 Traçabilité des builds
 
 Pour chaque dépendance corrigée, conserver : un patch dédié, une commande ou un script de build reproductible, un log de build, la preuve de l'artefact installé (nom, taille ou empreinte) et un test de validation.
