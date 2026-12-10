@@ -37,6 +37,7 @@ Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dép
 - **État avant intervention** — Consulter les issues ouvertes, l'état Git, les branches et les changements locaux avant toute modification. Ne jamais écraser de changements locaux.
 - **Validation locale** — Pendant le travail : build incrémental et tests du périmètre modifié. Avant toute fusion : contrôle complet (tests, analyses, compilation, sécurité) avec les outils natifs du projet.
 - **CI** — Ne pas attendre systématiquement la CI si les vérifications locales sont réussies et la PR relue. La consulter quand le changement le justifie ; si elle échoue, diagnostiquer et corriger.
+  - **Pas d’attente post-merge** — Lorsque tous les contrôles requis de la CI de la PR sont verts sur le commit proposé et que les autres critères de fusion sont satisfaits, fusionner sans attendre ni consulter la CI post-merge. Nous travaillons une seule PR à la fois : la validation de la PR est la barrière de fusion. La CI post-merge reste consultable à titre de diagnostic si un problème apparaît, mais ne constitue jamais une attente normale ni un motif pour retarder la suite.
 - **PR transparentes** — Décrire le problème, les changements, les validations réellement exécutées, leurs résultats et les limites restantes.
 - **Après chaque push** — Vérifier que la PR affiche bien le changement, puis mettre à jour immédiatement le corps de la PR et l'issue avec les validations réelles.
 - **Une PR = un sujet** — Ne jamais accumuler plusieurs sujets indépendants dans un même diff.
