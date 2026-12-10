@@ -28,6 +28,10 @@ on:
       - 'toolchain/freetype-2.13.2.lock'
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
+      - 'toolchain/scripts/build-fribidi-orbis.sh'
+      - 'toolchain/fribidi-1.0.11.lock'
+      - 'toolchain/patches/fribidi/**'
+      - 'toolchain/tests/fribidi-orbis-smoke/**'
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
       - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
@@ -65,6 +69,10 @@ on:
       - 'toolchain/freetype-2.13.2.lock'
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
+      - 'toolchain/scripts/build-fribidi-orbis.sh'
+      - 'toolchain/fribidi-1.0.11.lock'
+      - 'toolchain/patches/fribidi/**'
+      - 'toolchain/tests/fribidi-orbis-smoke/**'
       - 'toolchain/tests/harfbuzz-orbis-smoke/**'
       - 'toolchain/tests/bzip2-orbis-smoke/**'
       - 'toolchain/tests/freetype-bootstrap-smoke/**'
@@ -133,6 +141,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-freetype-final-orbis.sh | tee build/deps-orbis/freetype-final.log
 
+      - name: Construire FriBidi Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-fribidi-orbis.sh | tee build/deps-orbis/fribidi.log
+
       - name: Vérifier le garde-fou libass avant tout checkout Kodi
         run: |
           if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
@@ -173,6 +186,9 @@ jobs:
             build/deps-orbis/freetype-bootstrap.log
             build/deps-orbis/freetype-final.log
             build/deps-orbis/harfbuzz.log
+            build/deps-orbis/fribidi.log
+            build/deps-orbis/logs/fribidi-*.log
+            build/deps-orbis/logs/fribidi-summary.txt
             build/deps-orbis/logs/harfbuzz-*.log
             build/deps-orbis/logs/harfbuzz-summary.txt
             build/deps-orbis/logs/freetype-bootstrap-*.log

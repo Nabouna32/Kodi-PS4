@@ -1,0 +1,12 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -103,6 +103,7 @@ pkg.generate(libfribidi,
+   name: 'GNU FriBidi',
+   filebase: 'fribidi',
+   description: 'Unicode Bidirectional Algorithm Library',
+   extra_cflags: fribidi_static_cargs,
+   subdirs: 'fribidi',
+-  version: meson.project_version())
++  version: meson.project_version(),
++  install_dir: join_paths(get_option('libdir'), 'pkgconfig'))
