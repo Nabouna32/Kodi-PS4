@@ -10,9 +10,9 @@ if(NOT DEFINED ORBIS_DEPS_PREFIX)
 endif()
 
 get_filename_component(ORBIS_DEPS_PREFIX "${ORBIS_DEPS_PREFIX}" REALPATH)
-if(NOT IS_DIRECTORY "${ORBIS_DEPS_PREFIX}/lib/pkgconfig" AND NOT IS_DIRECTORY "${ORBIS_DEPS_PREFIX}/libdata/pkgconfig")
+if(NOT IS_DIRECTORY "${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
   message(FATAL_ERROR
-    "Orbis dependency prefix is not prepared: both lib/pkgconfig and libdata/pkgconfig are missing. "
+    "Orbis dependency prefix is not prepared: lib/pkgconfig is missing. "
     "Run toolchain/scripts/prepare-orbis-deps.sh first.")
 endif()
 
@@ -37,7 +37,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
 # Also sanitize commands launched directly by CMake, outside FindPkgConfig.
-set(ENV{PKG_CONFIG_LIBDIR} "${ORBIS_DEPS_PREFIX}/lib/pkgconfig:${ORBIS_DEPS_PREFIX}/libdata/pkgconfig")
+set(ENV{PKG_CONFIG_LIBDIR} "${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
 unset(ENV{PKG_CONFIG_PATH})
 unset(ENV{PKG_CONFIG_SYSROOT_DIR})
 

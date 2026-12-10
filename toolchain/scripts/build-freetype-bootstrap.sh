@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/host-tools-env.sh"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
@@ -132,15 +133,8 @@ if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-CMAKE_COMPAT_ARGS=()
-CMAKE_MAJOR="$(cmake --version | awk 'NR == 1 { split($3, version, "."); print version[1] }')"
-if [[ "$CMAKE_MAJOR" -ge 4 ]]; then
-  printf "CMake %s détecté : compatibilité minimale 3.5 activée pour FreeType 2.13.2.\n" "$CMAKE_MAJOR"
-  CMAKE_COMPAT_ARGS+=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5)
-fi
-
 export PKG_CONFIG="$DEPS_PREFIX/bin/orbis-pkg-config"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 printf '=== Configuration FreeType %s (bootstrap sans HarfBuzz) ===\n' "$VERSION"
@@ -158,7 +152,6 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DFT_DISABLE_PNG=ON \
   -DFT_DISABLE_HARFBUZZ=ON \
   -DFT_DISABLE_BROTLI=ON \
-  "${CMAKE_COMPAT_ARGS[@]}" \
   2>&1 | tee "$LOG_DIR/freetype-bootstrap-configure.log"
 
 printf '=== Compilation FreeType bootstrap ===\n'
