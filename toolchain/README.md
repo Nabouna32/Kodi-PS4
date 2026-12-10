@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-10 21:50 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-10 22:19 (Europe/Paris)
 
 ## Bundle
 
@@ -192,7 +192,7 @@ La recette Kodi Omega 21.3 fixe libcdio 0.80 et l'archive du miroir Kodi dans le
 
 Les deux patches Kodi ont été audités séparément. configure.patch ne corrige que la détection Linux et ne s'applique pas au triplet cible FreeBSD/Orbis. Le patch cross.patch supprime des tests d'exécution qui ne sont pas valides en cross-compilation ; le patch projet remplace les tests S_ISLNK/S_ISSOCK par des contrôles de compilation, les sondes de variables timezone par des tests de liaison, et déclare explicitement l'ordre des bitfields uniquement pour l'ABI x86_64 little-endian Orbis. Il remplace aussi AM_LANGINFO_CODESET, absent des macros Autotools disponibles, par son test de liaison équivalent. Aucune source Kodi n'est modifiée.
 
-Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle de Kodi a séparément confirmé que son FindCdio détecte libcdio 0.80 dans le préfixe. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio et ASS dans le préfixe, puis révélé Curl comme prochain prérequis obligatoire ; OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et #68.
+Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle de Kodi a séparément confirmé que son FindCdio détecte libcdio 0.80 dans le préfixe. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio et ASS, puis Curl 8.10.0 ; le prochain blocage obligatoire est FlatBuffers. OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et la PR #68.
 
 ## OpenSSL Orbis
 
@@ -206,7 +206,7 @@ Options de construction : no-shared, zlib, no-tests, no-module, no-devcryptoeng,
 
 Le staging reste build/deps-orbis, mais les chemins runtime sont ceux de la cible : OPENSSLDIR=/usr/local/ssl, ENGINESDIR=/usr/local/lib/engines-3 et MODULESDIR=/usr/local/lib/ossl-modules. Le script scripts/build-openssl-orbis.sh installe uniquement libssl.a, libcrypto.a, headers et fichiers pkg-config. Aucun exécutable OpenSSL, aucune bibliothèque partagée et aucun provider dynamique ne sont installés.
 
-Le smoke CMake/Ninja vérifie les versions pkg-config exactes, l'origine des headers et archives dans le préfixe, le chargement du provider default, la récupération SHA-256 et les API TLS/certificats utilisées par Curl. Il lie zlib et libSceNet.so dans un ELF Orbis et vérifie libSceNet.so et libkernel.so. Le build local de Curl 8.10.0 contre OpenSSL 3.5.10 a également réussi après une adaptation socket Orbis suivie dans l'issue #68. nghttp2 1.46.0 est maintenant construit et lié dans un smoke ELF Orbis ; son intégration HTTP/2 avec Curl reste à valider dans l'issue #68. Aucun ELF smoke n'a été exécuté sur PS4 réelle.
+Le smoke CMake/Ninja OpenSSL vérifie les versions pkg-config exactes, l'origine des headers et archives dans le préfixe, le chargement du provider default, la récupération SHA-256 et les API TLS/certificats utilisées par Curl. Il lie zlib et libSceNet.so dans un ELF Orbis et vérifie libSceNet.so et libkernel.so. Curl 8.10.0 a ensuite été compilé contre OpenSSL 3.5.10 et nghttp2 1.46.0 ; son smoke ELF valide ensemble TLS, HTTP/2 et zlib après adaptation socket Orbis. Aucun ELF smoke n'a été exécuté sur PS4 réelle.
 
 > [!NOTE]
 > OpenSSL 1.1.1w n'est pas conservé dans le préfixe ni dans le dépôt. La branche 3.5 LTS est maintenue jusqu'au 8 avril 2030 selon la stratégie officielle : https://www.openssl-library.org/policies/releasestrat/.
@@ -220,4 +220,14 @@ Les options suivent la recette Kodi : ENABLE_DEBUG=OFF, ENABLE_FAILMALLOC=OFF, E
 
 Seuls libnghttp2.a, les headers publics et libnghttp2.pc sont nécessaires au préfixe. Le script contrôle la version et le préfixe pkg-config, les symboles publics, l'absence de bibliothèque partagée et l'absence d'objets du SDK dans l'archive. Le smoke test CMake vérifie que headers et archive proviennent exclusivement du préfixe Orbis, puis lie les API HPACK dans un ELF Orbis vérifié avec readelf. Le binaire n'est pas exécuté sur PS4 réelle. Les journaux, le résumé et les empreintes sont conservés dans build/deps-orbis/logs/.
 
-La CI Ubuntu 26.04 reconstruit nghttp2 après OpenSSL et publie le log, les traces CMake/Ninja et le résumé. Curl 8.10.0 est le prochain composant de la chaîne (#68).
+La CI Ubuntu 26.04 reconstruit nghttp2 après OpenSSL et publie le log, les traces CMake/Ninja et le résumé.
+
+## Curl 8.10.0 Orbis
+
+La recette Kodi Omega 21.3 fixe Curl 8.10.0, construit en bibliothèque statique avec IPv6, OpenSSL, nghttp2 et zlib. Le verrou curl-8.10.0.lock fixe l'archive officielle curl.se et son SHA-512. Le script scripts/build-curl-orbis.sh vérifie les versions exactes OpenSSL 3.5.10, nghttp2 1.46.0 et zlib 1.3 dans le préfixe cible avant de configurer Autotools pour le host x86_64-pc-freebsd12.0 et le triple Clang x86_64-pc-freebsd12-elf.
+
+Deux patches versionnés sont appliqués à une copie propre des sources : 0001-orbis-use-ipproto-ip.patch remplace SOL_IP, absent du SDK Orbis, par IPPROTO_IP pour IP_BIND_ADDRESS_NO_PORT ; 0002-match-kodi-static-pkgconfig.patch reprend l'adaptation Kodi qui retire les champs Requires de libcurl.pc. Les options non reconnues par Curl 8.10.0 ne sont pas passées à configure. Les fonctionnalités TLS OpenSSL 3, HTTP/2 nghttp2, zlib et IPv6 sont contrôlées dans le résumé de configuration.
+
+Le script construit et installe uniquement libcurl.a, les headers publics et libcurl.pc. Les options de lien du SDK servent aux tests configure ; les objets liborbis-compat.a et crt1.o ne sont jamais incorporés dans l'archive Curl. Le contrôle pkg-config exige les dépendances statiques transitives -lssl, -lcrypto, -lnghttp2 et -lz. Le smoke CMake utilise FindCURL, FindOpenSSL et FindZLIB, vérifie l'origine de toutes les archives et headers dans le préfixe, puis lie Curl/TLS/HTTP2/zlib dans un ELF Orbis vérifié avec readelf. Il ne lance pas l'ELF sur PS4 réelle.
+
+Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1cf989f56bf28b51945fdda58c861ae14ad2df961f642). CMake Kodi détecte maintenant Curl 8.10.0 ; le nouveau blocage obligatoire est FlatBuffers (FLATBUFFERS_INCLUDE_DIR absent). Ninja Kodi n'a pas été lancé. La CI Ubuntu 26.04 reconstruit Curl après OpenSSL et nghttp2 et publie les journaux et le résumé. La suite du graphe est suivie dans l'issue parente #33.
