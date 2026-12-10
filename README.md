@@ -1,51 +1,120 @@
-# Kodi-PS4
+# 🎮 Kodi sur PlayStation 4
 
-> Version : 2.3 | Dernière mise à jour : 2026-12-09 17:11 (Europe/Paris)
+> Version : 2.4 | Dernière mise à jour : 2026-12-10 15:20 (Europe/Paris)
 
-Portage indépendant de [Kodi](https://kodi.tv/) sur PlayStation 4 (Orbis OS), basé sur le bundle [OrbisSDK `orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
+> [!WARNING]
+> **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
+>
+> Ce dépôt documente un portage en cours de Kodi Omega 21.3 vers Orbis OS (PlayStation 4). La toolchain et plusieurs dépendances sont en cours de validation, mais **la configuration complète et la compilation de Kodi n'ont pas encore abouti**. Il n'existe donc pas encore de version fonctionnelle, de PKG utilisable ou de preuve de lancement sur console. Le dépôt s'adresse actuellement aux personnes intéressées par le développement du portage, pas aux utilisateurs cherchant à installer Kodi sur leur PS4.
 
-## État du projet
+## 📌 Le projet en bref
 
-Le bundle OrbisSDK est épinglé dans [`toolchain/orbis-sdk-v1.lock`](toolchain/orbis-sdk-v1.lock). Un test isolé valide la compilation et la liaison d'un petit programme C++ avec l'ABI Orbis. La CI valide le bundle, l'application du patch Kodi Orbis, la construction native de TexturePacker et l'isolation du préfixe cible CMake/pkg-config/Meson. **La configuration CMake de Kodi reste bloquée tant que libass et sa chaîne de dépendances ne sont pas installées pour Orbis ; aucune compilation de Kodi n'a encore été validée.**
+L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuyant sur le bundle [OrbisSDK `orbis-sdk-v1`](https://github.com/orbis-ports/orbis-porting-kit/releases/tag/orbis-sdk-v1).
 
-## Architecture
+- 🎯 **Cible :** PlayStation 4 / Orbis OS.
+- 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
+- 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
+- 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
+- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et plusieurs bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Le diagnostic CMake détecte maintenant libass 0.17.1 et bloque la configuration sur CDIO, une autre dépendance obligatoire.
+- 🚧 **À faire :** terminer la chaîne de dépendances, obtenir une configuration CMake Kodi complète, compiler Kodi, puis développer le backend console (affichage, rendu, entrées, audio).
 
-- Cible : PlayStation 4 / Orbis OS.
-- Sources : Kodi Omega 21.3, commit défini dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
-- SDK : bundle unique `orbis-sdk-v1`.
-- Identité Kodi : `CORE_SYSTEM_NAME=orbis`, séparée du `CMAKE_SYSTEM_NAME=Generic` conservé par le SDK.
-- Base système : sources POSIX réutilisées explicitement ; aucune définition FreeBSD ou backend Linux GBM n'est activé par défaut.
-- Dépendances cibles : préfixe généré `build/deps-orbis/`, séparé du SDK et ignoré par Git.
-- Isolation : CMake/pkg-config/Meson ne sélectionnent pas les bibliothèques Linux hôtes ; les outils exécutés pendant le build restent natifs.
-- Outil de build natif : TexturePacker est compilé avec Clang hôte et ses dépendances sont verrouillées dans [`toolchain/native-tools.lock`](toolchain/native-tools.lock).
-- Profil minimal : fonctionnalités optionnelles désactivées tant qu'elles ne sont pas nécessaires au build initial.
-- Rendu graphique : backend Orbis à implémenter ; la cible CMake seule ne fournit pas de fenêtre ni de présentation vidéo.
-- ABI C++ : `wchar_t` 16 bits.
+## 🟡 État d'avancement
 
-Le cross-file Meson est généré depuis le modèle officiel inclus dans le bundle vérifié. Le modèle fournisseur reste intact ; seul le fichier généré sous `build/deps-orbis/meson/` reçoit les chemins du build courant.
+| Élément | État |
+| --- | --- |
+| Bundle OrbisSDK et toolchain | Vérifiés par la CI |
+| Préfixe et isolation CMake/pkg-config/Meson | Tests dédiés |
+| Plusieurs dépendances Orbis | Construites et testées séparément |
+| Configuration CMake complète de Kodi | **Bloquée : CDIO manquant** |
+| Compilation Ninja de Kodi | **Pas encore réalisée** |
+| Backend graphique et entrées Orbis | À développer |
+| PKG et test sur PS4 réelle | Pas disponibles |
 
-## Démarrage
+> [!NOTE]
+> Une dépendance qui compile seule ou un smoke test ELF réussi ne signifie pas que Kodi compile, démarre ou fonctionne sur une PS4. Les validations matérielles ne seront annoncées qu'après un test réel.
 
-Consulter [le workflow de compilation](docs/workflow-build.md) pour l'ordre des étapes. La CI `Kodi Platform Prerequisites` valide le SDK, le préfixe et son isolation, la source Kodi verrouillée, le patch Orbis et TexturePacker natif. Elle ne prétend pas configurer ni compiler Kodi.
+## 🚀 Démarrer le travail
 
-Le test ABI autonome peut être exécuté avec un bundle extrait et LLVM dans le `PATH` :
+### 1. Prérequis
+
+- Windows avec WSL2 et la distribution Ubuntu 26.04, ou Ubuntu 26.04 natif.
+- Git et les outils de base du système.
+- Un bundle OrbisSDK `orbis-sdk-v1` obtenu depuis sa source officielle autorisée.
+- L'accès au dépôt et aux sources nécessaires conformément à leurs licences.
+
+Le chemin du SDK est propre à chaque machine : il n'est pas codé en dur dans le dépôt.
+
+### 2. Récupérer le dépôt
+
+```bash
+git clone https://github.com/Nabouna32/Kodi-PS4.git
+cd Kodi-PS4
+```
+
+### 3. Déclarer le SDK
+
+Adapter le chemin au dossier où le bundle a été extrait :
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export PATH=/chemin/vers/llvm/bin:$PATH
-toolchain/scripts/test-orbis-sdk-kodi.sh
 ```
 
-## Documentation
+### 4. Installer et vérifier les outils hôtes
+
+À faire une fois par environnement :
+
+```bash
+bash toolchain/scripts/install-host-tools.sh
+```
+
+Le script installe et vérifie les versions verrouillées de CMake, Ninja, LLVM/Clang et des outils nécessaires. Les écarts de versions sont signalés au lieu d'être masqués.
+
+### 5. Configurer puis compiler Kodi
+
+Lorsque toutes les dépendances nécessaires sont présentes, le parcours normal est :
+
+```bash
+bash toolchain/scripts/configure-kodi.sh configure
+bash toolchain/scripts/build-kodi.sh
+```
+
+- 🔎 **CMake d'abord :** configure le projet et expose précisément les dépendances ou fonctionnalités manquantes.
+- 🏗️ **Ninja ensuite :** ne lancer que si CMake a terminé avec succès.
+- ♻️ Les scripts réutilisent le répertoire incrémental `build/kodi/` et conservent leurs journaux.
+- 📄 Les logs et résumés sont écrits dans les répertoires `build/` générés.
+
+> [!WARNING]
+> **À ce stade, ces commandes constituent le parcours de développement prévu, pas la promesse d'une compilation réussie.** La configuration Kodi reste bloquée par les dépendances Orbis encore à terminer. Ne lance pas Ninja si la commande CMake échoue.
+
+### 6. Construire une dépendance ciblée
+
+Les scripts dédiés se lancent depuis la racine du dépôt, après déclaration du SDK et installation des outils hôtes. Par exemple, pour libass :
+
+```bash
+bash toolchain/scripts/build-libass-orbis.sh
+```
+
+Le préfixe par défaut est `build/deps-orbis/`. Il peut être personnalisé avec `ORBIS_DEPS_PREFIX`. Les sources, caches et journaux restent dans `build/` et ne sont pas versionnés.
+
+## 🧭 Architecture
+
+- 🧩 Kodi conserve une identité de plateforme Orbis distincte du système CMake générique imposé par le SDK.
+- 🔒 Les bibliothèques cibles sont isolées dans `build/deps-orbis/` ; elles ne sont pas mélangées aux bibliothèques Linux hôtes.
+- 🧰 Les outils exécutés pendant le build sont compilés pour l'hôte.
+- 🩹 Les adaptations des sources amont sont conservées sous forme de patches versionnés et reproductibles.
+- 🖥️ Le backend Orbis (fenêtre, présentation graphique, manette et audio) reste un chantier distinct de la compilation des dépendances.
+
+## 📚 Documentation
 
 - [Workflow de compilation](docs/workflow-build.md)
 - [Architecture graphique](docs/architecture-graphique.md)
-- [Toolchain et préfixe Orbis](toolchain/README.md)
-- [Verrou OrbisSDK](toolchain/orbis-sdk-v1.lock)
+- [Toolchain et dépendances Orbis](toolchain/README.md)
+- [Verrou du SDK](toolchain/orbis-sdk-v1.lock)
 - [Verrou Kodi Omega 21.3](toolchain/kodi-omega-21.3.lock)
 - [Outils natifs](toolchain/native-tools.lock)
-- [Règles du dépôt](AGENTS.md)
+- [Règles de contribution et d'automatisation](AGENTS.md)
+- [Suivi de la chaîne de dépendances — issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33)
 
-## Licences
+## ⚖️ Licences
 
-Le bundle contient plusieurs composants soumis à leurs licences respectives. Lire ses fichiers `LICENSING.md` et `NOTICE.md` avant toute redistribution. Le dépôt ne déclare pas encore de licence globale.
+Kodi et les dépendances conservent leurs licences respectives. Le bundle OrbisSDK contient ses propres conditions et notices : lire `LICENSING.md` et `NOTICE.md` avant toute redistribution. Ce dépôt ne déclare pas de licence globale tant que ce point n'a pas été arbitré.

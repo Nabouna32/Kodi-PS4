@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-10 14:45 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-10 15:20 (Europe/Paris)
 
 ## Bundle
 
@@ -31,6 +31,7 @@ L'environnement de référence local et CI est Ubuntu 26.04. Les versions des pa
 | pkg-config | 2.5.1 |
 | Python | 3.14.4 |
 | GNU Make | 4.4.1 |
+| NASM | 3.01 |
 | gperf | 3.3 |
 
 Sur un poste Ubuntu 26.04, exécuter :
@@ -162,7 +163,7 @@ Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'in
 
 Le script vérifie `libfribidi.a`, les headers publics, `fribidi.pc`, la résolution pkg-config dans le préfixe cible et les symboles publics. Le smoke test C configure et lie `fribidi_log2vis` dans un ELF Orbis vérifié avec readelf. Il n'est pas exécuté sur le PC ni sur PS4.
 
-La CI Ubuntu 26.04 vierge reconstruit dans l'ordre les dépendances zlib, libpng, Expat, BZip2, FreeType bootstrap, HarfBuzz, FreeType final, FriBidi et Fontconfig et publie leurs résumés, journaux et empreintes SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
+La CI Ubuntu 26.04 vierge reconstruit dans l'ordre les dépendances zlib, libpng, Expat, BZip2, FreeType bootstrap, HarfBuzz, FreeType final, FriBidi, Fontconfig et libass, puis publie leurs résumés, journaux et empreintes SHA-256. La configuration Kodi peut ensuite diagnostiquer le prochain prérequis obligatoire ; le build Ninja attend une configuration réussie.
 
 ## FreeType final Orbis
 
@@ -171,3 +172,11 @@ La recette Kodi Omega 21.3 exige `FT_REQUIRE_BZIP2=ON` et `FT_REQUIRE_HARFBUZZ=O
 La configuration vérifie que CMake résout `libbz2.a`, `libharfbuzz.a` et leurs headers exclusivement dans le préfixe Orbis. Les options effectives sont contrôlées dans le cache ; les headers installés doivent exposer les intégrations BZip2 et HarfBuzz. L'installation finale remplace le FreeType bootstrap dans le préfixe uniquement après la construction de HarfBuzz.
 
 Le smoke final lie les trois archives statiques dans un groupe de résolution, car FreeType référence BZip2 et HarfBuzz tandis que HarfBuzz expose son intégration FreeType. Le smoke HarfBuzz existant est également reconstruit après remplacement de FreeType et lie désormais BZip2 explicitement. Les deux résultats sont des ELF Orbis vérifiés avec `readelf` ; ils ne sont pas exécutés sur une PS4. Aucun patch de source amont n'est nécessaire.
+
+## libass Orbis
+
+La recette Kodi Omega 21.3 fixe libass 0.17.1 comme dépendance directe. Le verrou `libass-0.17.1.lock` reprend l'archive du miroir Kodi et son SHA-512. Le script `scripts/build-libass-orbis.sh` suit la recette amont : configuration Autotools avec `--disable-shared`, bibliothèque statique et fonctionnalités par défaut conservées. Il exige Fontconfig, FreeType, FriBidi et HarfBuzz depuis le seul préfixe Orbis ; Expat, BZip2 et les autres dépendances transitives restent résolues par leurs métadonnées cibles.
+
+Autoconf doit pouvoir lier son programme de test avec la toolchain Orbis : les options de lien du SDK sont donc transmises uniquement à `configure`. Pendant la création de l'archive statique, Make reçoit un `LDFLAGS` limité au préfixe cible. Cela évite d'incorporer accidentellement `liborbis-compat.a` dans `libass.a` ; le script contrôle explicitement le contenu de l'archive. NASM 3.01 est épinglé comme outil hôte dans `native-tools.lock`, car la recette libass active automatiquement ses routines assembleur x86_64 lorsque NASM est disponible. Sa version participe à `HOST_TOOLCHAIN_ID`.
+
+Le smoke test CMake utilise le vrai toolchain Orbis et `pkg-config` isolé, puis lie l'API libass et ses dépendances dans un ELF Orbis. Le script vérifie les headers, `libass.a`, les symboles publics, la version et le préfixe pkg-config, l'architecture ELF et `libkernel.so`. Il ne lance pas le binaire sur PS4 réelle. Les journaux et l'empreinte de l'archive statique sont conservés dans `build/deps-orbis/logs/`.

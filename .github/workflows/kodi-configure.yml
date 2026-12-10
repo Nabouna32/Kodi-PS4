@@ -44,6 +44,9 @@ on:
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/scripts/build-fribidi-orbis.sh'
+      - 'toolchain/scripts/build-libass-orbis.sh'
+      - 'toolchain/libass-0.17.1.lock'
+      - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
       - 'toolchain/patches/fribidi/**'
       - 'toolchain/tests/fribidi-orbis-smoke/**'
@@ -100,6 +103,9 @@ on:
       - 'toolchain/harfbuzz-8.3.0.lock'
       - 'toolchain/scripts/build-harfbuzz.sh'
       - 'toolchain/scripts/build-fribidi-orbis.sh'
+      - 'toolchain/scripts/build-libass-orbis.sh'
+      - 'toolchain/libass-0.17.1.lock'
+      - 'toolchain/tests/libass-orbis-smoke/**'
       - 'toolchain/fribidi-1.0.11.lock'
       - 'toolchain/patches/fribidi/**'
       - 'toolchain/tests/fribidi-orbis-smoke/**'
@@ -196,6 +202,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-fontconfig-orbis.sh | tee build/deps-orbis/fontconfig.log
 
+      - name: Construire libass Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-libass-orbis.sh | tee build/deps-orbis/libass.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -231,6 +242,9 @@ jobs:
             build/deps-orbis/freetype-final.log
             build/deps-orbis/harfbuzz.log
             build/deps-orbis/fontconfig.log
+            build/deps-orbis/libass.log
+            build/deps-orbis/logs/libass-*.log
+            build/deps-orbis/logs/libass-summary.txt
             build/deps-orbis/logs/fontconfig-*.log
             build/deps-orbis/logs/fontconfig-summary.txt
             build/deps-orbis/fribidi.log
