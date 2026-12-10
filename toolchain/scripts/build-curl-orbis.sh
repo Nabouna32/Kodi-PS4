@@ -120,7 +120,7 @@ for f in "$LIB" "$PREFIX/include/curl/curl.h" "$PREFIX/include/curl/curlver.h" "
 STATIC_LIBS="$("$PKG" --static --libs libcurl)"
 for f in -lcurl -lssl -lcrypto -lnghttp2 -lz; do [[ " $STATIC_LIBS " == *" $f "* ]] || { echo "Dépendance statique absente de libcurl.pc: $f" >&2; exit 1; }; done
 for s in curl_global_init curl_easy_init curl_easy_setopt curl_version_info; do llvm-nm -g --defined-only "$LIB" | grep -E "[[:space:]]$s$" >/dev/null || { echo "Symbole Curl absent: $s" >&2; exit 1; }; done
-llvm-nm -u "$LIB" | grep -E '[[:space:]]nghttp2_session_client_new$' >/dev/null || { echo "Référence nghttp2 absente de libcurl.a." >&2; exit 1; }
+llvm-nm -u "$LIB" | grep -E '[[:space:]]nghttp2_session_client_new2$' >/dev/null || { echo "Référence nghttp2 absente de libcurl.a." >&2; exit 1; }
 if [[ -f "$SMOKE/CMakeCache.txt" ]]; then
  grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$PROJECT_ROOT/toolchain/tests/curl-orbis-smoke" "$SMOKE/CMakeCache.txt" &&
  grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$SMOKE/CMakeCache.txt" &&
