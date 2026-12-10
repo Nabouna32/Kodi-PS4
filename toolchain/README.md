@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-10 09:23 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-10 09:52 (Europe/Paris)
 
 ## Bundle
 
@@ -116,8 +116,21 @@ Meson 1.10.1 choisit automatiquement `libdata/pkgconfig` pour une machine hôte 
 
 Les options suivent Kodi Omega 21.3 : `freetype=enabled`, `icu_builtin=false`, tests/docs/introspection désactivés et bibliothèque statique. Le script contrôle `libharfbuzz.a`, `harfbuzz.pc`, les headers `hb.h`/`hb-ft.h`, le symbole `hb_ft_font_create_referenced`, puis compile un smoke test Orbis qui lie HarfBuzz et FreeType. Le cache Meson est associé à ses entrées et n’est jamais supprimé automatiquement.
 
-La CI reconstruit sur un runner vierge BZip2, FreeType bootstrap, HarfBuzz puis FreeType final ; elle ne réutilise aucun artefact local. Le script final réutilise un cache CMake indépendant du bootstrap et vérifie les deux smoke ELF après remplacement de FreeType.
+La CI reconstruit sur un runner vierge BZip2, FreeType bootstrap, HarfBuzz puis FreeType final ; elle ne réutilise aucun artefact local. Le script final réutilise un cache CMake indépendant du bootstrap et vérifie les deux smoke ELF après remplacement de FreeType. FriBidi est ensuite construit par `scripts/build-fribidi-orbis.sh`.
 
+
+
+## FriBidi Orbis
+
+La recette Kodi Omega 21.3 déclare FriBidi comme dépendance directe de libass. Le verrou `fribidi-1.0.11.lock` reprend la version 1.0.11, l'archive officielle GitHub Releases et le SHA-512 de la recette Kodi. Le script `scripts/build-fribidi-orbis.sh` vérifie l'archive, utilise le cross-file Meson officiel du bundle et installe uniquement la bibliothèque statique et ses headers dans le préfixe Orbis.
+
+Les options suivent exactement la recette Kodi : `docs=false`, `tests=false`, `bin=false`, `default_library=static` et buildtype release. Aucun outil, test, documentation ni exécutable FriBidi hôte n'est construit ou installé. Les caches Meson sont liés à la source, au patch, au SDK, au préfixe, à Meson et à HOST_TOOLCHAIN_ID ; un cache divergent est refusé sans suppression automatique.
+
+Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'installation n'est pas explicite. Le patch versionné `patches/fribidi/0001-force-canonical-pkgconfig-dir.patch` fixe `install_dir` sur `lib/pkgconfig`, seul répertoire autorisé par le préfixe Orbis. Le patch est appliqué et vérifié sur la copie extraite de l'archive ; le dépôt Kodi amont et le bundle SDK ne sont pas modifiés.
+
+Le script vérifie `libfribidi.a`, les headers publics, `fribidi.pc`, la résolution pkg-config dans le préfixe cible et les symboles publics. Le smoke test C configure et lie `fribidi_log2vis` dans un ELF Orbis vérifié avec readelf. Il n'est pas exécuté sur le PC ni sur PS4.
+
+La CI Ubuntu 26.04 vierge reconstruit FriBidi après FreeType final et publie le résumé, les journaux et l'empreinte SHA-256. La configuration Kodi reste bloquée tant que libass et ses autres dépendances ne sont pas installées.
 
 ## FreeType final Orbis
 
