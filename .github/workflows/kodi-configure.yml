@@ -21,6 +21,9 @@ on:
       - 'toolchain/zlib-1.3.lock'
       - 'toolchain/patches/zlib/**'
       - 'toolchain/tests/zlib-orbis-smoke/**'
+      - 'toolchain/scripts/build-expat-orbis.sh'
+      - 'toolchain/expat-2.4.9.lock'
+      - 'toolchain/tests/expat-orbis-smoke/**'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
@@ -67,6 +70,9 @@ on:
       - 'toolchain/zlib-1.3.lock'
       - 'toolchain/patches/zlib/**'
       - 'toolchain/tests/zlib-orbis-smoke/**'
+      - 'toolchain/scripts/build-expat-orbis.sh'
+      - 'toolchain/expat-2.4.9.lock'
+      - 'toolchain/tests/expat-orbis-smoke/**'
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
@@ -136,6 +142,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-zlib-orbis.sh | tee build/deps-orbis/zlib.log
 
+      - name: Construire Expat Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-expat-orbis.sh | tee build/deps-orbis/expat.log
+
       - name: Construire BZip2 Orbis
         run: |
           set -o pipefail
@@ -182,6 +193,9 @@ jobs:
             build/deps-orbis/isolation.log
             build/deps-orbis/bzip2.log
             build/deps-orbis/zlib.log
+            build/deps-orbis/expat.log
+            build/deps-orbis/logs/expat-*.log
+            build/deps-orbis/logs/expat-summary.txt
             build/deps-orbis/logs/zlib-*.log
             build/deps-orbis/logs/zlib-summary.txt
             build/deps-orbis/logs/bzip2-*.log
