@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/host-tools-env.sh"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
@@ -27,7 +28,6 @@ mkdir -p \
   "$TEST_PREFIX/include" \
   "$TEST_PREFIX/lib" \
   "$TEST_PREFIX/lib/pkgconfig" \
-  "$TEST_PREFIX/libdata/pkgconfig" \
   "$TEST_PREFIX/lib/cmake/TargetOnly" \
   "$HOST_PREFIX/bin" \
   "$HOST_PREFIX/include" \
@@ -70,20 +70,11 @@ EOF
 cat > "$TEST_PREFIX/bin/orbis-pkg-config" <<EOF
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$PROJECT_ROOT/build/host-tools/activate.sh"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-export PKG_CONFIG_LIBDIR="$TEST_PREFIX/lib/pkgconfig:$TEST_PREFIX/libdata/pkgconfig"
+export PKG_CONFIG_LIBDIR="$TEST_PREFIX/lib/pkgconfig"
 exec "$PKG_CONFIG_HOST" "\$@"
 EOF
-cat > "$TEST_PREFIX/libdata/pkgconfig/target-libdata-only.pc" <<EOF
-prefix=$TEST_PREFIX
-libdir=\${prefix}/lib
-
-Name: target-libdata-only
-Description: target package installed in the FreeBSD libdata pkgconfig directory
-Version: 2.0
-Libs: -L\${libdir} -ltarget-only
-EOF
-
 chmod 755 "$TEST_PREFIX/bin/orbis-pkg-config"
 
 cat > "$TEST_PREFIX/lib/cmake/TargetOnly/TargetOnlyConfig.cmake" <<'EOF'
@@ -133,7 +124,6 @@ endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(TARGET_ONLY REQUIRED target-only)
-pkg_check_modules(TARGET_LIBDATA_ONLY REQUIRED target-libdata-only)
 pkg_check_modules(HOST_ONLY QUIET host-only)
 if(HOST_ONLY_FOUND)
   message(FATAL_ERROR "FindPkgConfig selected a host-only package for Orbis")
@@ -186,8 +176,8 @@ import sys
 source, destination, deps_prefix, test_prefix = sys.argv[1:]
 content = Path(source).read_text(encoding="utf-8")
 replacements = {
-    f"pkg_config_libdir = ['{deps_prefix}/lib/pkgconfig', '{deps_prefix}/libdata/pkgconfig']":
-        f"pkg_config_libdir = ['{test_prefix}/lib/pkgconfig', '{test_prefix}/libdata/pkgconfig']",
+    f"pkg_config_libdir = ['{deps_prefix}/lib/pkgconfig']":
+        f"pkg_config_libdir = ['{test_prefix}/lib/pkgconfig']",
     f"pkg-config = '{deps_prefix}/bin/orbis-pkg-config'":
         f"pkg-config = '{test_prefix}/bin/orbis-pkg-config'",
 }
@@ -204,10 +194,6 @@ project('orbis-dependency-isolation', 'c', meson_version: '>=1.3.0')
 target_dep = dependency('target-only', method: 'pkg-config', required: true)
 if target_dep.version() != '1.0'
   error('Meson selected an unexpected target-only package version')
-endif
-target_libdata_dep = dependency('target-libdata-only', method: 'pkg-config', required: true)
-if target_libdata_dep.version() != '2.0'
-  error('Meson did not find the package installed in libdata/pkgconfig')
 endif
 
 host_dep = dependency('host-only', method: 'pkg-config', required: false)

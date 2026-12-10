@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-09 21:40 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-10 05:17 (Europe/Paris)
 
 ## Bundle
 
@@ -16,7 +16,31 @@ La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-
 
 La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
-Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils de compilation hôtes. La CI installe LLVM 18 et utilise ses outils `clang`, `clang++`, `llvm-ar`, `llvm-ranlib` et `ld.lld`.
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 18.1.3, CMake 3.31.6, Ninja 1.13.2, Meson 1.5.1, pkg-config 1.8.1, Python 3.12.3 et GNU Make 4.3.
+
+## Environnement hôte verrouillé
+
+L'environnement de référence local et CI est Ubuntu 24.04. Les versions des paquets APT sont épinglées dans `native-tools.lock` ; CMake et Ninja sont verrouillés dans `host-binaries.lock` avec leurs URL officielles et SHA-256.
+
+| Outil | Version |
+| --- | --- |
+| Clang / LLVM / LLD | 18.1.3 |
+| CMake | 3.31.6 |
+| Ninja | 1.13.2 |
+| Meson | 1.5.1 |
+| pkg-config | 1.8.1 |
+| Python | 3.12.3 |
+| GNU Make | 4.3 |
+
+Sur un poste Ubuntu 24.04, exécuter :
+
+```bash
+bash toolchain/scripts/install-host-tools.sh
+```
+
+Le script installe les paquets APT exacts, télécharge CMake et Ninja, vérifie leurs SHA-256, puis valide les versions réellement résolues dans le PATH. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
+
+La CI utilise le même script d'installation sur `ubuntu-24.04`. Si l'image du runner évolue, le build échoue explicitement au lieu de basculer silencieusement vers un autre outil.
 
 ## Préfixe de dépendances Orbis
 
@@ -24,7 +48,7 @@ Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbi
 
 Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `toolchain/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
 
-Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig` et `build/deps-orbis/libdata/pkgconfig`. Le cross-file Meson utilise les deux répertoires ; `libdata/pkgconfig` est aussi utilisé par certaines versions du module Meson pour une machine cible FreeBSD/Orbis ; Meson 1.5 peut installer dans `lib/pkgconfig`. CMake utilise le même lanceur : un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
+Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig`. Le cross-file Meson et CMake utilisent ce même répertoire canonique ; Meson 1.5.1 est verrouillé sur le poste et dans la CI. Un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
 
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
@@ -34,7 +58,7 @@ La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le
 - `PKG_CONFIG_EXECUTABLE` pointe vers le lanceur du préfixe ; les appels directs héritent également d'un environnement nettoyé.
 - Une absence du préfixe ou du lanceur est une erreur explicite.
 
-Les recettes Meson doivent utiliser le cross-file généré. Le wrapper et `pkg_config_libdir` couvrent `lib/pkgconfig` (CMake/Autotools) et `libdata/pkgconfig` (emplacement également utilisé par certaines versions de Meson pour FreeBSD/Orbis). Les deux restent strictement sous le préfixe cible. Une absence de métadonnée cible reste une erreur visible.
+Les recettes Meson doivent utiliser le cross-file généré. Le wrapper et `pkg_config_libdir` ne déclarent que `lib/pkgconfig`. Une absence de métadonnée cible reste une erreur visible ; aucun second emplacement n'est sondé.
 
 Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolation.sh) crée des paquets factices présents uniquement côté hôte et côté cible. Il vérifie que CMake/pkg-config/Meson trouvent le paquet cible, refusent le paquet hôte et conservent la découverte d'un outil natif.
 
@@ -42,7 +66,7 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 24.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
-Meson 1.5 est également verrouillé dans ce fichier pour les recettes de dépendances cibles.
+Meson 1.5.1, Python 3.12.3, pkg-config 1.8.1 et GNU Make 4.3 sont vérifiés par `scripts/verify-host-tools.sh` avant les compilations.
 
 ## BZip2 Orbis
 
@@ -58,7 +82,7 @@ La recette Kodi Omega 21.3 déclare un cycle explicite : harfbuzz dépend de fre
 
 Cette première archive statique, ses headers et freetype2.pc sont installés dans build/deps-orbis/. Un test C compilé et lié avec le vrai toolchain Orbis vérifie le symbole d'initialisation et l'ELF produit. Cette archive est un prérequis temporaire pour HarfBuzz ; FreeType sera reconstruit avec HarfBuzz activé dans une étape ultérieure. Aucun fichier du SDK ni de la source amont n'est modifié.
 
-Le script conserve les sources téléchargées dans build/sources/ après vérification SHA-512, les journaux dans build/deps-orbis/logs/ et refuse de réutiliser un cache CMake lié à une autre source ou toolchain. Sur un poste utilisant CMake 4, il active explicitement la politique minimale 3.5 requise par le CMakeLists historique de FreeType 2.13.2 ; la CI Ubuntu 24.04 conserve son CMake 3.x.
+Le script conserve les sources téléchargées dans build/sources/ après vérification SHA-512, les journaux dans build/deps-orbis/logs/ et refuse de réutiliser un cache CMake lié à une autre source ou toolchain. CMake 3.31.6 est utilisé localement et en CI ; la compatibilité spécifique à CMake 4 n'est donc ni nécessaire ni conservée.
 
 Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, comme le fait le contexte Kodi lorsqu'il ajoute TexturePacker en sous-répertoire.
 
@@ -78,7 +102,7 @@ Le test ABI requiert Linux, Bash, CMake, Ninja, Clang, LLVM, LLD, pkg-config, Py
 
 ```bash
 export ORBIS_SDK_BUNDLE=/chemin/vers/orbis-sdk-v1
-export PATH=/chemin/vers/llvm/bin:$PATH
+bash toolchain/scripts/install-host-tools.sh
 scripts/test-orbis-sdk-kodi.sh
 ```
 

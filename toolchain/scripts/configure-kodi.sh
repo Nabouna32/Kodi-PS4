@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/host-tools-env.sh"
 
 MODE="${1:-configure}"
 case "$MODE" in
@@ -78,7 +79,7 @@ done
 
 export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
 bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 if [[ "$MODE" == "configure" ]] && { ! "$DEPS_PREFIX/bin/orbis-pkg-config" --exists libass || [[ ! -s "$DEPS_PREFIX/lib/libass.a" ]]; }; then

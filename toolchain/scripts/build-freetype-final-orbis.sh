@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/host-tools-env.sh"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 LOCK="$ROOT/toolchain/freetype-2.13.2.lock"
 SDK="${ORBIS_SDK_BUNDLE:-}"
@@ -18,19 +19,13 @@ export ORBIS_DEPS_PREFIX="$PREFIX"
 bash "$ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 PC="$PREFIX/bin/orbis-pkg-config"
 [[ -x "$PC" ]] || { echo "Orbis pkg-config wrapper missing." >&2; exit 1; }
-export PKG_CONFIG="$PC" PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/libdata/pkgconfig"
+export PKG_CONFIG="$PC" PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 for f in "$PREFIX/lib/libbz2.a" "$PREFIX/include/bzlib.h" "$PREFIX/lib/libharfbuzz.a" "$PREFIX/include/harfbuzz/hb.h" "$PREFIX/include/harfbuzz/hb-ft.h" "$PREFIX/lib/libfreetype.a" "$PREFIX/include/freetype2/ft2build.h"; do
   [[ -s "$f" ]] || { echo "Required Orbis artifact missing: $f" >&2; exit 1; }
 done
-HARFBUZZ_PC=""
-for candidate in "$PREFIX/lib/pkgconfig/harfbuzz.pc" "$PREFIX/libdata/pkgconfig/harfbuzz.pc"; do
-  if [[ -s "$candidate" ]]; then
-    [[ -z "$HARFBUZZ_PC" ]] || { echo "Ambiguous HarfBuzz pkg-config metadata in both target directories." >&2; exit 1; }
-    HARFBUZZ_PC="$candidate"
-  fi
-done
-[[ -n "$HARFBUZZ_PC" ]] || { echo "HarfBuzz pkg-config metadata missing from lib/pkgconfig and libdata/pkgconfig." >&2; exit 1; }
+HARFBUZZ_PC="$PREFIX/lib/pkgconfig/harfbuzz.pc"
+[[ -s "$HARFBUZZ_PC" ]] || { echo "HarfBuzz pkg-config metadata missing from canonical lib/pkgconfig." >&2; exit 1; }
 "$PC" --exists harfbuzz freetype2 || { echo "HarfBuzz/FreeType bootstrap not resolved." >&2; exit 1; }
 for p in harfbuzz freetype2; do
   resolved="$("$PC" --variable=prefix "$p")"
@@ -69,9 +64,6 @@ if [[ ! -f "$BUILD/CMakeCache.txt" ]] &&
   echo "Bootstrap FreeType was replaced without a matching final build cache." >&2; exit 1
 fi
 JOBS="${JOBS:-$(nproc)}"; [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid JOBS." >&2; exit 2; }
-COMPAT=(); CMAKE_MAJOR="$(cmake --version | awk 'NR==1 {split($3,v,".");print v[1]}')"
-if [[ "$CMAKE_MAJOR" -ge 4 ]]; then COMPAT+=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5); fi
-
 echo "=== Configure FreeType $VERSION final: BZip2 + HarfBuzz required ==="
 cmake -S "$SOURCE" -B "$BUILD" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
@@ -80,7 +72,7 @@ cmake -S "$SOURCE" -B "$BUILD" -G Ninja \
   -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include -DBUILD_SHARED_LIBS=OFF \
   -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_BZIP2=OFF -DFT_REQUIRE_BZIP2=ON \
   -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=OFF -DFT_REQUIRE_HARFBUZZ=ON \
-  -DFT_DISABLE_BROTLI=ON "${COMPAT[@]}" 2>&1 | tee "$LOGS/freetype-final-configure.log"
+  -DFT_DISABLE_BROTLI=ON 2>&1 | tee "$LOGS/freetype-final-configure.log"
 
 CACHE="$BUILD/CMakeCache.txt"
 for option in FT_DISABLE_BZIP2:BOOL=OFF FT_REQUIRE_BZIP2:BOOL=ON FT_DISABLE_HARFBUZZ:BOOL=OFF FT_REQUIRE_HARFBUZZ:BOOL=ON FT_DISABLE_PNG:BOOL=ON FT_DISABLE_ZLIB:BOOL=ON FT_DISABLE_BROTLI:BOOL=ON; do

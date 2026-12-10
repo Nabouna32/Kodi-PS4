@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/host-tools-env.sh"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
@@ -82,7 +83,7 @@ if [[ ! -x "$PKG_CONFIG_WRAPPER" || ! -s "$MESON_CROSS_FILE" ]]; then
 fi
 
 export PKG_CONFIG="$PKG_CONFIG_WRAPPER"
-export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig:$DEPS_PREFIX/libdata/pkgconfig"
+export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
 if ! "$PKG_CONFIG_WRAPPER" --exists freetype2; then
@@ -198,20 +199,9 @@ printf '=== Installation HarfBuzz ===\n'
 meson install -C "$BUILD_DIR" 2>&1 | tee "$LOG_DIR/harfbuzz-install.log"
 
 LIBRARY="$DEPS_PREFIX/lib/libharfbuzz.a"
-PKG_CONFIG_FILE=""
-for candidate in \
-  "$DEPS_PREFIX/lib/pkgconfig/harfbuzz.pc" \
-  "$DEPS_PREFIX/libdata/pkgconfig/harfbuzz.pc"; do
-  if [[ -s "$candidate" ]]; then
-    if [[ -n "$PKG_CONFIG_FILE" ]]; then
-      printf 'Erreur : harfbuzz.pc est installé dans deux emplacements cibles.\n' >&2
-      exit 1
-    fi
-    PKG_CONFIG_FILE="$candidate"
-  fi
-done
-if [[ -z "$PKG_CONFIG_FILE" ]]; then
-  printf 'Erreur : harfbuzz.pc absent de lib/pkgconfig et libdata/pkgconfig.\n' >&2
+PKG_CONFIG_FILE="$DEPS_PREFIX/lib/pkgconfig/harfbuzz.pc"
+if [[ ! -s "$PKG_CONFIG_FILE" ]]; then
+  printf 'Erreur : harfbuzz.pc absent du répertoire canonique lib/pkgconfig.\n' >&2
   exit 1
 fi
 

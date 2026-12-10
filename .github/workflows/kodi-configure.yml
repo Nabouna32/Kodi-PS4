@@ -7,6 +7,10 @@ on:
       - 'toolchain/kodi-omega-21.3.lock'
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
@@ -39,6 +43,10 @@ on:
       - 'toolchain/kodi-omega-21.3.lock'
       - 'toolchain/orbis-sdk-v1.lock'
       - 'toolchain/native-tools.lock'
+      - 'toolchain/host-binaries.lock'
+      - 'toolchain/scripts/install-host-tools.sh'
+      - 'toolchain/scripts/verify-host-tools.sh'
+      - 'toolchain/scripts/host-tools-env.sh'
       - 'toolchain/cmake/orbis-sdk-base.cmake'
       - 'toolchain/cmake/orbis-deps.cmake'
       - 'toolchain/cmake/kodi-orbis.cmake'
@@ -77,16 +85,8 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
 
-      - name: Installer les outils hôtes épinglés
-        run: |
-          sudo apt-get update
-          mapfile -t native_packages < <(awk -F= '$1 != "ubuntu" && NF == 2 { print $1 "=" $2 }' toolchain/native-tools.lock)
-          sudo apt-get install -y --no-install-recommends "${native_packages[@]}"
-          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
-          for package_spec in "${native_packages[@]}"; do
-            package="${package_spec%%=*}"
-            dpkg-query -W -f='${binary:Package}=${Version}\n' "$package"
-          done
+      - name: Installer et vérifier les outils hôtes verrouillés
+        run: bash toolchain/scripts/install-host-tools.sh
 
       - name: Vérifier et inventorier OrbisSDK
         env:
