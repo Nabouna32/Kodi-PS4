@@ -37,7 +37,7 @@ CFLAGS="--target=$TARGET -fPIC -funwind-tables -O2"
 CPPFLAGS="-D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1 -isysroot $SDK/sdk -isystem $SDK/orbis-compat/include -isystem $SDK/sdk/include -I$PREFIX/include"
 LDFLAGS="-L$PREFIX/lib -L$SDK/sdk/lib -L$SDK/orbis-compat/build -fuse-ld=lld -nostdlib -pie -Wl,-e,main -Wl,-m,elf_x86_64 -Wl,--script=$SDK/orbis-compat/cmake/orbis-tls.ld -Wl,--eh-frame-hdr -Wl,--no-rosegment"
 LIBS="-lorbis-compat -lSceNet -lc -lkernel -lc++ -pthread"
-ARCHIVE_PATH="$PROJECT_ROOT/build/sources/$ARCHIVE"; BUILD="$PREFIX/work/curl-$VERSION-$HOST_TOOLCHAIN_ID-$(printf '%s' "$SHA512" | cut -c1-12)-$(printf '%s%s' "$H1" "$H2" | sha256sum | cut -c1-16)"
+ARCHIVE_PATH="$PROJECT_ROOT/build/sources/$ARCHIVE"; BUILD="$PREFIX/work/curl-$VERSION-$HOST_TOOLCHAIN_ID-$(printf '%s' "$SHA512" | cut -c1-12)-$(printf '%s%s' "$H1" "$H2" | sha256sum | cut -c1-16)-static-ssl-h2-zlib"
 SRC="$BUILD/source"; SMOKE="$BUILD/smoke"; LOG="$PREFIX/logs"
 mkdir -p "$PROJECT_ROOT/build/sources" "$BUILD" "$LOG"
 if [[ -f "$ARCHIVE_PATH" ]]; then
