@@ -101,7 +101,7 @@ else
     echo "FriBidi patch does not apply to the locked source." >&2; exit 1;
   }
   git -C "$SOURCE_DIR" apply "$PATCH_FILE"
-  printf '%s\\n' "$PATCH_SHA256" > "$PATCH_MARKER"
+  printf '%s\n' "$PATCH_SHA256" > "$PATCH_MARKER"
 fi
 
 PATCH_ID="$(printf '%s' "$PATCH_SHA256" | cut -c1-12)"
