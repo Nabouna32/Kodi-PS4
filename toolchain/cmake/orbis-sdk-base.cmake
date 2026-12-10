@@ -35,7 +35,10 @@ set(ORBIS_MESA_BUILD "${ORBIS_SDK_BUNDLE_ROOT}/mesa/build-orbis" CACHE PATH "Pin
 include("${ORBIS_SDK_BUNDLE_ROOT}/toolchain/orbis-sdk.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/orbis-deps.cmake")
 # Keep the pinned bundle root available when CMake probes the target compiler.
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ORBIS_SDK_BUNDLE_ROOT)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
+  ORBIS_SDK_BUNDLE_ROOT
+  ORBIS_DEPS_PREFIX
+)
 list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 
 string(FIND " ${CMAKE_CXX_FLAGS_INIT} " " -fshort-wchar " _short_wchar_index)

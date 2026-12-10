@@ -52,7 +52,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - `build/orbis-sdk-inspection/` : archive, SDK extrait et inventaire.
 - `build/kodi-host-tools/` : outils natifs exécutés pendant la configuration et le build.
 - `build/deps-orbis/` : préfixe des bibliothèques cibles, wrapper pkg-config, cross-file Meson et journaux de contrôle.
-- `build/experiments/orbis-sdk-kodi-abi-smoke-base/` : configuration et compilation du smoke test ABI C++.
+- `build/smoke/orbis-sdk-kodi-abi-<HOST_TOOLCHAIN_ID>/` : configuration et compilation du smoke test ABI C++.
 - `build/kodi-configure/` : cache CMake, fichiers Ninja et journaux de configuration.
 
 Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et ne doivent pas être versionnés.

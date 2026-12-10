@@ -38,7 +38,7 @@ Sur un poste Ubuntu 26.04, exécuter :
 bash toolchain/scripts/install-host-tools.sh
 ```
 
-Le script installe les paquets APT exacts, télécharge CMake 4.5.1, vérifie son SHA-256, puis valide les versions réellement résolues dans le PATH. Il exporte aussi un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Les répertoires de compilation sont suffixés par cet identifiant : les caches d'une ancienne toolchain restent intacts et ne sont jamais réutilisés silencieusement. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
+Le script installe les paquets APT exacts, télécharge CMake 4.5.1, vérifie son SHA-256, puis valide les versions réellement résolues dans le PATH. Il exporte aussi un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Les répertoires de compilation sont suffixés par cet identifiant : un cache d'une autre toolchain n'est jamais réutilisé. Les anciens caches sont retirés de l'environnement actif et les scripts recréent les répertoires correspondant à la toolchain courante. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
 
 La CI utilise le même script d'installation sur `ubuntu-26.04`. Si l'image du runner évolue, le build échoue explicitement au lieu de basculer silencieusement vers un autre outil.
 
@@ -84,7 +84,7 @@ Cette première archive statique, ses headers et freetype2.pc sont installés da
 
 FreeType 2.13.2 déclare une politique CMake historique antérieure à 3.5 ; CMake 4.5.1 reçoit explicitement CMAKE_POLICY_VERSION_MINIMUM=3.5, mécanisme CMake prévu pour relever ce minimum sans modifier la source amont.
 
-Le script conserve les sources téléchargées dans build/sources/ après vérification SHA-512 et les journaux dans build/deps-orbis/logs/. Les répertoires de compilation sont suffixés par HOST_TOOLCHAIN_ID afin de préserver les caches historiques.
+Le script conserve les sources téléchargées dans build/sources/ après vérification SHA-512 et les journaux dans build/deps-orbis/logs/. Les répertoires de compilation sont suffixés par HOST_TOOLCHAIN_ID. Seuls les caches de la toolchain courante restent dans l'environnement actif ; les caches obsolètes sont supprimés.
 
 Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, comme le fait le contexte Kodi lorsqu'il ajoute TexturePacker en sous-répertoire.
 
@@ -124,7 +124,7 @@ La CI reconstruit sur un runner vierge BZip2, FreeType bootstrap, HarfBuzz puis 
 
 La recette Kodi Omega 21.3 déclare FriBidi comme dépendance directe de libass. Le verrou `fribidi-1.0.11.lock` reprend la version 1.0.11, l'archive officielle GitHub Releases et le SHA-512 de la recette Kodi. Le script `scripts/build-fribidi-orbis.sh` vérifie l'archive, utilise le cross-file Meson officiel du bundle et installe uniquement la bibliothèque statique et ses headers dans le préfixe Orbis.
 
-Les options suivent exactement la recette Kodi : `docs=false`, `tests=false`, `bin=false`, `default_library=static` et buildtype release. Aucun outil, test, documentation ni exécutable FriBidi hôte n'est construit ou installé. Les caches Meson sont liés à la source, au patch, au SDK, au préfixe, à Meson et à HOST_TOOLCHAIN_ID ; un cache divergent est refusé sans suppression automatique.
+Les options suivent exactement la recette Kodi : `docs=false`, `tests=false`, `bin=false`, `default_library=static` et buildtype release. Aucun outil, test, documentation ni exécutable FriBidi hôte n'est construit ou installé. Les caches Meson sont liés à la source, au patch, au SDK, au préfixe, à Meson et à HOST_TOOLCHAIN_ID ; les entrées de build incluent la source, le patch et la toolchain ; un changement d'entrée utilise un répertoire distinct, tandis que les anciens répertoires peuvent être supprimés sans toucher aux sources ni aux bibliothèques installées.
 
 Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'installation n'est pas explicite. Le patch versionné `patches/fribidi/0001-force-canonical-pkgconfig-dir.patch` fixe `install_dir` sur `lib/pkgconfig`, seul répertoire autorisé par le préfixe Orbis. Le patch est appliqué et vérifié sur la copie extraite de l'archive ; le dépôt Kodi amont et le bundle SDK ne sont pas modifiés.
 
@@ -134,7 +134,7 @@ La CI Ubuntu 26.04 vierge reconstruit FriBidi après FreeType final et publie le
 
 ## FreeType final Orbis
 
-La recette Kodi Omega 21.3 exige `FT_REQUIRE_BZIP2=ON` et `FT_REQUIRE_HARFBUZZ=ON`, tout en désactivant zlib, PNG et Brotli pour ce profil. Le script `scripts/build-freetype-final-orbis.sh` construit FreeType 2.13.2 après BZip2 et HarfBuzz, depuis la même archive SHA-512 verrouillée que le bootstrap. Il utilise un répertoire CMake indépendant suffixé par HOST_TOOLCHAIN_ID et refuse un cache associé à une autre source, toolchain ou préfixe ; les anciens caches restent conservés.
+La recette Kodi Omega 21.3 exige `FT_REQUIRE_BZIP2=ON` et `FT_REQUIRE_HARFBUZZ=ON`, tout en désactivant zlib, PNG et Brotli pour ce profil. Le script `scripts/build-freetype-final-orbis.sh` construit FreeType 2.13.2 après BZip2 et HarfBuzz, depuis la même archive SHA-512 verrouillée que le bootstrap. Il utilise un répertoire CMake indépendant suffixé par HOST_TOOLCHAIN_ID et refuse un cache associé à une autre source, toolchain ou préfixe ; les caches obsolètes sont supprimés et les scripts recréent ceux de la toolchain courante.
 
 La configuration vérifie que CMake résout `libbz2.a`, `libharfbuzz.a` et leurs headers exclusivement dans le préfixe Orbis. Les options effectives sont contrôlées dans le cache ; les headers installés doivent exposer les intégrations BZip2 et HarfBuzz. L'installation finale remplace le FreeType bootstrap dans le préfixe uniquement après la construction de HarfBuzz.
 
