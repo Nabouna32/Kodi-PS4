@@ -55,4 +55,4 @@ target_link_options(curl-orbis-smoke PRIVATE -pthread)
 target_link_libraries(curl-orbis-smoke PRIVATE
   "${CURL_LIBRARY_RELEASE}"
   "${SSL_LIBRARY}" "${CRYPTO_LIBRARY}" "${ZLIB_LIBRARY}" "${NGHTTP2_LIBRARY}"
-  SceNet orbis-compat c kernel c++)
+  SceNet)
