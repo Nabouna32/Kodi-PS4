@@ -16,7 +16,7 @@ PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
 PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
-BUILD_DIR="${PROJECT_ROOT}/build/kodi-configure"
+BUILD_DIR="${PROJECT_ROOT}/build/kodi"
 HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
 DEPS_PREFIX="${ORBIS_DEPS_PREFIX:-${PROJECT_ROOT}/build/deps-orbis}"
 TEXTUREPACKER_BUILD_DIR="${HOST_TOOLS_DIR}/texturepacker"
@@ -82,11 +82,6 @@ bash "$PROJECT_ROOT/toolchain/scripts/prepare-orbis-deps.sh"
 export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
-if [[ "$MODE" == "configure" ]] && { ! "$DEPS_PREFIX/bin/orbis-pkg-config" --exists libass || [[ ! -s "$DEPS_PREFIX/lib/libass.a" ]]; }; then
-  printf 'Erreur : libass Orbis n’est pas installé dans %s ; la configuration Kodi est interdite avant cette dépendance.\n' "$DEPS_PREFIX" >&2
-  exit 1
-fi
-
 printf '%s\n' '=== Outils hôtes ==='
 git --version
 cmake --version | head -n 1
@@ -102,29 +97,47 @@ printf 'OrbisSDK : %s\n' "$SDK_ROOT"
 printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"
 printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
 
-if [[ -e "$SOURCE_DIR" ]]; then
-  printf 'Erreur : le répertoire source existe déjà ; refus de le réutiliser : %s\n' "$SOURCE_DIR" >&2
-  exit 1
-fi
-if [[ "$MODE" == "configure" && -e "$BUILD_DIR" ]]; then
-  printf 'Erreur : le répertoire de build existe déjà ; une configuration vierge est requise : %s\n' "$BUILD_DIR" >&2
-  exit 1
-fi
-
 mkdir -p "$(dirname -- "$SOURCE_DIR")" "$HOST_TOOLS_DIR"
-git init "$SOURCE_DIR"
-git -C "$SOURCE_DIR" remote add origin "$KODI_REPOSITORY"
-git -C "$SOURCE_DIR" fetch --depth=1 origin "$KODI_COMMIT"
-git -C "$SOURCE_DIR" checkout --detach "$KODI_COMMIT"
+if [[ ! -e "$SOURCE_DIR" ]]; then
+  git init "$SOURCE_DIR"
+  git -C "$SOURCE_DIR" remote add origin "$KODI_REPOSITORY"
+  git -C "$SOURCE_DIR" fetch --depth=1 origin "$KODI_COMMIT"
+  git -C "$SOURCE_DIR" checkout --detach "$KODI_COMMIT"
+fi
+if [[ ! -d "$SOURCE_DIR/.git" ]]; then
+  printf 'Erreur : le checkout Kodi existe mais ne contient pas de dépôt Git : %s\n' "$SOURCE_DIR" >&2
+  exit 1
+fi
 ACTUAL_COMMIT="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
-if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" ]]; then
-  printf 'Erreur : commit Kodi obtenu différent du commit verrouillé.\n' >&2
+ACTUAL_REMOTE="$(git -C "$SOURCE_DIR" remote get-url origin)"
+if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" || "$ACTUAL_REMOTE" != "$KODI_REPOSITORY" ]]; then
+  printf 'Erreur : checkout Kodi divergent (commit=%s, remote=%s). Attendu commit=%s, remote=%s.\n' \
+    "$ACTUAL_COMMIT" "$ACTUAL_REMOTE" "$KODI_COMMIT" "$KODI_REPOSITORY" >&2
   exit 1
 fi
 
 printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
-git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
-git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+if git -C "$SOURCE_DIR" apply --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
+  git -C "$SOURCE_DIR" apply --reverse "$PATCH_FILE"
+  if [[ -z "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
+    git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
+    git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+    printf 'Patch Kodi Orbis déjà appliqué ; retour au commit amont propre vérifié puis patch réappliqué.\n'
+  else
+    git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+    printf 'Erreur : le checkout Kodi contient des changements supplémentaires hors patch Orbis.\n' >&2
+    git -C "$SOURCE_DIR" status --short >&2
+    exit 1
+  fi
+else
+  if [[ -n "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
+    printf 'Erreur : le checkout Kodi contient des changements avant application du patch.\n' >&2
+    git -C "$SOURCE_DIR" status --short >&2
+    exit 1
+  fi
+  git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
+  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+fi
 git -C "$SOURCE_DIR" diff --check
 
 printf '%s\n' '=== Construction native de TexturePacker ==='
@@ -154,12 +167,24 @@ if [[ "$MODE" == "--prepare-only" ]]; then
     printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
     printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
     printf 'Preparation: SUCCESS\n'
-    printf 'Kodi CMake configure: NOT RUN (libass target dependency is not installed yet)\n'
+    printf 'Kodi CMake configure: separate explicit step (configure-kodi.sh configure)\n'
   } > "$HOST_TOOLS_DIR/summary.txt"
-  printf 'Préparation validée. Configuration Kodi non lancée : libass Orbis n’est pas encore installé.\n'
+  printf 'Préparation Kodi validée. La configuration CMake cible est volontairement séparée.\n'
   exit 0
 fi
 
+if [[ -e "$BUILD_DIR" && ! -d "$BUILD_DIR" ]]; then
+  printf 'Erreur : le chemin de build Kodi existe et n’est pas un répertoire : %s\n' "$BUILD_DIR" >&2
+  exit 1
+fi
+if [[ -f "$BUILD_DIR/CMakeCache.txt" ]]; then
+  CACHED_TOOLCHAIN_ID="$(sed -n 's/^KODI_HOST_TOOLCHAIN_ID:INTERNAL=//p' "$BUILD_DIR/CMakeCache.txt")"
+  if [[ "$CACHED_TOOLCHAIN_ID" != "$HOST_TOOLCHAIN_ID" ]]; then
+    printf 'Cache Kodi absent ou incompatible : toolchain en cache=%s, active=%s. Recréation de %s.\n' \
+      "${CACHED_TOOLCHAIN_ID:-non identifiée}" "$HOST_TOOLCHAIN_ID" "$BUILD_DIR"
+    rm -rf -- "$BUILD_DIR"
+  fi
+fi
 mkdir -p "$BUILD_DIR"
 printf '%s\n' '=== Configuration CMake minimale Orbis ==='
 set -o pipefail
@@ -167,6 +192,7 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/kodi-orbis.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
   -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
+  -DKODI_HOST_TOOLCHAIN_ID:INTERNAL="$HOST_TOOLCHAIN_ID" \
   -DCORE_SYSTEM_NAME=orbis \
   -DCORE_PLATFORM_NAME=orbis \
   -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \

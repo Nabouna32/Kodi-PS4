@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.11 | Dernière mise à jour : 2026-12-10 09:52 (Europe/Paris)
+> Version : 2.12 | Dernière mise à jour : 2026-12-10 12:17 (Europe/Paris)
 
 ## Objectif
 
@@ -11,7 +11,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - La CI utilise un runner Ubuntu 26.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
 - Les paquets APT hôtes, dont Ninja, sont verrouillés dans `toolchain/native-tools.lock` ; CMake 4.5.1 est verrouillé par SHA-256 dans `toolchain/host-binaries.lock`.
-- Le PC et la CI utilisent Ubuntu 26.04, LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4 et GNU Make 4.4.1. `toolchain/scripts/install-host-tools.sh` installe et vérifie ces versions ; tout écart bloque le build. L'identifiant HOST_TOOLCHAIN_ID sépare les caches par toolchain sans supprimer les anciens.
+- Le PC et la CI utilisent Ubuntu 26.04, LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4 et GNU Make 4.4.1. `toolchain/scripts/install-host-tools.sh` installe et vérifie ces versions ; tout écart bloque le build. L'identifiant HOST_TOOLCHAIN_ID identifie la toolchain active. Kodi conserve un cache unique dans `build/kodi/`, recréé automatiquement si l'identifiant change ; les caches incompatibles ne sont jamais réutilisés.
 - Les outils exécutés pendant le build Kodi sont compilés pour l'hôte ; ils ne doivent pas recevoir la toolchain Orbis.
 - Le SDK conserve `CMAKE_SYSTEM_NAME=Generic`. Kodi reçoit une identité distincte `CORE_SYSTEM_NAME=orbis` via un wrapper propre au projet.
 - Toute adaptation Kodi est un patch versionné, appliqué après vérification au commit amont exact ; le clone de référence n'est jamais édité directement.
@@ -22,8 +22,9 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config. Un patch HarfBuzz versionné force l'installation de ses fichiers .pc dans le seul répertoire cible lib/pkgconfig.
 - La chaîne amont est explicite : BZip2 1.0.8, FreeType 2.13.2 bootstrap sans HarfBuzz, HarfBuzz 8.3.0, FreeType final avec BZip2 et HarfBuzz, puis FriBidi 1.0.11 avant libass.
 - Un smoke test configure et compile un programme C++ avec la vraie toolchain CMake Orbis ; il contrôle l'ELF et l'ABI 16 bits sans exécuter le programme sur PS4.
-- Le mode de configuration normal exige `libass.a` et `libass.pc` avant tout checkout Kodi ; une absence bloque sans créer de source ni de build Kodi.
-- La configuration CMake et la compilation sont deux validations distinctes.
+- La configuration CMake est lancée même si une dépendance cible est absente : CMake doit révéler le premier blocage réel. Aucun pré-contrôle spécifique à libass ne préempte le diagnostic.
+- La configuration CMake et la compilation Ninja sont deux validations distinctes : Ninja ne démarre qu’après une configuration réussie.
+- Le checkout amont est réutilisé uniquement si son commit verrouillé, son remote et son patch versionné sont conformes. Le cache CMake/Ninja Kodi unique est `build/kodi/` et reste incrémental tant que la toolchain est identique.
 - Une erreur observée est corrigée à sa cause, dans une PR ciblée.
 - Une CI verte ne valide que les commandes réellement exécutées ; le fonctionnement sur PS4 nécessite un test matériel.
 
@@ -36,13 +37,13 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | 3. Préfixe | Créer `build/deps-orbis/` hors du SDK et générer le cross-file Meson officiel. |
 | 4. CMake/ABI | Configurer et compiler le smoke test C++ avec la vraie toolchain Orbis ; vérifier ELF, libkernel et wchar_t 16 bits. |
 | 5. Isolation | Tester les recherches CMake/pkg-config/Meson avec des paquets factices hôte et cible. |
-| 6. Garde-fou | Vérifier que la configuration refuse de démarrer avant le checkout Kodi si libass est absent. |
+| 6. Diagnostic CMake | Lancer CMake même si des dépendances sont absentes et relever les erreurs réelles ; ne pas pré-filtrer libass. |
 | 7. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
 | 8. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
 | 9. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques natives. |
 | 10. Dépendances | Construire BZip2 1.0.8, FreeType bootstrap sans HarfBuzz, HarfBuzz 8.3.0, FreeType final, FriBidi 1.0.11 et libass dans des PR ciblées ; vérifier headers, archives et métadonnées à chaque étape. |
-| 11. Configuration | Générer les fichiers Ninja dans `build/kodi-configure/` après installation de libass. |
-| 12. Kodi | Compiler Kodi avec les options minimales validées. |
+| 11. Configuration | Lancer `bash toolchain/scripts/configure-kodi.sh configure` ; générer le cache CMake et `build.ninja` dans `build/kodi/`. |
+| 12. Kodi | Après configuration réussie, lancer `bash toolchain/scripts/build-kodi.sh` pour compiler avec Ninja dans `build/kodi/`. |
 | 13. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
 | 14. Packaging | Préparer et valider un PKG à partir des fichiers réellement disponibles. |
 
@@ -53,17 +54,17 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - `build/kodi-host-tools/` : outils natifs exécutés pendant la configuration et le build.
 - `build/deps-orbis/` : préfixe des bibliothèques cibles, wrapper pkg-config, cross-file Meson et journaux de contrôle.
 - `build/smoke/orbis-sdk-kodi-abi-<HOST_TOOLCHAIN_ID>/` : configuration et compilation du smoke test ABI C++.
-- `build/kodi-configure/` : cache CMake, fichiers Ninja et journaux de configuration.
+- `build/kodi/` : cache CMake unique, fichiers Ninja, `configure.log`, `build.log` et résumé. Le répertoire est réutilisé pour les builds incrémentaux.
 
 Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et ne doivent pas être versionnés.
 
 ## CI actuelle
 
-Le workflow `Kodi Platform Prerequisites` exécute `toolchain/scripts/install-host-tools.sh` : il installe les paquets hôtes verrouillés, télécharge CMake 4.5.1 avec SHA-256 vérifié et installe Ninja 1.13.2 depuis le paquet Ubuntu verrouillé, puis vérifie l'environnement avant le build. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, vérifie que l'absence de libass bloque la configuration avant tout checkout Kodi, récupère ensuite Kodi Omega 21.3 au commit verrouillé, vérifie et applique le patch Orbis, puis construit TexturePacker pour l'hôte.
+Le workflow `Kodi Platform Prerequisites` exécute `toolchain/scripts/install-host-tools.sh` : il installe les paquets hôtes verrouillés, télécharge CMake 4.5.1 avec SHA-256 vérifié et installe Ninja 1.13.2 depuis le paquet Ubuntu verrouillé, puis vérifie l'environnement avant le build. Il vérifie le bundle, prépare le préfixe et le cross-file Meson à partir du modèle officiel, configure et compile le smoke test ABI avec la vraie toolchain CMake Orbis, exécute les contrôles négatifs d'isolation CMake/pkg-config/Meson, récupère ou vérifie le checkout Kodi Omega 21.3 au commit verrouillé, vérifie et applique une seule fois le patch Orbis, puis construit TexturePacker pour l'hôte. La CI valide cette préparation ; la configuration CMake complète et le build Ninja Kodi sont lancés localement lorsque le diagnostic est requis et les dépendances se résolvent.
 
-La CI construit BZip2 1.0.8, FreeType 2.13.2 bootstrap sans HarfBuzz, HarfBuzz 8.3.0 avec `freetype=enabled`, FreeType final avec BZip2 et HarfBuzz obligatoires, puis FriBidi 1.0.11, conformément aux recettes Kodi 21.3. Chaque bibliothèque est compilée depuis son archive verrouillée et liée dans un smoke ELF Orbis. Les smoke tests HarfBuzz et FreeType final lient explicitement BZip2, requis transitivement par FreeType. La CI ne lance pas la configuration CMake de Kodi, qui reste bloquée par l'absence de libass Orbis. Le mode de configuration normal exige `libass.a` et `libass.pc` avant de cloner Kodi ou de lancer CMake.
+La CI construit BZip2 1.0.8, FreeType 2.13.2 bootstrap sans HarfBuzz, HarfBuzz 8.3.0 avec `freetype=enabled`, FreeType final avec BZip2 et HarfBuzz obligatoires, puis FriBidi 1.0.11, conformément aux recettes Kodi 21.3. Chaque bibliothèque est compilée depuis son archive verrouillée et liée dans un smoke ELF Orbis. Les smoke tests HarfBuzz et FreeType final lient explicitement BZip2, requis transitivement par FreeType. La CI ne lance pas encore la configuration CMake complète ni le build Ninja Kodi : elle valide le socle et les dépendances déjà disponibles. En local, CMake est volontairement lancé sans pré-contrôle spécifique à libass pour révéler les dépendances manquantes.
 
-La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). FreeType bootstrap, HarfBuzz, FreeType final et FriBidi sont construits par des scripts distincts ; chaque dépendance conserve son cache et son smoke test dédiés. libass reste suivi dans une PR séparée. La CI reprendra la configuration Kodi puis lancera `cmake --build` uniquement lorsque toutes les dépendances cibles seront installées.
+La chaîne de dépendances reste suivie dans [l'issue #33](https://github.com/Nabouna32/Kodi-PS4/issues/33). Le prérequis commun d'isolation CMake/pkg-config/Meson est suivi dans [l'issue #34](https://github.com/Nabouna32/Kodi-PS4/issues/34). FreeType bootstrap, HarfBuzz, FreeType final et FriBidi sont construits par des scripts distincts ; chaque dépendance conserve son cache et son smoke test dédiés. libass reste suivi dans une PR séparée. La configuration Kodi et le build Ninja sont deux étapes locales distinctes : corriger les erreurs remontées par CMake, puis lancer Ninja seulement après une configuration réussie.
 
 La cible CMake Orbis réutilise la base POSIX sans activer les macros FreeBSD ni la pile Linux GBM/DRM. Elle ne fournit pas encore de backend fenêtre, de rendu, d'entrée ou d'audio Orbis. Une compilation éventuelle ne prouverait donc pas que Kodi est exécutable sur PS4.
 

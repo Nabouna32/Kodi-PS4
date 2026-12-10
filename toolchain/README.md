@@ -92,7 +92,7 @@ Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, com
 
 Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique le patch Orbis, prépare le préfixe et son cross-file Meson, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible.
 
-Le mode de configuration normal exige la présence de `libass.a` et `libass.pc` dans le préfixe avant de cloner les sources Kodi ou de lancer CMake. La CI vérifie ce garde-fou et confirme qu'aucun checkout ni répertoire de build Kodi n'est créé lorsque libass manque.
+Le mode normal lance CMake même si `libass.a` ou d'autres dépendances cibles manquent : CMake expose le premier blocage réel au lieu d'être arrêté par un pré-contrôle artificiel. Le checkout `upstream/kodi/` est réutilisé uniquement si son commit verrouillé, son remote et son patch versionné sont conformes. La configuration et le build Ninja partagent le répertoire incrémental unique `build/kodi/` ; `scripts/build-kodi.sh` ne démarre qu'après une configuration réussie. Le cycle est explicite : `bash scripts/configure-kodi.sh configure`, puis, uniquement si CMake réussit, `bash scripts/build-kodi.sh` pour lancer Ninja. Les journaux sont conservés dans `build/kodi/configure.log` et `build/kodi/build.log`.
 
 ## ABI et intégration CMake
 
@@ -114,7 +114,7 @@ La recette `scripts/build-harfbuzz.sh` construit HarfBuzz 8.3.0 depuis l’archi
 
 Meson 1.10.1 choisit automatiquement `libdata/pkgconfig` pour une machine hôte FreeBSD, alors que le préfixe Orbis du projet n'accepte que `lib/pkgconfig`. Le patch versionné `patches/harfbuzz/0001-force-canonical-pkgconfig-dir.patch` fixe explicitement `install_dir` sur `lib/pkgconfig` pour toutes les métadonnées HarfBuzz. Il est appliqué et vérifié par empreinte sur la copie de source extraite ; aucun fallback ni deuxième répertoire n'est ajouté.
 
-Les options suivent Kodi Omega 21.3 : `freetype=enabled`, `icu_builtin=false`, tests/docs/introspection désactivés et bibliothèque statique. Le script contrôle `libharfbuzz.a`, `harfbuzz.pc`, les headers `hb.h`/`hb-ft.h`, le symbole `hb_ft_font_create_referenced`, puis compile un smoke test Orbis qui lie HarfBuzz et FreeType. Le cache Meson est associé à ses entrées et n’est jamais supprimé automatiquement.
+Les options suivent Kodi Omega 21.3 : `freetype=enabled`, `icu_builtin=false`, tests/docs/introspection désactivés et bibliothèque statique. Le script contrôle `libharfbuzz.a`, `harfbuzz.pc`, les headers `hb.h`/`hb-ft.h`, le symbole `hb_ft_font_create_referenced`, puis compile un smoke test Orbis qui lie HarfBuzz et FreeType. Le cache Meson est associé à ses entrées ; les caches incompatibles avec la toolchain active ne sont pas réutilisés.
 
 La CI reconstruit sur un runner vierge BZip2, FreeType bootstrap, HarfBuzz puis FreeType final ; elle ne réutilise aucun artefact local. Le script final réutilise un cache CMake indépendant du bootstrap et vérifie les deux smoke ELF après remplacement de FreeType. FriBidi est ensuite construit par `scripts/build-fribidi-orbis.sh`.
 
@@ -130,7 +130,7 @@ Meson 1.10.1 choisit `libdata/pkgconfig` pour la cible FreeBSD si le chemin d'in
 
 Le script vérifie `libfribidi.a`, les headers publics, `fribidi.pc`, la résolution pkg-config dans le préfixe cible et les symboles publics. Le smoke test C configure et lie `fribidi_log2vis` dans un ELF Orbis vérifié avec readelf. Il n'est pas exécuté sur le PC ni sur PS4.
 
-La CI Ubuntu 26.04 vierge reconstruit FriBidi après FreeType final et publie le résumé, les journaux et l'empreinte SHA-256. La configuration Kodi reste bloquée tant que libass et ses autres dépendances ne sont pas installées.
+La CI Ubuntu 26.04 vierge reconstruit FriBidi après FreeType final et publie le résumé, les journaux et l'empreinte SHA-256. La configuration Kodi peut être lancée avant libass pour diagnostiquer les dépendances réellement requises ; le build Ninja attend une configuration réussie.
 
 ## FreeType final Orbis
 

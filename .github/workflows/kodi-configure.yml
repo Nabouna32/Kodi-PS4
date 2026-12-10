@@ -20,6 +20,7 @@ on:
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/build-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
@@ -61,6 +62,7 @@ on:
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/build-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
       - 'toolchain/scripts/test-orbis-deps-isolation.sh'
@@ -146,25 +148,7 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-fribidi-orbis.sh | tee build/deps-orbis/fribidi.log
 
-      - name: Vérifier le garde-fou libass avant tout checkout Kodi
-        run: |
-          if bash toolchain/scripts/configure-kodi.sh configure > build/deps-orbis/configure-gate.log 2>&1; then
-            cat build/deps-orbis/configure-gate.log
-            echo "Erreur : la configuration Kodi a accepté une dépendance libass absente." >&2
-            exit 1
-          fi
-          if ! grep -Fq "libass Orbis n’est pas installé" build/deps-orbis/configure-gate.log; then
-            cat build/deps-orbis/configure-gate.log
-            echo "Erreur : l'échec de configuration n'est pas le garde-fou libass attendu." >&2
-            exit 1
-          fi
-          if [[ -e upstream/kodi || -e build/kodi-configure || -e build/kodi-host-tools ]]; then
-            echo "Erreur : le garde-fou a laissé des répertoires Kodi générés." >&2
-            exit 1
-          fi
-          echo "Garde-fou libass validé : aucun checkout ni build Kodi n'a été lancé."
-
-      - name: Vérifier le patch Kodi et construire les outils natifs
+      - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
       - name: Publier les preuves de préparation
@@ -176,6 +160,9 @@ jobs:
             build/kodi-host-tools/configure.log
             build/kodi-host-tools/build.log
             build/kodi-host-tools/summary.txt
+            build/kodi/configure.log
+            build/kodi/build.log
+            build/kodi/summary.txt
             build/orbis-sdk-inspection/inventory.txt
             build/deps-orbis/prepare.log
             build/deps-orbis/orbis-sdk-abi.log
@@ -196,7 +183,6 @@ jobs:
             build/deps-orbis/logs/harfbuzz-final-freetype-smoke-build.log
             build/deps-orbis/logs/freetype-bootstrap-summary.txt
             build/deps-orbis/logs/freetype-final-summary.txt
-            build/deps-orbis/configure-gate.log
             build/smoke/orbis-sdk-kodi-abi-*/configure.log
             build/smoke/orbis-sdk-kodi-abi-*/build.log
           if-no-files-found: warn
