@@ -140,7 +140,6 @@ echo "=== Configurer le smoke CMake/Ninja Orbis ==="
 cmake -S "$PROJECT_ROOT/toolchain/tests/libcdio-orbis-smoke" -B "$SMOKE_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
-  -DCMAKE_MODULE_PATH="$PROJECT_ROOT/upstream/kodi/cmake/modules" \
   2>&1 | tee "$LOG_DIR/libcdio-smoke-configure.log"
 cmake --build "$SMOKE_DIR" --parallel "$JOBS" --verbose 2>&1 | tee "$LOG_DIR/libcdio-smoke-build.log"
 SMOKE_BINARY="$SMOKE_DIR/libcdio-orbis-smoke"

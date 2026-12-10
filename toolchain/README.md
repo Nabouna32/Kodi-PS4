@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-10 16:00 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-10 16:06 (Europe/Paris)
 
 ## Bundle
 
@@ -192,4 +192,4 @@ La recette Kodi Omega 21.3 fixe libcdio 0.80 et l'archive du miroir Kodi dans le
 
 Les deux patches Kodi ont été audités séparément. configure.patch ne corrige que la détection Linux et ne s'applique pas au triplet cible FreeBSD/Orbis. Le patch cross.patch supprime des tests d'exécution qui ne sont pas valides en cross-compilation ; le patch projet remplace les tests S_ISLNK/S_ISSOCK par des contrôles de compilation, les sondes de variables timezone par des tests de liaison, et déclare explicitement l'ordre des bitfields uniquement pour l'ABI x86_64 little-endian Orbis. Il remplace aussi AM_LANGINFO_CODESET, absent des macros Autotools disponibles, par son test de liaison équivalent. Aucune source Kodi n'est modifiée.
 
-Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis vérifie la résolution de FindCdio et lie cdio_open dans un ELF Orbis. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio et ASS dans le préfixe, puis révélé Curl comme prochain prérequis obligatoire ; OpenSSL 1.1.1w, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et #68.
+Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle de Kodi a séparément confirmé que son FindCdio détecte libcdio 0.80 dans le préfixe. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio et ASS dans le préfixe, puis révélé Curl comme prochain prérequis obligatoire ; OpenSSL 1.1.1w, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et #68.
