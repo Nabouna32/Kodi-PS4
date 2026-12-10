@@ -197,7 +197,7 @@ jobs:
             build/deps-orbis/logs/freetype-bootstrap-summary.txt
             build/deps-orbis/logs/freetype-final-summary.txt
             build/deps-orbis/configure-gate.log
-            build/experiments/orbis-sdk-kodi-abi-smoke-base/configure.log
-            build/experiments/orbis-sdk-kodi-abi-smoke-base/build.log
+            build/smoke/orbis-sdk-kodi-abi-*/configure.log
+            build/smoke/orbis-sdk-kodi-abi-*/build.log
           if-no-files-found: warn
           retention-days: 14

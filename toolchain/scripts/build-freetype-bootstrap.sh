@@ -113,17 +113,29 @@ if [[ ! -f "$SOURCE_DIR/CMakeLists.txt" || ! -f "$SOURCE_DIR/include/ft2build.h"
   exit 1
 fi
 
+cache_value() {
+  local key="$1"
+  awk -F= -v key="$key" '$1 ~ ("^" key ":") { count++; value=substr($0, index($0, "=") + 1) } END { if (count != 1) exit 1; print value }' "$BUILD_DIR/CMakeCache.txt"
+}
+
 if [[ -f "$BUILD_DIR/CMakeCache.txt" ]]; then
-  if ! grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$SOURCE_DIR" "$BUILD_DIR/CMakeCache.txt" ||
-     ! grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$BUILD_DIR/CMakeCache.txt" ||
-     { grep -q "^CMAKE_C_COMPILER:" "$BUILD_DIR/CMakeCache.txt" &&
-       ! grep -Eq "^CMAKE_C_COMPILER:[^=]+=$(command -v clang)$" "$BUILD_DIR/CMakeCache.txt"; } ||
-     { grep -q "^CMAKE_CXX_COMPILER:" "$BUILD_DIR/CMakeCache.txt" &&
-       ! grep -Eq "^CMAKE_CXX_COMPILER:[^=]+=$(command -v clang++)$" "$BUILD_DIR/CMakeCache.txt"; } ||
-     ! grep -Eq "^ORBIS_DEPS_PREFIX:[^=]+=$DEPS_PREFIX$" "$BUILD_DIR/CMakeCache.txt"; then
-    printf 'Erreur : cache CMake FreeType existant associé à une autre source ou toolchain : %s\n' "$BUILD_DIR" >&2
-    exit 1
-  fi
+  for entry in \
+    "CMAKE_HOME_DIRECTORY:$SOURCE_DIR" \
+    "CMAKE_TOOLCHAIN_FILE:$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
+    "CMAKE_C_COMPILER:$(command -v clang)" \
+    "CMAKE_CXX_COMPILER:$(command -v clang++)" \
+    "ORBIS_DEPS_PREFIX:$DEPS_PREFIX"; do
+    key="${entry%%:*}"
+    expected="${entry#*:}"
+    actual="$(cache_value "$key")" || {
+      printf 'Erreur : entrée %s absente ou ambiguë dans le cache CMake FreeType : %s\n' "$key" "$BUILD_DIR" >&2
+      exit 1
+    }
+    if [[ "$actual" != "$expected" ]]; then
+      printf 'Erreur : cache CMake FreeType incompatible (%s=%s, attendu %s) : %s\n' "$key" "$actual" "$expected" "$BUILD_DIR" >&2
+      exit 1
+    fi
+  done
 elif [[ -d "$BUILD_DIR" ]] && [[ -n "$(find "$BUILD_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   printf 'Erreur : répertoire de build FreeType non vide sans cache CMake : %s\n' "$BUILD_DIR" >&2
   exit 1
