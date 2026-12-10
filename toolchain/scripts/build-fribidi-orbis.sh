@@ -24,7 +24,7 @@ SHA512="$(lock_value sha512)"
 [[ -n "$SDK_ROOT" ]] || { echo "ORBIS_SDK_BUNDLE is required." >&2; exit 2; }
 SDK_ROOT="$(realpath -e -- "$SDK_ROOT")"
 [[ -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]] || { echo "OrbisSDK toolchain missing." >&2; exit 1; }
-for tool in curl sha512sum tar meson ninja clang clang++ llvm-ar llvm-strip pkg-config cmake readelf llvm-nm; do
+for tool in curl sha512sum tar git meson ninja clang clang++ llvm-ar llvm-strip pkg-config cmake readelf llvm-nm; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required tool missing: $tool" >&2; exit 2; }
 done
 
@@ -50,11 +50,8 @@ CLANG_VERSION="$("$CC" --version | awk 'NR == 1 {print; exit}')"
 SOURCE_CACHE="$PROJECT_ROOT/build/sources"
 SOURCE_ARCHIVE="$SOURCE_CACHE/$ARCHIVE"
 SOURCE_DIR="$SOURCE_CACHE/fribidi-$VERSION"
-BUILD_ROOT="$DEPS_PREFIX/work/fribidi-orbis-$HOST_TOOLCHAIN_ID"
-BUILD_DIR="$BUILD_ROOT/build"
-SMOKE_DIR="$BUILD_ROOT/smoke"
 LOG_DIR="$DEPS_PREFIX/logs"
-mkdir -p "$SOURCE_CACHE" "$BUILD_ROOT" "$LOG_DIR"
+mkdir -p "$SOURCE_CACHE" "$LOG_DIR"
 
 if [[ -f "$SOURCE_ARCHIVE" ]]; then
   ACTUAL_SHA512="$(sha512sum "$SOURCE_ARCHIVE" | awk '{print $1}')"
@@ -91,9 +88,32 @@ for option in docs tests bin; do
   }
 done
 
+PATCH_FILE="$PROJECT_ROOT/toolchain/patches/fribidi/0001-force-canonical-pkgconfig-dir.patch"
+PATCH_SHA256="$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+PATCH_MARKER="$SOURCE_DIR/.project-patch-sha256"
+if [[ -f "$PATCH_MARKER" ]]; then
+  [[ "$(cat "$PATCH_MARKER")" == "$PATCH_SHA256" ]] &&
+    git -C "$SOURCE_DIR" apply --reverse --check "$PATCH_FILE" || {
+      echo "FriBidi source patch marker or applied content differs." >&2; exit 1;
+    }
+else
+  git -C "$SOURCE_DIR" apply --check "$PATCH_FILE" || {
+    echo "FriBidi patch does not apply to the locked source." >&2; exit 1;
+  }
+  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+  printf '%s\\n' "$PATCH_SHA256" > "$PATCH_MARKER"
+fi
+
+PATCH_ID="$(printf '%s' "$PATCH_SHA256" | cut -c1-12)"
+BUILD_ROOT="$DEPS_PREFIX/work/fribidi-orbis-$HOST_TOOLCHAIN_ID-$PATCH_ID"
+BUILD_DIR="$BUILD_ROOT/build"
+SMOKE_DIR="$BUILD_ROOT/smoke"
+mkdir -p "$BUILD_ROOT"
+
 BUILD_ID_FILE="$BUILD_ROOT/build-inputs.txt"
 EXPECTED_BUILD_ID="source=$SOURCE_DIR
 sha512=$SHA512
+patch_sha256=$PATCH_SHA256
 sdk=$SDK_ROOT
 prefix=$DEPS_PREFIX
 target=x86_64-pc-freebsd12-elf
