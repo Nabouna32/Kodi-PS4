@@ -191,7 +191,31 @@ cmake --build "$SMOKE_DIR" --parallel "$JOBS" --verbose \
 SMOKE_BINARY="$SMOKE_DIR/fribidi-orbis-smoke"
 [[ -s "$SMOKE_BINARY" ]] || { echo "Orbis FriBidi smoke ELF missing." >&2; exit 1; }
 readelf -h "$SMOKE_BINARY" | grep -E 'Machine:[[:space:]]+Advanced Micro Devices X86-64' >/dev/null
-llvm-nm -u "$SMOKE_BINARY" | grep -E '[[:space:]]fribidi_log2vis$' >/dev/null || {
+llvm-nm "$SMOKE_BINARY" | grep -E '[[:space:]]T fribidi_log2vis || {
+  echo "Smoke ELF does not reference fribidi_log2vis." >&2; exit 1;
+}
+
+SUMMARY_FILE="$LOG_DIR/fribidi-summary.txt"
+{
+  printf 'version=%s\n' "$VERSION"
+  printf 'archive=%s\n' "$ARCHIVE"
+  printf 'sha512=%s\n' "$SHA512"
+  printf 'library=%s\n' "$LIBRARY"
+  printf 'library_size=%s\n' "$(stat -c '%s' "$LIBRARY")"
+  printf 'library_sha256=%s\n' "$(sha256sum "$LIBRARY" | awk '{print $1}')"
+  printf 'target=x86_64-pc-freebsd12-elf\n'
+  printf 'clang=%s\n' "$CLANG_VERSION"
+  printf 'meson=%s\n' "$MESON_VERSION"
+  printf 'smoke=%s\n' "$SMOKE_BINARY"
+  printf 'smoke_sha256=%s\n' "$(sha256sum "$SMOKE_BINARY" | awk '{print $1}')"
+} > "$SUMMARY_FILE"
+
+echo "FriBidi $VERSION installed and linked into an Orbis ELF."
+echo "Archive SHA-512: $SHA512"
+echo "Library SHA-256: $(sha256sum "$LIBRARY" | awk '{print $1}')"
+echo "Smoke ELF: $SMOKE_BINARY"
+echo "Summary: $SUMMARY_FILE"
+ >/dev/null || {
   echo "Smoke ELF does not reference fribidi_log2vis." >&2; exit 1;
 }
 
