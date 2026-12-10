@@ -173,6 +173,11 @@ if [[ "$MODE" == "--prepare-only" ]]; then
   exit 0
 fi
 
+FLATBUFFERS_LOCK="$PROJECT_ROOT/toolchain/flatbuffers-23.3.3.lock"
+FLATC_EXECUTABLE="$HOST_TOOLS_DIR/bin/flatc"
+EXPECTED_FLATBUFFERS_VERSION="$(awk -F= '$1 == "version" {n++; v=substr($0,index($0,"=")+1)} END {if(n!=1 || v=="") exit 1; print v}' "$FLATBUFFERS_LOCK")"
+[[ -x "$FLATC_EXECUTABLE" ]] || { printf 'Erreur : flatc hôte absent. Exécutez build-flatbuffers-orbis.sh : %s\n' "$FLATC_EXECUTABLE" >&2; exit 1; }
+[[ "$("$FLATC_EXECUTABLE" --version)" == "flatc version $EXPECTED_FLATBUFFERS_VERSION" ]] || { printf 'Erreur : version flatc hôte incorrecte.\n' >&2; exit 1; }
 if [[ -e "$BUILD_DIR" && ! -d "$BUILD_DIR" ]]; then
   printf 'Erreur : le chemin de build Kodi existe et n’est pas un répertoire : %s\n' "$BUILD_DIR" >&2
   exit 1
@@ -193,6 +198,7 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" \
   -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
   -DKODI_HOST_TOOLCHAIN_ID:INTERNAL="$HOST_TOOLCHAIN_ID" \
+  -DFLATBUFFERS_FLATC_EXECUTABLE:FILEPATH="$FLATC_EXECUTABLE" \
   -DCORE_SYSTEM_NAME=orbis \
   -DCORE_PLATFORM_NAME=orbis \
   -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \

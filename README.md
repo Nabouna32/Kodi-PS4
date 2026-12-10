@@ -1,6 +1,6 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.8 | Dernière mise à jour : 2026-12-10 22:19 (Europe/Paris)
+> Version : 2.9 | Dernière mise à jour : 2026-12-11 00:56 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
@@ -15,7 +15,7 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 - 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
 - 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
 - 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
-- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Curl 8.10.0, OpenSSL 3.5.10, nghttp2 1.46.0 et zlib 1.3 sont compilés, installés et liés dans un smoke ELF Orbis. CMake Kodi détecte Curl et bloque maintenant sur FlatBuffers (FLATBUFFERS_INCLUDE_DIR absent).
+- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Curl 8.10.0, OpenSSL 3.5.10, nghttp2 1.46.0, zlib 1.3 et FlatBuffers 23.3.3 sont compilés, installés et liés dans des smoke ELF Orbis. `flatc` est un outil Ubuntu ; ses headers sont ceux de la cible Orbis. CMake Kodi détecte maintenant FlatBuffers et bloque sur Fmt (FMT_LIBRARY / FMT_INCLUDE_DIR absents).
 - 🚧 **À faire :** terminer la chaîne de dépendances, obtenir une configuration CMake Kodi complète, compiler Kodi, puis développer le backend console (affichage, rendu, entrées, audio).
 
 ## 🟡 État d'avancement
@@ -28,7 +28,8 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 | libcdio 0.80 | Compilé, installé et lié dans un smoke ELF Orbis |
 | nghttp2 1.46.0 | Compilé, installé et lié dans un smoke ELF Orbis |
 | Curl 8.10.0 | Compilé avec TLS OpenSSL et HTTP/2 nghttp2, smoke ELF Orbis lié |
-| Configuration CMake complète de Kodi | **Bloquée : FlatBuffers manquant** |
+| FlatBuffers 23.3.3 | `flatc` hôte et headers Orbis construits ; smoke ELF Orbis lié avec succès |
+| Configuration CMake complète de Kodi | **Bloquée : Fmt manquant** |
 | Compilation Ninja de Kodi | **Pas encore réalisée** |
 | Backend graphique et entrées Orbis | À développer |
 | PKG et test sur PS4 réelle | Pas disponibles |
