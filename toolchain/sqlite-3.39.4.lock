@@ -1,0 +1,7 @@
+version=3.39.4
+source_version=3390400
+archive=sqlite-autoconf-3390400.tar.gz
+url=https://mirrors.kodi.tv/build-deps/sources/sqlite-autoconf-3390400.tar.gz
+sha512=cc1de214e69ef677cac3f6dd2000ccfcf4b672ab464a115d96f24707009a408630e762c3cda89741b728ab34c4d9f5b8f8b12e9b11448e8364642b4421c3393d
+kodi_commit=a3a448d26b8d560a65655dab2cd122994dc4e146
+patchset_sha256=5d757cffc9cf2e1fd5d923c6607b85b0fbff48fe1f06a9d257c3513831766839

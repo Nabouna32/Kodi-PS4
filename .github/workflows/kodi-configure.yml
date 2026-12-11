@@ -69,6 +69,10 @@ on:
       - 'toolchain/lzo2-2.10.lock'
       - "toolchain/scripts/build-pcre-orbis.sh"
       - "toolchain/pcre-8.45.lock"
+      - 'toolchain/scripts/build-sqlite3-orbis.sh'
+      - 'toolchain/sqlite-3.39.4.lock'
+      - 'toolchain/patches/sqlite3/**'
+      - 'toolchain/tests/sqlite3-orbis-smoke/**'
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
       - 'toolchain/scripts/build-rapidjson-orbis.sh'
@@ -164,6 +168,10 @@ on:
       - 'toolchain/lzo2-2.10.lock'
       - "toolchain/scripts/build-pcre-orbis.sh"
       - "toolchain/pcre-8.45.lock"
+      - 'toolchain/scripts/build-sqlite3-orbis.sh'
+      - 'toolchain/sqlite-3.39.4.lock'
+      - 'toolchain/patches/sqlite3/**'
+      - 'toolchain/tests/sqlite3-orbis-smoke/**'
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
       - 'toolchain/scripts/build-rapidjson-orbis.sh'
@@ -355,6 +363,11 @@ jobs:
         run: |
           set -o pipefail
           bash toolchain/scripts/build-pcre-orbis.sh | tee build/deps-orbis/pcre.log
+
+      - name: Construire SQLite3 3.39.4 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-sqlite3-orbis.sh | tee build/deps-orbis/sqlite3.log
 
       - name: Construire RapidJSON 1.1.0 Orbis
         run: |
