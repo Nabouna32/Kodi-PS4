@@ -1,7 +1,9 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -79,7 +79,6 @@
+@@ -76,5 +76,2 @@
+-# Increased minimum to 2.8.5 to support GNUInstallDirs. Set policy
+-# CMP0026 to avoid warnings for the use of LOCATION in GET_TARGET_PROPERTY.
+-
++
  CMAKE_MINIMUM_REQUIRED(VERSION 2.8.5)
 -CMAKE_POLICY(SET CMP0026 OLD)
- 
- # For FindReadline.cmake. This was changed to allow setting CMAKE_MODULE_PATH

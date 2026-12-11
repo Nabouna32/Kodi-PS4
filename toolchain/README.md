@@ -258,4 +258,13 @@ La recette Kodi Omega 21.3 verrouille LZO2 2.10 dans le fichier upstream/kodi/to
 
 Seuls liblzo2.a et les headers publics include/lzo/*.h sont installés dans build/deps-orbis/. Cette installation ciblée évite de déployer les exécutables d'exemple que le CMake amont inclut dans sa règle install. Le script vérifie les symboles publics, l'absence d'objets SDK dans l'archive, puis vérifie avec find_path/find_library les mêmes noms, suffixes et chemins que le module Kodi FindLzo2.cmake, dans un smoke CMake/Ninja lié en ELF Orbis. Ce smoke reste autonome, car la CI construit les dépendances avant de récupérer le clone Kodi ; la configuration CMake locale de Kodi a ensuite confirmé la détection par son vrai FindLzo2.cmake.
 
-La configuration CMake réelle de Kodi détecte désormais LZO2 2.10 depuis le préfixe cible. Le blocage obligatoire suivant est PCRE (PCRE_LIBRARY et PCRE_INCLUDE_DIR absents). Ninja Kodi n'a pas été lancé ; aucune exécution sur PS4 réelle.
+La configuration CMake réelle de Kodi détecte désormais LZO2 2.10 puis PCRE 8.45 depuis le préfixe cible. Le blocage obligatoire suivant est RapidJSON (RAPIDJSON_INCLUDE_DIRS et RapidJSON_VERSION absents). Ninja Kodi n'a pas été lancé ; aucune exécution sur PS4 réelle.
+
+
+## PCRE 8.45 Orbis
+
+La recette Kodi Omega 21.3 verrouille PCRE 8.45 dans pcre-8.45.lock, avec l’archive pcre-8.45.tar.bz2 de mirrors.kodi.tv et son SHA-512. Le script scripts/build-pcre-orbis.sh reprend les patches CMake de la recette Kodi ainsi que jit_aarch64.patch, puis construit PCRE 8 statiquement pour x86_64-pc-freebsd12-elf avec Clang 22.1.2 et CMake/Ninja hôtes verrouillés. Les variantes PCRE16/32, C++, grep et les tests amont sont désactivés ; UTF, propriétés Unicode et JIT restent activés conformément aux besoins du portage.
+
+Le patch patches/pcre/0001-cmake4-cmp0026.patch retire la politique CMP0026 obsolète, supprimée par CMake 4. Le minimum de politique CMake 3.5 est déclaré à la configuration pour éviter de réactiver les anciennes politiques. Les patches Kodi et le patch projet sont empreintés et appliqués à une extraction propre ; le cache est associé à l’archive, aux patches, au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
+
+Le préfixe reçoit libpcre.a, libpcreposix.a, pcre.h, pcreposix.h, les fichiers CMake et pkg-config. Le smoke test vérifie les symboles publics, l’absence d’objets SDK dans l’archive, la recherche exclusive dans le préfixe cible et la liaison d’un ELF Orbis. Build local validé : libpcre.a (861 832 octets, SHA-256 56343c5a99d2394fd5888ffe8afaa85e2e4ff94ac20cf0bc93133b0b2f71e7f1). La configuration CMake réelle de Kodi détecte PCRE_LIBRARY et PCRE_INCLUDE_DIR depuis le préfixe ; le blocage obligatoire suivant est RapidJSON (RAPIDJSON_INCLUDE_DIRS et RapidJSON_VERSION absents). Ninja Kodi n’a pas été lancé et l’ELF n’a pas été exécuté sur PS4 réelle. CI vierge à valider dans la PR #78.
