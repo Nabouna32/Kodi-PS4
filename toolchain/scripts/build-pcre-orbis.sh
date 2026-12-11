@@ -37,7 +37,7 @@ PATCH="$PROJECT_ROOT/toolchain/patches/pcre/kodi"
 PROJECT_PATCH="$PROJECT_ROOT/toolchain/patches/pcre/0001-cmake4-cmp0026.patch"
 KODI_COMMIT="$(value kodi_commit)"
 LOCK_PATCH_HASH="$(value patchset_sha256)"
-PATCH_HASH="$(cd "$PATCH" && sha256sum 001-all-cmakeconfig.patch 002-all-enable_docs_pc.patch 003-all-postfix.patch 004-win-pdb.patch tvos-bitcode-fix.patch jit_aarch64.patch ios-clear_cache.patch | awk '{print $1}' | sha256sum | awk '{print $1}')"
+PATCH_HASH="$(cd "$PATCH" && sha256sum 001-all-cmakeconfig.patch 002-all-enable_docs_pc.patch 003-all-postfix.patch 004-win-pdb.patch jit_aarch64.patch | awk '{print $1}' | sha256sum | awk '{print $1}')"
 [[ "$KODI_COMMIT" == a3a448d26b8d560a65655dab2cd122994dc4e146 && "$PATCH_HASH" == "$LOCK_PATCH_HASH" ]] || { echo "PCRE Kodi patchset differs from the locked source commit." >&2; exit 1; }
 PROJECT_PATCH_HASH="$(sha256sum "$PROJECT_PATCH" | awk '{print $1}')"
 if [[ ! -f "$SRC/.project-patches-applied" ]]; then
@@ -46,7 +46,7 @@ if [[ ! -f "$SRC/.project-patches-applied" ]]; then
 fi
 [[ "$(cat "$SRC/.project-patches-applied")" == "$PROJECT_PATCH_HASH" ]] || { echo "Project PCRE patch hash mismatch." >&2; exit 1; }
 if [[ ! -f "$SRC/.patches-applied" ]]; then
-  for p in 001-all-cmakeconfig.patch 002-all-enable_docs_pc.patch 003-all-postfix.patch 004-win-pdb.patch tvos-bitcode-fix.patch jit_aarch64.patch ios-clear_cache.patch; do
+  for p in 001-all-cmakeconfig.patch 002-all-enable_docs_pc.patch 003-all-postfix.patch 004-win-pdb.patch jit_aarch64.patch; do
     patch --directory="$SRC" -p1 --forward --batch < "$PATCH/$p" | tee -a "$LOG/pcre-patches.log"
   done
   echo "$PATCH_HASH" > "$SRC/.patches-applied"
