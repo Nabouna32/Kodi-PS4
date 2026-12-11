@@ -8,9 +8,58 @@ diff --git a/cmake/platform/orbis/orbis.cmake b/cmake/platform/orbis/orbis.cmake
 new file mode 100644
 --- /dev/null
 +++ b/cmake/platform/orbis/orbis.cmake
-@@ -0,0 +1,2 @@
-+# Orbis is a console target. Rendering dependencies are added with its windowing backend.
-+# Keep this target free of the Linux GBM/DRM and FreeBSD desktop defaults.
+@@ -0,0 +1,50 @@
++# Orbis is a console target using Kodi's GLES renderer through the pinned Mesa EGL/GLES stack.
++# It does not inherit the Linux GBM/DRM or FreeBSD desktop windowing dependencies.
++set(APP_RENDER_SYSTEM gles)
++list(APPEND PLATFORM_REQUIRED_DEPS OpenGLES EGL)
++
++foreach(_required IN ITEMS
++    "${ORBIS_MESA_BUILD}/src/egl/libEGL.a"
++    "${ORBIS_MESA_BUILD}/src/mesa/glapi/es2api/libGLESv2.a"
++    "${ORBIS_MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a"
++    "${ORBIS_MESA_BUILD}/subprojects/zlib-1.3.1/libz.a"
++    "${OO_PS4_TOOLCHAIN}/include/EGL/egl.h"
++    "${OO_PS4_TOOLCHAIN}/include/GLES2/gl2.h"
++    "${ORBIS_MESA_SRC}/include/GLES3/gl3.h")
++  if(NOT EXISTS "${_required}")
++    message(FATAL_ERROR "Required Orbis Mesa graphics file is missing: ${_required}")
++  endif()
++endforeach()
++
++file(GLOB _ORBIS_GALLIUM_ARCHIVES
++  "${ORBIS_MESA_BUILD}/src/gallium/targets/dri/libgallium-*.a")
++list(LENGTH _ORBIS_GALLIUM_ARCHIVES _ORBIS_GALLIUM_ARCHIVE_COUNT)
++if(NOT _ORBIS_GALLIUM_ARCHIVE_COUNT EQUAL 1)
++  message(FATAL_ERROR
++    "Expected exactly one versioned Orbis Mesa Gallium archive, found ${_ORBIS_GALLIUM_ARCHIVE_COUNT}")
++endif()
++list(GET _ORBIS_GALLIUM_ARCHIVES 0 _ORBIS_GALLIUM_ARCHIVE)
++
++# Kodi's Find modules create the standard imported targets and HAS_GLES=3.
++# Point them at the exact artifacts and headers from the verified SDK bundle.
++set(EGL_LIBRARY "${ORBIS_MESA_BUILD}/src/egl/libEGL.a")
++set(EGL_INCLUDE_DIR "${OO_PS4_TOOLCHAIN}/include;${ORBIS_MESA_SRC}/include")
++set(OPENGLES_gl_LIBRARY "${ORBIS_MESA_BUILD}/src/mesa/glapi/es2api/libGLESv2.a")
++set(OPENGLES_INCLUDE_DIR "${OO_PS4_TOOLCHAIN}/include;${ORBIS_MESA_SRC}/include")
++set(OPENGLES3_INCLUDE_DIR "${ORBIS_MESA_SRC}/include")
++
++# EGL/GLES are static frontends; their Mesa implementation and runtime pieces
++# must follow them on Kodi's final link line.
++add_library(OrbisMesa::Gallium STATIC IMPORTED GLOBAL)
++set_target_properties(OrbisMesa::Gallium PROPERTIES
++  IMPORTED_LOCATION "${_ORBIS_GALLIUM_ARCHIVE}")
++add_library(OrbisMesa::VulkanRadeon STATIC IMPORTED GLOBAL)
++set_target_properties(OrbisMesa::VulkanRadeon PROPERTIES
++  IMPORTED_LOCATION "${ORBIS_MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a")
++add_library(OrbisMesa::Zlib STATIC IMPORTED GLOBAL)
++set_target_properties(OrbisMesa::Zlib PROPERTIES
++  IMPORTED_LOCATION "${ORBIS_MESA_BUILD}/subprojects/zlib-1.3.1/libz.a")
++list(APPEND PLATFORM_GLOBAL_TARGET_DEPS
++  OrbisMesa::Gallium
++  OrbisMesa::VulkanRadeon
++  OrbisMesa::Zlib)
+
 diff --git a/cmake/scripts/orbis/ArchSetup.cmake b/cmake/scripts/orbis/ArchSetup.cmake
 new file mode 100644
 --- /dev/null
