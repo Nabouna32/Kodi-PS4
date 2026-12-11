@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.39 | Dernière mise à jour : 2026-12-11 09:29 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2026-12-11 10:17 (Europe/Paris)
 
 ## Bundle
 
@@ -44,9 +44,9 @@ Sur un poste Ubuntu 26.04, exécuter :
 bash toolchain/scripts/install-host-tools.sh
 ```
 
-Le script installe les paquets APT exacts, télécharge CMake 4.5.1, vérifie son SHA-256, puis valide les versions réellement résolues dans le PATH. Il exporte aussi un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Les répertoires de compilation sont suffixés par cet identifiant : un cache d'une autre toolchain n'est jamais réutilisé. Les anciens caches sont retirés de l'environnement actif et les scripts recréent les répertoires correspondant à la toolchain courante. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
+Le script installe les paquets APT exacts, télécharge CMake 4.5.1 si nécessaire, vérifie son SHA-256 et l'installe durablement dans `/opt/kodi-host-tools/cmake-4.5.1-linux-x86_64/`. Il valide ensuite les versions réellement résolues dans le PATH et exporte un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Sur un runner GitHub Actions éphémère, l'installation est effectuée à chaque job ; sur le PC Ubuntu local, les outils restent installés entre les builds. Les répertoires de compilation sont suffixés par cet identifiant : un cache d'une autre toolchain n'est jamais réutilisé. Les anciens caches sont retirés de l'environnement actif et les scripts recréent les répertoires correspondant à la toolchain courante. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
 
-La CI utilise le même script d'installation sur `ubuntu-26.04`. Si l'image du runner évolue, le build échoue explicitement au lieu de basculer silencieusement vers un autre outil.
+La CI utilise le même script d'installation sur `ubuntu-26.04`. Les outils hôtes sont installés, jamais reconstruits depuis leurs sources dans le workflow. Les exécutables hôtes requis par Kodi (par exemple `flatc`) doivent être obtenus depuis un paquet ou binaire officiel précompilé, verrouillé et vérifié ; TexturePacker est un outil natif propre à Kodi et reste traité séparément. Si l'image du runner évolue, le build échoue explicitement au lieu de basculer silencieusement vers un autre outil.
 
 ## Préfixe de dépendances Orbis
 
@@ -255,9 +255,9 @@ Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1c
 
 ## FlatBuffers 23.3.3 Orbis
 
-Le verrou `flatbuffers-23.3.3.lock` reprend la recette Kodi Omega 21.3 et son SHA-512. Le script `scripts/build-flatbuffers-orbis.sh` sépare deux constructions depuis la même archive vérifiée : `flatc` est compilé et installé pour Ubuntu dans `build/kodi-host-tools/bin/flatc`, tandis que les headers sont installés pour Orbis dans `build/deps-orbis/include/flatbuffers/`. Le profil Orbis suit les options Kodi : `FLATBUFFERS_BUILD_FLATLIB=OFF`, `FLATBUFFERS_BUILD_FLATC=OFF`, tests, outils supplémentaires et bibliothèques partagées désactivés. FlatBuffers reste header-only pour la cible.
+Le verrou `flatbuffers-23.3.3.lock` reprend la recette Kodi Omega 21.3 et le SHA-512 des sources, ainsi que l'archive officielle Linux de `flatc` et son SHA-256. Le script `scripts/build-flatbuffers-orbis.sh` installe le binaire hôte précompilé dans `/opt/kodi-host-tools/flatbuffers-23.3.3/bin/flatc`, puis installe uniquement les headers pour Orbis dans `build/deps-orbis/include/flatbuffers/`. Le profil Orbis suit les options Kodi : `FLATBUFFERS_BUILD_FLATLIB=OFF`, `FLATBUFFERS_BUILD_FLATC=OFF`, tests, outils supplémentaires et bibliothèques partagées désactivés. FlatBuffers reste header-only pour la cible.
 
-La compilation de `flatc` est native et ne reçoit jamais la toolchain Orbis. `configure-kodi.sh` vérifie sa version puis transmet explicitement `FLATBUFFERS_FLATC_EXECUTABLE` à CMake : Kodi ne peut donc pas sélectionner un binaire hôte résiduel ou construire implicitement une seconde copie. La configuration des headers utilise `orbis-sdk-base.cmake` et le préfixe cible isolé. La configuration CMake réelle de Kodi a confirmé `Found FlatBuffers` dans ce préfixe ; le smoke ELF Orbis valide l'inclusion et l'usage de `FlatBufferBuilder`. Les logs et le résumé sont conservés dans `build/deps-orbis/logs/`. Aucun test sur PS4 réelle.
+`flatc` est installé depuis l'archive binaire Linux officielle de la release FlatBuffers 23.3.3, verrouillée par SHA-256 dans `flatbuffers-23.3.3.lock`. Il est installé durablement dans `/opt/kodi-host-tools/flatbuffers-23.3.3/bin/` ; aucune compilation native de FlatBuffers n'est effectuée. `configure-kodi.sh` vérifie sa version puis transmet explicitement `FLATBUFFERS_FLATC_EXECUTABLE` à CMake : Kodi ne peut donc pas sélectionner un binaire hôte résiduel ou construire implicitement une seconde copie. La configuration des headers utilise `orbis-sdk-base.cmake` et le préfixe cible isolé. La configuration CMake réelle de Kodi a confirmé `Found FlatBuffers` dans ce préfixe ; le smoke ELF Orbis valide l'inclusion et l'usage de `FlatBufferBuilder`. Les logs et le résumé sont conservés dans `build/deps-orbis/logs/`. Aucun test sur PS4 réelle.
 
 
 ## Fmt 9.1.0 Orbis

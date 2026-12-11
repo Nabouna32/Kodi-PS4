@@ -2,3 +2,6 @@ version=23.3.3
 archive=flatbuffers-23.3.3.tar.gz
 url=https://mirrors.kodi.tv/build-deps/sources/flatbuffers-23.3.3.tar.gz
 sha512=4066c94f2473c7ea16917d29a613e16f840a329089c88e0bdbdb999aef3442ba00abfd2aa92266fa9c067e399dc88e6f0ccac40dc151378857e665638e78bbf0
+flatc_archive=Linux.flatc.binary.clang++-12.zip
+flatc_url=https://github.com/google/flatbuffers/releases/download/v23.3.3/Linux.flatc.binary.clang%2B%2B-12.zip
+flatc_sha256=d9d7b79108262b2aa711b14004e46d334a525bc16bd714ec6dbf7bc82cea406b

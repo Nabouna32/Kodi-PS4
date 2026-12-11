@@ -306,7 +306,7 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-curl-orbis.sh | tee build/deps-orbis/curl.log
 
-      - name: Construire flatc hôte et installer les headers FlatBuffers Orbis
+      - name: Installer flatc hôte précompilé et les headers FlatBuffers Orbis
         run: |
           set -o pipefail
           bash toolchain/scripts/build-flatbuffers-orbis.sh | tee build/deps-orbis/flatbuffers.log

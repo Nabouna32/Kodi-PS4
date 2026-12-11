@@ -1,1 +1,2 @@
 toolchain/patches/zlib/*.patch whitespace=-blank-at-eol
+*.sh text eol=lf
