@@ -14,13 +14,17 @@ VERSION="$(lock_value version)"; ARCHIVE="$(lock_value archive)"; URL="$(lock_va
 [[ -n "$SDK_ROOT" ]] || { echo "ORBIS_SDK_BUNDLE est obligatoire." >&2; exit 2; }
 SDK_ROOT="$(realpath -e "$SDK_ROOT")"
 [[ -e "$SDK_ROOT/toolchain/orbis-sdk.cmake" && -e "$SDK_ROOT/sdk/lib/crt1.o" ]] || { echo "Bundle OrbisSDK incomplet." >&2; exit 1; }
-for tool in curl sha512sum tar cmake ninja clang++ readelf sha256sum; do command -v "$tool" >/dev/null || { echo "Outil absent : $tool" >&2; exit 2; }; done
+for tool in curl sha512sum tar cmake ninja clang++ readelf sha256sum git; do command -v "$tool" >/dev/null || { echo "Outil absent : $tool" >&2; exit 2; }; done
 DEPS_PREFIX="$(mkdir -p "$DEPS_PREFIX" && realpath -e "$DEPS_PREFIX")"
 [[ "$DEPS_PREFIX" != "$SDK_ROOT" && "$DEPS_PREFIX" != "$SDK_ROOT/"* ]] || { echo "Préfixe dépendances situé dans le SDK." >&2; exit 1; }
 export ORBIS_DEPS_PREFIX="$DEPS_PREFIX"
 bash "$SCRIPT_DIR/prepare-orbis-deps.sh"
 CACHE="$PROJECT_ROOT/build/sources"; ARCHIVE_PATH="$CACHE/$ARCHIVE"; SOURCE="$CACHE/fmt-$VERSION"
-WORK="$DEPS_PREFIX/work/fmt-orbis-$HOST_TOOLCHAIN_ID"; BUILD="$WORK/build"; SMOKE="$WORK/smoke"; LOG="$DEPS_PREFIX/logs"
+PATCH_FILE="$PROJECT_ROOT/toolchain/patches/fmt/0001-disambiguate-integral-chrono-isfinite.patch"
+[[ -s "$PATCH_FILE" ]] || { echo "Patch de compatibilité Fmt absent." >&2; exit 1; }
+PATCH_SHA256="$(sha256sum "$PATCH_FILE" | cut -d" " -f1)"
+PATCH_ID="${PATCH_SHA256:0:12}"
+WORK="$DEPS_PREFIX/work/fmt-orbis-$HOST_TOOLCHAIN_ID-$PATCH_ID"; BUILD="$WORK/build"; SMOKE="$WORK/smoke"; LOG="$DEPS_PREFIX/logs"
 mkdir -p "$CACHE" "$WORK" "$LOG"
 verify() { local actual; actual="$(sha512sum "$1" | awk '{print $1}')"; [[ "$actual" == "$SHA512" ]] || { echo "SHA-512 Fmt incorrect : $actual" >&2; return 1; }; }
 if [[ -f "$ARCHIVE_PATH" ]]; then verify "$ARCHIVE_PATH"; else
@@ -34,8 +38,18 @@ else
   [[ -s "$TEMP/CMakeLists.txt" && -s "$TEMP/include/fmt/format.h" ]] || { echo "Archive Fmt incomplète." >&2; exit 1; }
   printf '%s\n' "$SHA512" > "$TEMP/.source-sha512"; mv "$TEMP" "$SOURCE"
 fi
+PATCH_MARKER="$SOURCE/.project-patch-sha256"
+if [[ -f "$PATCH_MARKER" ]]; then
+  [[ "$(cat "$PATCH_MARKER")" == "$PATCH_SHA256" ]] || { echo "Empreinte du patch Fmt différente." >&2; exit 1; }
+  git -C "$PROJECT_ROOT" apply --reverse --check --directory="build/sources/fmt-$VERSION" "$PATCH_FILE"
+else
+  git -C "$PROJECT_ROOT" apply --check --directory="build/sources/fmt-$VERSION" "$PATCH_FILE"
+  git -C "$PROJECT_ROOT" apply --directory="build/sources/fmt-$VERSION" "$PATCH_FILE"
+  printf "%s\n" "$PATCH_SHA256" > "$PATCH_MARKER"
+fi
 INPUTS="$WORK/build-inputs.txt"; EXPECTED="source=$SOURCE
 sha512=$SHA512
+patch_sha256=$PATCH_SHA256
 sdk=$SDK_ROOT
 prefix=$DEPS_PREFIX
 host_toolchain=$HOST_TOOLCHAIN_ID"
