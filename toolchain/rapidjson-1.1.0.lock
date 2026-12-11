@@ -1,0 +1,6 @@
+version=1.1.0
+archive=rapidjson-1.1.0.tar.gz
+url=https://mirrors.kodi.tv/build-deps/sources/rapidjson-1.1.0.tar.gz
+sha512=2e82a4bddcd6c4669541f5945c2d240fb1b4fdd6e239200246d3dd50ce98733f0a4f6d3daa56f865d8c88779c036099c52a9ae85d47ad263686b68a88d832dff
+patchset_sha256=06432a8c624340da789bba2adf9140fa343746ffdaf5475ca70bde3d5caec798
+kodi_commit=a3a448d26b8d560a65655dab2cd122994dc4e146
