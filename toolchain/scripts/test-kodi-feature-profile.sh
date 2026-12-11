@@ -35,7 +35,6 @@ fi
 
 REQUIRED_INTERNAL=(
   ENABLE_INTERNAL_FLATBUFFERS
-  ENABLE_INTERNAL_FMT
   ENABLE_INTERNAL_SPDLOG
   ENABLE_INTERNAL_RapidJSON
   ENABLE_INTERNAL_TAGLIB
@@ -48,6 +47,16 @@ for option in "${REQUIRED_INTERNAL[@]}"; do
     exit 1
   fi
 done
+REQUIRED_EXTERNAL=(
+  ENABLE_INTERNAL_FMT
+  ENABLE_INTERNAL_FSTRCMP
+)
+for option in "${REQUIRED_EXTERNAL[@]}"; do
+  if ! grep -Eq -- "-D${option}(:BOOL)?=OFF" "$CONFIGURE_SCRIPT"; then
+    printf 'Erreur : dépendance externe attendue non désactivée en interne : %s\n' "$option" >&2
+    exit 1
+  fi
+done
 if grep -Eq -- '-DENABLE_INTERNAL_PCRE(:BOOL)?=' "$CONFIGURE_SCRIPT"; then
   printf 'Erreur : PCRE doit rester sur la recette externe validée pour CMake 4.5.1.\n' >&2
   exit 1
@@ -55,4 +64,4 @@ fi
 
 printf 'Profil fonctionnel Kodi inchangé par rapport à %s.\n' "$BASE_REF"
 printf 'Dépendances internes Orbis attendues : %s\n' "${REQUIRED_INTERNAL[*]}"
-printf 'Fstrcmp et PCRE : recettes externes conservées.\n'
+printf 'Fmt, Fstrcmp et PCRE : recettes externes conservées.\n'
