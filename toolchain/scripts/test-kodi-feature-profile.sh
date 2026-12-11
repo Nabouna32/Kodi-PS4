@@ -14,6 +14,24 @@ if ! git -C "$PROJECT_ROOT" rev-parse --verify "${BASE_REF}^{commit}" >/dev/null
   exit 1
 fi
 
+assert_lf_file() {
+  local file="$1"
+  if LC_ALL=C grep -q $'\r' "$file"; then
+    printf 'Erreur : fichier de contrôle en CRLF ; LF requis : %s\n' "$file" >&2
+    exit 1
+  fi
+}
+
+for lock_file in "$PROJECT_ROOT"/toolchain/*.lock; do
+  assert_lf_file "$lock_file"
+done
+for script_file in "$PROJECT_ROOT"/toolchain/scripts/*.sh; do
+  assert_lf_file "$script_file"
+done
+while IFS= read -r -d '' patch_file; do
+  assert_lf_file "$patch_file"
+done < <(find "$PROJECT_ROOT/toolchain/patches" -type f -name '*.patch' -print0)
+
 extract_feature_options() {
   local options
   options="$(grep -Eo -- '-DENABLE_[[:alnum:]_]+(:BOOL)?=(ON|OFF)' | \
