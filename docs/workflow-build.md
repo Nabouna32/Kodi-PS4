@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.33 | Dernière mise à jour : 2026-12-11 15:00 (Europe/Paris)
+> Version : 2.34 | Dernière mise à jour : 2026-12-11 15:30 (Europe/Paris)
 
 ## Objectif
 
@@ -67,11 +67,11 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 Le workflow `Kodi Platform Prerequisites` s'exécute sur Ubuntu 26.04. Il verrouille les outils hôtes, vérifie le bundle OrbisSDK, prépare le préfixe et le cross-file Meson, exécute les smoke tests ABI/isolation, reconstruit les dépendances externes et vérifie/applique le patch Kodi sur le commit amont verrouillé. Il exécute aussi `test-kodi-feature-profile.sh` : les options fonctionnelles non internes doivent rester identiques à `main`, tandis que les options internes attendues sont contrôlées explicitement.
 
-La configuration CMake complète de Kodi n'est pas encore validée en CI : le job prépare le checkout et TexturePacker, mais ne lance pas `configure-kodi.sh configure` ni Ninja Kodi. Le test local normal `configure-kodi.sh configure`, avec le vrai préfixe, trouve désormais SQLite3 3.39.4 dans `build/deps-orbis/lib/libsqlite3.a` et franchit ce blocage. Il s'arrête maintenant sur `TINYXML_LIBRARY` et `TINYXML_INCLUDE_DIR` absents ; ce nouveau blocage TinyXML 2.6.2_2 est isolé dans l'issue #97. Le warning `gate=unproven` de l'OrbisSDK est un faux positif de détection dans `orbis-sdk.cmake` (#98). Aucun `build.ninja` Kodi n'est produit et aucun build Ninja Kodi n'a été lancé.
+La configuration CMake réelle de Kodi réussit maintenant localement avec le préfixe externe : SQLite3 3.39.4 et TinyXML 2.6.2_2 sont détectés depuis `build/deps-orbis/`, et `build/kodi/build.ninja` est généré. La CI construit les dépendances et TexturePacker, mais ne lance pas encore `configure-kodi.sh configure` ni Ninja Kodi. Le build Ninja complet n'a pas été lancé : le graphe planifie encore la recette interne Fstrcmp (`ENABLE_INTERNAL_FSTRCMP=ON`) alors que la recette externe Fstrcmp est déjà installée ; la décision #99 doit être tranchée avant de lancer ce graphe et d'exécuter inutilement les deux voies. Le warning `gate=unproven` de l'OrbisSDK reste un faux positif de détection dans `orbis-sdk.cmake` (#98).
 
 Un banc d'essai CMake séparé a utilisé des placeholders explicitement réservés à SQLite3 et TinyXML historique pour générer les ExternalProjects internes, sans jamais les lier à Kodi. Il a compilé neuf archives statiques Orbis : Fstrcmp, Udfread, DVDRead, DVDNav, Fmt, Spdlog, TinyXML2, CrossGUID et TagLib. FlatBuffers et RapidJSON ont également franchi leurs étapes d'installation de headers. Les objets des neuf archives ont été vérifiés ELF64 x86-64 avec OS/ABI FreeBSD ; aucun objet CRT ou archive système n'est incorporé. Ce banc d'essai valide les recettes internes, pas Kodi. Le configure Kodi réel trouve maintenant SQLite3 depuis le préfixe externe ; le placeholder SQLite3 du banc interne ne sert qu'à générer les ExternalProjects.
 
-PCRE 8.45 reste externe et est trouvé depuis le préfixe Orbis. La configuration réelle trouve également RapidJSON et SQLite3 3.39.4 depuis le préfixe avant de s'arrêter sur TinyXML 2.6.2_2 (#97). Deux avertissements préexistants restent visibles : `dav1d` absent signifie que l'FFmpeg interne n'inclut pas AV1 ; la version `libcdio++` ne correspond pas à `libcdio` 0.80 et le binding C++ n'est pas utilisé. Le profil de cette PR ne modifie aucun de ces choix ni les options fonctionnelles existantes. `ENABLE_XSLT=OFF` est déjà présent sur `main` : cette PR le conserve ; son activation demande un chantier distinct.
+PCRE 8.45 reste externe et est trouvé depuis le préfixe Orbis. La configuration réelle détecte également RapidJSON, SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe ; le configure complet réussit et génère build.ninja. Le build Ninja attend la décision #99 sur Fstrcmp interne/externe. Deux avertissements préexistants restent visibles : `dav1d` absent signifie que l'FFmpeg interne n'inclut pas AV1 ; la version `libcdio++` ne correspond pas à `libcdio` 0.80 et le binding C++ n'est pas utilisé. Le profil de cette PR ne modifie aucun de ces choix ni les options fonctionnelles existantes. `ENABLE_XSLT=OFF` est déjà présent sur `main` : cette PR le conserve ; son activation demande un chantier distinct.
 
 ## RapidJSON 1.1.0 Orbis
 
@@ -81,7 +81,7 @@ Trois patches de la recette Kodi sont versionnés dans toolchain/patches/rapidjs
 
 Le smoke C++ reprend les API SAX rapidjson::Reader et rapidjson::Writer utilisées par Kodi dans JSONVariantParser.cpp et JSONVariantWriter.cpp. Il vérifie la détection exacte de RapidJSON 1.1.0 par find_package(CONFIG), compile et lie un ELF Orbis contrôlé avec readelf. Le test ne lance pas l’ELF sur PS4 réelle.
 
-Le smoke RapidJSON valide les headers et les API SAX dans un ELF Orbis. Le banc d’essai CMake interne a également installé ses headers. La configuration CMake réelle de Kodi trouve RapidJSON 1.1.0 dans le préfixe externe, puis s’arrête sur TinyXML 2.6.2_2 absent (issue #97), après détection de SQLite3 3.39.4 ; Ninja Kodi n’a pas été lancé.
+Le smoke RapidJSON valide les headers et les API SAX dans un ELF Orbis. Le banc d’essai CMake interne a également installé ses headers. La configuration réelle Kodi trouve RapidJSON 1.1.0, SQLite3 3.39.4 et TinyXML 2.6.2_2 dans le préfixe externe ; le configure complet réussit. Ninja Kodi n’a pas été lancé, en attente de la décision #99 sur Fstrcmp.
 
 ## Cache CI des dépendances Orbis
 
@@ -100,7 +100,15 @@ Le premier cache restauré a révélé une vérification trop stricte du type CM
 
 La recette externe reproduit les patches et options du Makefile Kodi Omega 21.3. Elle installe uniquement la bibliothèque statique et les headers dans le préfixe Orbis, avec un fichier sqlite3.pc utilisé par FindSqlite3.cmake. Le smoke CMake vérifie la version exacte, les API de requête et de métadonnées de colonnes, et lie un ELF Orbis sans l'exécuter sur Linux ni sur PS4 réelle.
 
-Le build local est réussi : `libsqlite3.a` est installée (2 122 344 octets, SHA-256 `c9e75a3a57c1ba3b66560bc92faa1a38c2f0b496db8d76e5545b0521aa83458d`) et le smoke ELF est lié (SHA-256 `86e110f74a621ff4ef555fef23c9e316154ea7472c1e2f4b6233d6515ec36798`). La configuration réelle Kodi détecte Sqlite3 3.39.4 dans `build/deps-orbis/`. Le blocage courant est désormais TinyXML 2.6.2_2 (TINYXML_LIBRARY, TINYXML_INCLUDE_DIR), suivi dans l'issue #97.
+Le build local est réussi : `libsqlite3.a` est installée (2 122 344 octets, SHA-256 `c9e75a3a57c1ba3b66560bc92faa1a38c2f0b496db8d76e5545b0521aa83458d`) et le smoke ELF est lié (SHA-256 `86e110f74a621ff4ef555fef23c9e316154ea7472c1e2f4b6233d6515ec36798`). La configuration réelle Kodi détecte SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis `build/deps-orbis/` et réussit entièrement. Le build Ninja attend l'arbitrage #99 sur Fstrcmp.
+
+## TinyXML 2.6.2_2 Orbis
+
+La recette Kodi Omega 21.3 fixe TinyXML 2.6.2_2 dans `toolchain/tinyxml-2.6.2_2.lock`, avec l’archive `tinyxml-2.6.2_2.tar.gz` et son SHA-512. Le suffixe `_2` est la révision de packaging Kodi ; `configure.ac` et `tinyxml.pc` annoncent la version bibliothèque `2.6.2`. Le script `toolchain/scripts/build-tinyxml-orbis.sh` suit le Makefile Kodi : `autoreconf -vif`, configuration croisée avec `--disable-shared`, puis compilation et installation de `src/` uniquement. Le programme hôte `xmltest` et les tests amont ne sont pas construits.
+
+Les flags C++ suivent l’ordre du bundle Orbis : libc++ avant orbis-compat, puis les headers C du SDK, avec `orbis_prefix.h` pré-inclus et `-fshort-wchar`. Le cache de travail est lié au SDK, à `HOST_TOOLCHAIN_ID`, au verrou et à l’empreinte de la recette ; aucun cache incompatible n’est supprimé automatiquement. Le smoke CMake/Ninja utilise pkg-config, parse un document XML et lie un ELF Orbis. L’archive statique contient les quatre objets TinyXML attendus, vérifiés ELF64 FreeBSD ; l’exécutable smoke est contrôlé comme ELF64 avec `libkernel.so`, sans être exécuté sur PC ni PS4.
+
+La configuration réelle Kodi a confirmé `TINYXML_LIBRARY` et `TINYXML_INCLUDE_DIR` dans `build/deps-orbis/` via le vrai `FindTinyXML.cmake`. Le configure complet réussit et génère `build/kodi/build.ninja`. Le build Ninja reste suspendu à la décision humaine #99 sur Fstrcmp interne/externe, car le graphe planifie encore la recette interne alors qu’une archive externe existe.
 
 ## Références
 

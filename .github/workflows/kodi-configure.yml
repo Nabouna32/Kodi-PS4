@@ -73,6 +73,9 @@ on:
       - 'toolchain/sqlite-3.39.4.lock'
       - 'toolchain/patches/sqlite3/**'
       - 'toolchain/tests/sqlite3-orbis-smoke/**'
+      - 'toolchain/scripts/build-tinyxml-orbis.sh'
+      - 'toolchain/tinyxml-2.6.2_2.lock'
+      - 'toolchain/tests/tinyxml-orbis-smoke/**'
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
       - 'toolchain/scripts/build-rapidjson-orbis.sh'
@@ -172,6 +175,9 @@ on:
       - 'toolchain/sqlite-3.39.4.lock'
       - 'toolchain/patches/sqlite3/**'
       - 'toolchain/tests/sqlite3-orbis-smoke/**'
+      - 'toolchain/scripts/build-tinyxml-orbis.sh'
+      - 'toolchain/tinyxml-2.6.2_2.lock'
+      - 'toolchain/tests/tinyxml-orbis-smoke/**'
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
       - 'toolchain/scripts/build-rapidjson-orbis.sh'
@@ -368,6 +374,11 @@ jobs:
         run: |
           set -o pipefail
           bash toolchain/scripts/build-sqlite3-orbis.sh | tee build/deps-orbis/sqlite3.log
+
+      - name: Construire TinyXML 2.6.2_2 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-tinyxml-orbis.sh | tee build/deps-orbis/tinyxml.log
 
       - name: Construire RapidJSON 1.1.0 Orbis
         run: |
