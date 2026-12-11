@@ -1,6 +1,6 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.10 | Dernière mise à jour : 2026-12-11 05:43 (Europe/Paris)
+> Version : 2.11 | Dernière mise à jour : 2026-12-11 06:00 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
@@ -15,7 +15,7 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 - 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
 - 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
 - 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
-- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Curl 8.10.0, OpenSSL 3.5.10, nghttp2 1.46.0, zlib 1.3, FlatBuffers 23.3.3, LZO2 2.10 et PCRE 8.45 sont compilés, installés et liés dans des smoke ELF Orbis. `flatc` est un outil Ubuntu ; ses headers sont ceux de la cible Orbis. CMake Kodi détecte maintenant PCRE 8.45 ; le blocage suivant est RapidJSON (RAPIDJSON_INCLUDE_DIRS et RapidJSON_VERSION absents).
+- 🧪 **Validation actuelle :** toolchain, isolation des dépendances et bibliothèques cibles sont vérifiées par des builds et smoke tests dédiés. Curl 8.10.0, OpenSSL 3.5.10, nghttp2 1.46.0, zlib 1.3, FlatBuffers 23.3.3, LZO2 2.10 et PCRE 8.45 (C, C++ et POSIX) sont compilés, installés et liés dans des smoke ELF Orbis. `flatc` est un outil Ubuntu ; ses headers sont ceux de la cible Orbis. CMake Kodi détecte maintenant PCRE 8.45 ; le blocage suivant est RapidJSON (RAPIDJSON_INCLUDE_DIRS et RapidJSON_VERSION absents).
 - 🚧 **À faire :** terminer la chaîne de dépendances, obtenir une configuration CMake Kodi complète, compiler Kodi, puis développer le backend console (affichage, rendu, entrées, audio).
 
 ## 🟡 État d'avancement
