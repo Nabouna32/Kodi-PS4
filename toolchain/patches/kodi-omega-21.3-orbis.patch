@@ -391,3 +391,43 @@ diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
 @@ -58 +65,2 @@
    set(LINKER_FLAGS ${CMAKE_EXE_LINKER_FLAGS})
 +  string(APPEND LINKER_FLAGS " ${CMAKE_C_STANDARD_LIBRARIES}")
+diff --git a/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp b/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
+index db34717a56..97fbbdeede 100644
+--- a/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
++++ b/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
+@@ -1327 +1327 @@ extern "C"
+-#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID) || defined(TARGET_ORBIS)
+@@ -1487 +1487 @@ extern "C"
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID) || defined(TARGET_ORBIS)
+@@ -1501,0 +1502,3 @@ extern "C"
++#elif defined(TARGET_ORBIS)
++      *pos = {};
++      pos->__lldata = pFile->GetPosition();
+@@ -1517,0 +1521,2 @@ extern "C"
++#elif defined(TARGET_ORBIS)
++      if (dll_lseeki64(fd, pos->__lldata, SEEK_SET) >= 0)
+@@ -1539 +1544 @@ extern "C"
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID) || defined(TARGET_ORBIS)
+diff --git a/xbmc/cores/DllLoader/exports/emu_msvcrt.h b/xbmc/cores/DllLoader/exports/emu_msvcrt.h
+index cee233b349..dea1b82fc0 100644
+--- a/xbmc/cores/DllLoader/exports/emu_msvcrt.h
++++ b/xbmc/cores/DllLoader/exports/emu_msvcrt.h
+@@ -20 +20 @@
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID) || defined(TARGET_ORBIS)
+@@ -26,0 +27,5 @@ typedef fpos_t fpos64_t;
++#if defined(TARGET_ORBIS)
++static_assert(sizeof(off_t) == sizeof(int64_t), "Orbis off_t must remain 64-bit");
++static_assert(sizeof(fpos_t) >= sizeof(int64_t), "Orbis fpos_t must hold a 64-bit file position");
++#endif
++
+diff --git a/xbmc/platform/posix/PlatformDefs.h b/xbmc/platform/posix/PlatformDefs.h
+index e6e59fe4cc..14e3235244 100644
+--- a/xbmc/platform/posix/PlatformDefs.h
++++ b/xbmc/platform/posix/PlatformDefs.h
+@@ -108 +108 @@ typedef int (*LPTHREAD_START_ROUTINE)(void *);
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ORBIS)
