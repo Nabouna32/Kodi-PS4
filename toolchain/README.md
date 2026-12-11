@@ -76,13 +76,15 @@ Meson 1.10.1, Python 3.14.4, pkg-config 2.5.1 et GNU Make 4.4.1 sont vérifiés 
 
 ## Stratégie CMake interne Kodi 21.3 pour Orbis
 
-Le profil `configure-kodi.sh` active les recettes internes Kodi pour FlatBuffers, Fmt, Spdlog, Fstrcmp, RapidJSON, TagLib, TinyXML2 et Udfread. CrossGUID, DVDRead et DVDNav utilisent également leurs modules internes. `flatc` reste un outil Ubuntu ; seuls les headers FlatBuffers ciblent Orbis.
+Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, RapidJSON, TagLib, TinyXML2 et Udfread. FlatBuffers (headers), Fmt, Fstrcmp et PCRE utilisent leurs recettes externes Orbis verrouillées. CrossGUID, DVDRead et DVDNav utilisent également leurs modules internes. `flatc` reste un outil Ubuntu ; seuls les headers FlatBuffers ciblent Orbis.
 
 | Composant | Stratégie Orbis | Adaptation vérifiée |
 | --- | --- | --- |
-| Fmt / Spdlog | ExternalProject CMake, archives statiques | Propagation explicite du SDK et du préfixe cible aux sous-projets |
-| FlatBuffers / RapidJSON | Headers cible ; outils hôtes séparés | Installation des headers/configs ; `flatc` reste natif |
-| Fstrcmp | Autotools interne | Copie de `lib/.libs/libfstrcmp.a` seulement ; le `.so` n'est pas installé |
+| Fmt | Recette externe Orbis 9.1.0 | Archive statique, headers et config CMake dans le préfixe ; sélection externe par le profil Orbis |
+| Spdlog | ExternalProject CMake interne, archive statique | Propagation explicite du SDK et du préfixe cible au sous-projet |
+| FlatBuffers | Headers externes Orbis ; `flatc` hôte séparé | Headers 23.3.3 dans le préfixe ; `flatc` officiel précompilé |
+| RapidJSON | Headers cible | Installation externe des headers/config CMake ; bascule du profil à faire |
+| Fstrcmp | Recette externe Orbis 0.7.D001 | Archive statique et headers dans le préfixe ; sélection externe par le profil Orbis |
 | TagLib / TinyXML2 | ExternalProject CMake | TinyXML2 utilise `fseeko`/`ftello`, disponibles dans la libc Orbis |
 | CrossGUID | ExternalProject CMake | UUID v4 par `getentropy()` ; aucune dépendance `libuuid` |
 | Udfread | Autotools interne | `ENABLE_UDFREAD=AUTO` résout à `Yes` ; bibliothèque/headers installés, `udfls` omis |
@@ -93,7 +95,7 @@ Le profil `configure-kodi.sh` active les recettes internes Kodi pour FlatBuffers
 
 Les tests Autotools de configuration reçoivent les options de lien du SDK. La construction des archives est ensuite lancée avec `LDFLAGS=` pour ne pas imbriquer `crt1.o` ou `liborbis-compat.a` dans une archive statique. Les exécutables d'exemple non consommés par Kodi ne sont pas construits. Les bibliothèques installées sont contrôlées par `llvm-ar` et leurs objets par `llvm-readelf` ; la vérification locale a confirmé ELF64 x86-64 avec OS/ABI FreeBSD pour les neuf archives internes.
 
-Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel trouve SQLite3 3.39.4 et TinyXML 2.6.2_2 dans le préfixe externe et termine avec succès ; `build/kodi/build.ninja` est généré. Le build Ninja complet attend la décision #99 sur la recette interne Fstrcmp encore planifiée en parallèle de la recette externe. L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
+Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel trouve SQLite3 3.39.4 et TinyXML 2.6.2_2 dans le préfixe externe et termine avec succès ; `build/kodi/build.ninja` est généré. Fstrcmp et Fmt utilisent maintenant les recettes externes dans le profil Orbis ; FlatBuffers (headers) bascule vers le préfixe externe dans la PR liée à #104. La validation Ninja complète attend la fin de la bascule RapidJSON. L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
 
 ## zlib Orbis
 
@@ -251,27 +253,27 @@ Deux patches versionnés sont appliqués à une copie propre des sources : 0001-
 
 Le script construit et installe uniquement libcurl.a, les headers publics et libcurl.pc. Les options de lien du SDK servent aux tests configure ; les objets liborbis-compat.a et crt1.o ne sont jamais incorporés dans l'archive Curl. Le contrôle pkg-config exige les dépendances statiques transitives -lssl, -lcrypto, -lnghttp2 et -lz. Le smoke CMake utilise FindCURL, FindOpenSSL et FindZLIB, vérifie l'origine de toutes les archives et headers dans le préfixe, puis lie Curl/TLS/HTTP2/zlib dans un ELF Orbis vérifié avec readelf. Il ne lance pas l'ELF sur PS4 réelle.
 
-Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1cf989f56bf28b51945fdda58c861ae14ad2df961f642). La configuration réelle Kodi détecte Curl 8.10.0, FlatBuffers 23.3.3, SQLite3 3.39.4 et TinyXML 2.6.2_2 ; le configure complet réussit. Le build Ninja attend la décision #99 sur Fstrcmp interne/externe. La CI Ubuntu 26.04 reconstruit Curl après OpenSSL et nghttp2 et publie les journaux et le résumé.
+Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1cf989f56bf28b51945fdda58c861ae14ad2df961f642). La configuration réelle Kodi détecte Curl 8.10.0, FlatBuffers 23.3.3, SQLite3 3.39.4 et TinyXML 2.6.2_2 ; le configure complet réussit. La sélection des headers FlatBuffers externes par le profil est suivie dans #104. La CI Ubuntu 26.04 reconstruit Curl après OpenSSL et nghttp2 et publie les journaux et le résumé.
 
 ## FlatBuffers 23.3.3 Orbis
 
 Le verrou `flatbuffers-23.3.3.lock` reprend la recette Kodi Omega 21.3 et le SHA-512 des sources, ainsi que l'archive officielle Linux de `flatc` et son SHA-256. Le script `scripts/build-flatbuffers-orbis.sh` installe le binaire hôte précompilé dans `/opt/kodi-host-tools/flatbuffers-23.3.3/bin/flatc`, puis installe uniquement les headers pour Orbis dans `build/deps-orbis/include/flatbuffers/`. Le profil Orbis suit les options Kodi : `FLATBUFFERS_BUILD_FLATLIB=OFF`, `FLATBUFFERS_BUILD_FLATC=OFF`, tests, outils supplémentaires et bibliothèques partagées désactivés. FlatBuffers reste header-only pour la cible.
 
-`flatc` est installé depuis l'archive binaire Linux officielle de la release FlatBuffers 23.3.3, verrouillée par SHA-256 dans `flatbuffers-23.3.3.lock`. Il est installé durablement dans `/opt/kodi-host-tools/flatbuffers-23.3.3/bin/` ; aucune compilation native de FlatBuffers n'est effectuée. `configure-kodi.sh` vérifie sa version puis transmet explicitement `FLATBUFFERS_FLATC_EXECUTABLE` à CMake : Kodi ne peut donc pas sélectionner un binaire hôte résiduel ou construire implicitement une seconde copie. La configuration des headers utilise `orbis-sdk-base.cmake` et le préfixe cible isolé. La configuration CMake réelle de Kodi a confirmé `Found FlatBuffers` dans ce préfixe ; le smoke ELF Orbis valide l'inclusion et l'usage de `FlatBufferBuilder`. Les logs et le résumé sont conservés dans `build/deps-orbis/logs/`. Aucun test sur PS4 réelle.
+`flatc` est installé depuis l'archive binaire Linux officielle de la release FlatBuffers 23.3.3, verrouillée par SHA-256 dans `flatbuffers-23.3.3.lock`. Il est installé durablement dans `/opt/kodi-host-tools/flatbuffers-23.3.3/bin/` ; aucune compilation native de FlatBuffers n'est effectuée. `configure-kodi.sh` vérifie sa version puis transmet explicitement `FLATBUFFERS_FLATC_EXECUTABLE` à CMake : Kodi ne peut donc pas sélectionner un binaire hôte résiduel ou construire implicitement une seconde copie. La configuration des headers utilise `orbis-sdk-base.cmake` et le préfixe cible isolé. La recette externe smoke-teste l'inclusion et l'usage de `FlatBufferBuilder` en ELF Orbis. La bascule du profil Kodi vers ces headers externes est suivie dans l'issue #104 ; le `flatc` hôte reste fourni séparément. Les logs et le résumé sont conservés dans `build/deps-orbis/logs/`. Aucun test sur PS4 réelle.
 
 
 ## Fmt 9.1.0 Orbis
 
 La recette Kodi Omega 21.3 verrouille Fmt 9.1.0 dans upstream/kodi/tools/depends/target/fmt/FMT-VERSION, avec l'archive fmt-9.1.0.tar.gz et son SHA-512. Le script scripts/build-fmt-orbis.sh construit la bibliothèque statique pour Orbis avec C++17, extensions C++ désactivées, documentation/tests désactivés et installation activée, comme dans le Makefile Kodi. Les sources sont conservées dans build/sources/ après vérification SHA-512 ; le cache est associé au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
 
-Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. Historique d'intégration : CMake Kodi a confirmé Fmt 9.1.0 depuis le préfixe externe. Le profil actuel active aussi la recette interne Fmt/Spdlog ; l'état courant de la configuration Kodi est documenté dans docs/workflow-build.md.
+Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. Le profil Orbis désactive `ENABLE_INTERNAL_FMT` et consomme la recette externe 9.1.0 depuis le préfixe ; Spdlog reste interne. La CI valide la recette externe et le profil. Le configure CMake réel puis le lien Kodi final restent à confirmer après les bascules ciblées restantes.
 
 
 ## Fstrcmp 0.7.D001 Orbis
 
 La recette Kodi Omega 21.3 verrouille Fstrcmp 0.7.D001 dans upstream/kodi/tools/depends/target/fstrcmp/FSTRCMP-VERSION. Le script scripts/build-fstrcmp-orbis.sh vérifie l'archive et son SHA-512, régénère les fichiers Autotools, puis construit lib/libfstrcmp.la pour x86_64-pc-freebsd12-elf. Le LDFLAGS=-static appliqué à l'étape Makefile est essentiel : le libtool générique hôte tente sinon une liaison partagée et peut incorporer à tort des objets du SDK dans l'archive. La bibliothèque statique est construite avec les objets Orbis seulement ; les liens de configuration Autotools utilisent séparément les paramètres de l'OrbisSDK.
 
-La recette externe installe l'archive statique et ses headers. Dans le module CMake interne Kodi, libfstrcmp.a est copiée depuis lib/.libs/ vers le préfixe du sous-projet ; le .so éventuellement produit dans le répertoire de travail n'est pas installé. Le build interne écrase LDFLAGS pendant la création de l'archive pour ne pas y incorporer les objets du SDK. L'état CMake courant est documenté dans docs/workflow-build.md.
+La recette externe installe l'archive statique et ses headers. Le profil Orbis désactive `ENABLE_INTERNAL_FSTRCMP` et consomme cette recette externe. La sélection effective au configure puis la liaison finale Kodi restent à confirmer dans le graphe d'intégration complet.
 
 ## LZO2 2.10 Orbis
 
