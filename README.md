@@ -1,6 +1,6 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.11 | Dernière mise à jour : 2026-12-11 06:00 (Europe/Paris)
+> Version : 2.12 | Dernière mise à jour : 2026-12-11 06:12 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**

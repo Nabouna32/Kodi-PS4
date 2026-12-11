@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.27 | Dernière mise à jour : 2026-12-11 06:00 (Europe/Paris)
+> Version : 2.28 | Dernière mise à jour : 2026-12-11 06:12 (Europe/Paris)
 
 ## Objectif
 
