@@ -50,6 +50,7 @@ REQUIRED_EXTERNAL=(
   ENABLE_INTERNAL_FMT
   ENABLE_INTERNAL_FSTRCMP
   ENABLE_INTERNAL_RapidJSON
+  ENABLE_INTERNAL_PCRE
 )
 for option in "${REQUIRED_EXTERNAL[@]}"; do
   if ! grep -Eq -- "-D${option}(:BOOL)?=OFF" "$CONFIGURE_SCRIPT"; then
@@ -57,11 +58,7 @@ for option in "${REQUIRED_EXTERNAL[@]}"; do
     exit 1
   fi
 done
-if grep -Eq -- '-DENABLE_INTERNAL_PCRE(:BOOL)?=' "$CONFIGURE_SCRIPT"; then
-  printf 'Erreur : PCRE doit rester sur la recette externe validée pour CMake 4.5.1.\n' >&2
-  exit 1
-fi
 
 printf 'Profil fonctionnel Kodi inchangé par rapport à %s.\n' "$BASE_REF"
 printf 'Dépendances internes Orbis attendues : %s\n' "${REQUIRED_INTERNAL[*]}"
-printf 'FlatBuffers (headers), Fmt, Fstrcmp, RapidJSON et PCRE : recettes externes conservées.\n'
+printf 'FlatBuffers (headers), Fmt, Fstrcmp, RapidJSON et PCRE : recettes externes imposées au profil Orbis.\n'
