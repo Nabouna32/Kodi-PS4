@@ -76,7 +76,7 @@ Meson 1.10.1, Python 3.14.4, pkg-config 2.5.1 et GNU Make 4.4.1 sont vérifiés 
 
 ## Stratégie CMake interne Kodi 21.3 pour Orbis
 
-Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, TagLib, TinyXML2 et Udfread. FlatBuffers (headers), Fmt, Fstrcmp, RapidJSON et PCRE utilisent leurs recettes externes Orbis verrouillées. CrossGUID, DVDRead et DVDNav utilisent également leurs modules internes. `flatc` reste un outil Ubuntu ; seuls les headers FlatBuffers ciblent Orbis.
+Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, TagLib, TinyXML2 et Udfread. FlatBuffers (headers), Fmt, Fstrcmp, RapidJSON et PCRE utilisent leurs recettes externes Orbis verrouillées ; leurs options internes sont explicitement désactivées dans le profil. CrossGUID, DVDRead et DVDNav utilisent également leurs modules internes. `flatc` reste un outil Ubuntu ; seuls les headers FlatBuffers ciblent Orbis.
 
 | Composant | Stratégie Orbis | Adaptation vérifiée |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, Tag
 | CrossGUID | ExternalProject CMake | UUID v4 par `getentropy()` ; aucune dépendance `libuuid` |
 | Udfread | Autotools interne | `ENABLE_UDFREAD=AUTO` résout à `Yes` ; bibliothèque/headers installés, `udfls` omis |
 | DVDRead / DVDNav | Autotools interne | Archives statiques ; DVDRead ne sonde pas `fstab` sur Orbis |
-| PCRE 8.45 | Recette externe conservée | Le CMake interne amont demande CMP0026=OLD, retirée par CMake 4.5.1 |
+| PCRE 8.45 | Recette externe Orbis ; `ENABLE_INTERNAL_PCRE=OFF` | Le CMake interne amont demande CMP0026=OLD, retirée par CMake 4.5.1 |
 
 `cmake/scripts/common/ModuleHelpers.cmake` transmet `ORBIS_SDK_BUNDLE_ROOT` et `ORBIS_DEPS_PREFIX` aux ExternalProjects. Pour Orbis, le `CMAKE_PREFIX_PATH` d'un sous-projet est limité à son `DEP_LOCATION` ; le préfixe externe est fourni par les racines du toolchain, sans liste hôte héritée. Les projets CMake historiques reçoivent `CMAKE_POLICY_VERSION_MINIMUM=3.5`.
 
@@ -288,7 +288,7 @@ La recette Kodi Omega 21.3 verrouille PCRE 8.45 dans pcre-8.45.lock, avec l’ar
 
 Le patch patches/pcre/0001-cmake4-cmp0026.patch retire la politique CMP0026 obsolète, supprimée par CMake 4. Le minimum de politique CMake 3.5 est déclaré à la configuration pour éviter de réactiver les anciennes politiques. Les patches Kodi et le patch projet sont empreintés et appliqués à une extraction propre ; le cache est associé à l’archive, aux patches, au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
 
-Le préfixe reçoit libpcre.a, libpcrecpp.a, libpcreposix.a et leurs headers publics, ainsi que les fichiers CMake et pkg-config installés par la recette. Le smoke C vérifie les symboles publics et lie libpcre.a ; le smoke C++ exerce pcrecpp::RE et lie libpcrecpp.a avec libpcre.a. Les trois archives sont vérifiées pour exclure les objets du SDK ; les deux exécutables sont contrôlés comme ELF Orbis avec libkernel.so. Build local validé : libpcre.a (868 760 octets, SHA-256 ca78d88ca61947d1feff0cbc6f4f79fcbd4cb1542ac79223a42aeef01a137139), libpcrecpp.a (66 944 octets) et libpcreposix.a (5 526 octets). PCRE 8.45 reste une dépendance externe du profil Kodi. La recette Orbis externe est compilée et smoke-testée ; le CMake interne PCRE 8.45 est écarté car son CMakeLists.txt demande CMP0026=OLD, supprimée par CMake 4.5.1. La configuration réelle Kodi trouve PCRE, SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe et termine avec succès. Le build Ninja attend la décision #99 sur Fstrcmp interne/externe. Voir docs/workflow-build.md.
+Le préfixe reçoit libpcre.a, libpcrecpp.a, libpcreposix.a et leurs headers publics, ainsi que les fichiers CMake et pkg-config installés par la recette. Le smoke C vérifie les symboles publics et lie libpcre.a ; le smoke C++ exerce pcrecpp::RE et lie libpcrecpp.a avec libpcre.a. Les trois archives sont vérifiées pour exclure les objets du SDK ; les deux exécutables sont contrôlés comme ELF Orbis avec libkernel.so. Build local validé : libpcre.a (868 760 octets, SHA-256 ca78d88ca61947d1feff0cbc6f4f79fcbd4cb1542ac79223a42aeef01a137139), libpcrecpp.a (66 944 octets) et libpcreposix.a (5 526 octets). PCRE 8.45 est sélectionné explicitement en externe dans le profil Orbis via `ENABLE_INTERNAL_PCRE=OFF`, pour empêcher qu'un ancien cache CMake réactive le build interne. Le CMake interne PCRE 8.45 demande CMP0026=OLD, supprimée par CMake 4.5.1. La recette externe est compilée et smoke-testée ; le configure Kodi réel doit confirmer les chemins externes et l'absence d'ExternalProject PCRE interne dans le graphe final. Voir docs/workflow-build.md.
 
 
 ## SQLite3 3.39.4 Orbis
