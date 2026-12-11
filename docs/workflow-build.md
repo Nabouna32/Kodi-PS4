@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.30 | Dernière mise à jour : 2026-12-11 10:17 (Europe/Paris)
+> Version : 2.31 | Dernière mise à jour : 2026-12-11 10:29 (Europe/Paris)
 
 ## Objectif
 
@@ -95,3 +95,13 @@ Trois patches de la recette Kodi sont versionnés dans toolchain/patches/rapidjs
 Le smoke C++ reprend les API SAX rapidjson::Reader et rapidjson::Writer utilisées par Kodi dans JSONVariantParser.cpp et JSONVariantWriter.cpp. Il vérifie la détection exacte de RapidJSON 1.1.0 par find_package(CONFIG), compile et lie un ELF Orbis contrôlé avec readelf. Le test ne lance pas l’ELF sur PS4 réelle.
 
 Le smoke RapidJSON valide les headers et les API SAX dans un ELF Orbis. Le banc d’essai CMake interne a également installé ses headers. La configuration CMake réelle de Kodi trouve RapidJSON 1.1.0 dans le préfixe externe, puis s’arrête sur SQLite3 absent (issue #82) ; Ninja Kodi n’a pas été lancé.
+
+## Cache CI des dépendances Orbis
+
+Le workflow `Kodi Platform Prerequisites` restaure et enregistre un cache GitHub Actions pour `build/sources/` et les éléments réutilisables du préfixe Orbis (`include`, `lib`, `share`, `etc`, wrapper pkg-config, cross-file Meson et `work/`). Les répertoires de logs, les artefacts de preuve, le SDK extrait, les outils hôtes et le cache CMake/Ninja de Kodi ne sont pas mis en cache.
+
+La clé `orbis-deps-v1-ubuntu-26.04-*` est calculée à partir des fichiers de verrouillage, recettes de build, préparation du préfixe, scripts d'installation/vérification des outils hôtes, patches et toolchains CMake. Une modification de ces entrées invalide le cache : aucun préfixe de restauration approximatif n'est utilisé. Les scripts de dépendances continuent de vérifier les empreintes des sources, les identités de build, les chemins du SDK/préfixe, les artefacts installés et les smoke tests Orbis ; un cache restauré ne remplace aucune validation.
+
+Les outils hôtes sont toujours installés et vérifiés sur chaque runner Ubuntu 26.04 neuf, avant la restauration du cache. Les builds CMake/Meson de dépendances réutilisent leurs répertoires `work/` lorsque leur identité verrouillée correspond. Le cache est enregistré uniquement après le succès complet du job.
+
+Pour prouver la reproductibilité sans cache, lancer manuellement `Kodi Platform Prerequisites` avec `cache_mode=no-cache`. Le mode normal `cache` est utilisé par les PR, les pushes sur `main` et les lancements manuels par défaut. Le résumé du job indique le hit/miss et la taille des données préparées ; comparer les durées des étapes et le temps total sur plusieurs exécutions avant de quantifier le gain.
