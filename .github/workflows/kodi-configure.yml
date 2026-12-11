@@ -58,6 +58,9 @@ on:
       - 'toolchain/tests/nghttp2-orbis-smoke/**'
       - 'toolchain/scripts/build-curl-orbis.sh'
       - 'toolchain/scripts/build-flatbuffers-orbis.sh'
+      - 'toolchain/scripts/build-fmt-orbis.sh'
+      - 'toolchain/fmt-9.1.0.lock'
+      - 'toolchain/tests/fmt-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
       - 'toolchain/curl-8.10.0.lock'
@@ -135,6 +138,9 @@ on:
       - 'toolchain/tests/nghttp2-orbis-smoke/**'
       - 'toolchain/scripts/build-curl-orbis.sh'
       - 'toolchain/scripts/build-flatbuffers-orbis.sh'
+      - 'toolchain/scripts/build-fmt-orbis.sh'
+      - 'toolchain/fmt-9.1.0.lock'
+      - 'toolchain/tests/fmt-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
       - 'toolchain/curl-8.10.0.lock'
@@ -268,6 +274,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-flatbuffers-orbis.sh | tee build/deps-orbis/flatbuffers.log
 
+      - name: Construire Fmt 9.1.0 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-fmt-orbis.sh | tee build/deps-orbis/fmt.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -311,6 +322,9 @@ jobs:
             build/deps-orbis/logs/nghttp2-summary.txt
             build/deps-orbis/curl.log
             build/deps-orbis/flatbuffers.log
+            build/deps-orbis/fmt.log
+            build/deps-orbis/logs/fmt-*.log
+            build/deps-orbis/logs/fmt-summary.txt
             build/deps-orbis/logs/flatbuffers-*.log
             build/deps-orbis/logs/flatbuffers-summary.txt
             build/deps-orbis/logs/curl-*.log
