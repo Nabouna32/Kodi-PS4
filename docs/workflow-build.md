@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.29 | Dernière mise à jour : 2026-12-11 09:29 (Europe/Paris)
+> Version : 2.30 | Dernière mise à jour : 2026-12-11 10:17 (Europe/Paris)
 
 ## Objectif
 
@@ -11,7 +11,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - La CI utilise un runner Ubuntu 26.04 vierge et reconstruit les étapes depuis zéro.
 - Les sources Kodi et le SDK sont épinglés et vérifiés avant utilisation.
 - Les paquets APT hôtes, dont Ninja, sont verrouillés dans `toolchain/native-tools.lock` ; CMake 4.5.1 est verrouillé par SHA-256 dans `toolchain/host-binaries.lock`.
-- Le PC et la CI utilisent Ubuntu 26.04, LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1 et Autotools verrouillés pour les dépendances Autotools. `toolchain/scripts/install-host-tools.sh` installe et vérifie ces versions ; tout écart bloque le build. L'identifiant HOST_TOOLCHAIN_ID identifie la toolchain active. Kodi conserve un cache unique dans `build/kodi/`, recréé automatiquement si l'identifiant change ; les caches incompatibles ne sont jamais réutilisés.
+- Le PC et la CI utilisent Ubuntu 26.04 et les versions hôtes verrouillées. `toolchain/scripts/install-host-tools.sh` installe les paquets APT exacts et installe CMake 4.5.1 dans `/opt/kodi-host-tools/` après vérification SHA-256. Sur GitHub Actions, cette installation est répétée sur chaque runner éphémère ; sur le PC, elle persiste entre les builds. Les outils hôtes ne sont pas reconstruits depuis leurs sources pour les besoins de Kodi. Les outils hôtes précompilés requis (dont `flatc`) doivent être fournis par des paquets ou binaires officiels verrouillés ; les outils natifs propres à Kodi comme TexturePacker restent une catégorie distincte. L'identifiant HOST_TOOLCHAIN_ID identifie la toolchain active. Kodi conserve un cache CMake/Ninja unique dans `build/kodi/`, recréé automatiquement si l'identifiant change ; ce cache n'est pas un cache d'installation des outils.
 - Les outils exécutés pendant le build Kodi sont compilés pour l'hôte ; ils ne doivent pas recevoir la toolchain Orbis.
 - Le SDK conserve `CMAKE_SYSTEM_NAME=Generic`. Kodi reçoit une identité distincte `CORE_SYSTEM_NAME=orbis` via un wrapper propre au projet.
 - Toute adaptation Kodi est un patch versionné, appliqué après vérification au commit amont exact ; le clone de référence n'est jamais édité directement.

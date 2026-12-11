@@ -71,6 +71,14 @@ Ce fichier fixe les règles de travail de tout agent ou contributeur sur ce dép
 ---
 
 ## 🎮 Spécifique Kodi PS4
+### 🖥️ Outils hôtes et bibliothèques Orbis
+
+- **Outils hôtes installés, jamais reconstruits par défaut** — Les outils de la toolchain exécutés sur Ubuntu (Clang/LLVM/LLD, CMake, Ninja, Meson, pkg-config, Python, Make, Autotools, NASM, etc.) sont installés depuis les paquets Ubuntu verrouillés ou des distributions binaires officielles épinglées et vérifiées. Ne pas les compiler depuis leurs sources dans le workflow Kodi.
+- **Runner CI éphémère** — Sur chaque runner GitHub Actions Ubuntu 26.04 neuf, installer les versions exactes au début du job avec `toolchain/scripts/install-host-tools.sh`. Le cache n'est jamais un substitut à cette installation.
+- **Poste local persistant** — Sur le PC de Benjamin, installer une fois les mêmes versions dans l'environnement Ubuntu 26.04 utilisé pour le build. Les paquets système et les outils installés dans un emplacement système versionné persistent entre les sessions ; les scripts de build vérifient ensuite leurs versions sans les reconstruire.
+- **Outils hôtes précompilés** — Pour tout exécutable requis pendant la compilation (par exemple `flatc`), rechercher d'abord un paquet ou un binaire officiel précompilé de la version compatible, avec version et empreinte verrouillées. Ne pas compiler automatiquement cet outil depuis les sources. Si aucun binaire hôte compatible n'existe, documenter le cas et son exception dans une issue avant de choisir une solution.
+- **Séparation ABI stricte** — Une bibliothèque liée à Kodi/Orbis doit être construite pour Orbis avec OrbisSDK et installée dans le préfixe cible. Une bibliothèque Ubuntu, même de même nom et version, ne peut jamais satisfaire une dépendance cible. Les outils hôtes et les bibliothèques Orbis ont des préfixes, contrôles et artefacts distincts.
+- **Outils natifs propres à Kodi** — Les programmes que le graphe Kodi doit explicitement construire pour être exécutés sur l'hôte (par exemple TexturePacker) sont distincts de la toolchain générale. Leur construction native est autorisée uniquement si la recette Kodi l'exige et si aucun binaire officiel compatible n'est prévu ; ils ne reçoivent jamais la toolchain Orbis.
 
 ### 🧪 Tests sur PS4 réelle
 

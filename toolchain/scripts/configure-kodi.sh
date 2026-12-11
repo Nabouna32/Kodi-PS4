@@ -175,8 +175,8 @@ if [[ "$MODE" == "--prepare-only" ]]; then
 fi
 
 FLATBUFFERS_LOCK="$PROJECT_ROOT/toolchain/flatbuffers-23.3.3.lock"
-FLATC_EXECUTABLE="$HOST_TOOLS_DIR/bin/flatc"
-EXPECTED_FLATBUFFERS_VERSION="$(awk -F= '$1 == "version" {n++; v=substr($0,index($0,"=")+1)} END {if(n!=1 || v=="") exit 1; print v}' "$FLATBUFFERS_LOCK")"
+EXPECTED_FLATBUFFERS_VERSION="$(awk -F= '{sub(/\r$/, "")} $1 == "version" {n++; v=substr($0,index($0,"=")+1)} END {if(n!=1 || v=="") exit 1; print v}' "$FLATBUFFERS_LOCK")"
+FLATC_EXECUTABLE="${KODI_HOST_TOOLS_ROOT:-/opt/kodi-host-tools}/flatbuffers-${EXPECTED_FLATBUFFERS_VERSION}/bin/flatc"
 [[ -x "$FLATC_EXECUTABLE" ]] || { printf 'Erreur : flatc hôte absent. Exécutez build-flatbuffers-orbis.sh : %s\n' "$FLATC_EXECUTABLE" >&2; exit 1; }
 [[ "$("$FLATC_EXECUTABLE" --version)" == "flatc version $EXPECTED_FLATBUFFERS_VERSION" ]] || { printf 'Erreur : version flatc hôte incorrecte.\n' >&2; exit 1; }
 if [[ -e "$BUILD_DIR" && ! -d "$BUILD_DIR" ]]; then
