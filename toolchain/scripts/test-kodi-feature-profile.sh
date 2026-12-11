@@ -34,7 +34,6 @@ if ! diff -u <(printf '%s\n' "$BASE_OPTIONS") <(printf '%s\n' "$CURRENT_OPTIONS"
 fi
 
 REQUIRED_INTERNAL=(
-  ENABLE_INTERNAL_FLATBUFFERS
   ENABLE_INTERNAL_SPDLOG
   ENABLE_INTERNAL_RapidJSON
   ENABLE_INTERNAL_TAGLIB
@@ -48,6 +47,7 @@ for option in "${REQUIRED_INTERNAL[@]}"; do
   fi
 done
 REQUIRED_EXTERNAL=(
+  ENABLE_INTERNAL_FLATBUFFERS
   ENABLE_INTERNAL_FMT
   ENABLE_INTERNAL_FSTRCMP
 )
@@ -64,4 +64,4 @@ fi
 
 printf 'Profil fonctionnel Kodi inchangé par rapport à %s.\n' "$BASE_REF"
 printf 'Dépendances internes Orbis attendues : %s\n' "${REQUIRED_INTERNAL[*]}"
-printf 'Fmt, Fstrcmp et PCRE : recettes externes conservées.\n'
+printf 'FlatBuffers (headers), Fmt, Fstrcmp et PCRE : recettes externes conservées.\n'
