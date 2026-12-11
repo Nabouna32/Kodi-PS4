@@ -28,6 +28,9 @@ done
 for script_file in "$PROJECT_ROOT"/toolchain/scripts/*.sh; do
   assert_lf_file "$script_file"
 done
+while IFS= read -r -d '' patch_file; do
+  assert_lf_file "$patch_file"
+done < <(find "$PROJECT_ROOT/toolchain/patches" -type f -name '*.patch' -print0)
 
 extract_feature_options() {
   local options

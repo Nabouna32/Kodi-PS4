@@ -117,11 +117,30 @@ if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" || "$ACTUAL_REMOTE" != "$KODI_REPOSITOR
   exit 1
 fi
 
+normalize_kodi_checkout() {
+  local status
+  status="$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)"
+  if [[ -n "$status" ]]; then
+    printf 'Erreur : impossible de normaliser le checkout Kodi non propre.\n%s\n' "$status" >&2
+    return 1
+  fi
+
+  git -C "$SOURCE_DIR" config core.autocrlf false
+  git -C "$SOURCE_DIR" config core.eol lf
+  git -C "$SOURCE_DIR" checkout-index --force --all
+
+  if git -C "$SOURCE_DIR" ls-files --eol | grep -q 'w/crlf'; then
+    printf 'Erreur : le checkout Kodi contient encore des fichiers CRLF après normalisation.\n' >&2
+    return 1
+  fi
+}
+
 printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
 # Le commit Kodi est verrouillé plus haut ; les hunks zéro-contexte exigent --unidiff-zero.
 if git -C "$SOURCE_DIR" apply --unidiff-zero --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
   git -C "$SOURCE_DIR" apply --unidiff-zero --reverse "$PATCH_FILE"
   if [[ -z "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
+    normalize_kodi_checkout
     git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
     git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
     printf 'Patch Kodi Orbis déjà appliqué ; retour au commit amont propre vérifié puis patch réappliqué.\n'
@@ -137,6 +156,7 @@ else
     git -C "$SOURCE_DIR" status --short >&2
     exit 1
   fi
+  normalize_kodi_checkout
   git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
   git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
 fi
