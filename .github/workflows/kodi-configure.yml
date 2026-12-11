@@ -70,6 +70,10 @@ on:
       - "toolchain/pcre-8.45.lock"
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
+      - 'toolchain/scripts/build-rapidjson-orbis.sh'
+      - 'toolchain/rapidjson-1.1.0.lock'
+      - 'toolchain/patches/rapidjson/**'
+      - 'toolchain/tests/rapidjson-orbis-smoke/**'
       - 'toolchain/tests/lzo2-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
@@ -160,6 +164,10 @@ on:
       - "toolchain/pcre-8.45.lock"
       - "toolchain/patches/pcre/**"
       - "toolchain/tests/pcre-orbis-smoke/**"
+      - 'toolchain/scripts/build-rapidjson-orbis.sh'
+      - 'toolchain/rapidjson-1.1.0.lock'
+      - 'toolchain/patches/rapidjson/**'
+      - 'toolchain/tests/rapidjson-orbis-smoke/**'
       - 'toolchain/tests/lzo2-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
@@ -314,6 +322,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-pcre-orbis.sh | tee build/deps-orbis/pcre.log
 
+      - name: Construire RapidJSON 1.1.0 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-rapidjson-orbis.sh | tee build/deps-orbis/rapidjson.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -363,6 +376,9 @@ jobs:
             build/deps-orbis/fstrcmp.log
             build/deps-orbis/lzo2.log
             build/deps-orbis/pcre.log
+            build/deps-orbis/rapidjson.log
+            build/deps-orbis/logs/rapidjson-*.log
+            build/deps-orbis/logs/rapidjson-summary.txt
             build/deps-orbis/logs/pcre-*.log
             build/deps-orbis/logs/pcre-summary.txt
             build/deps-orbis/logs/lzo2-*.log
