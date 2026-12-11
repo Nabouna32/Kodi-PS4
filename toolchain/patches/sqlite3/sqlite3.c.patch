@@ -1,0 +1,14 @@
+--- a/sqlite3.c
++++ b/sqlite3.c
+@@ -40659,0 +40660,3 @@
++#if defined(MAP_POPULATE)
++    pNew = osMmap(pReq, nNew-nReuse, flags, MAP_SHARED | MAP_POPULATE, h, nReuse);
++#else
+@@ -40660,0 +40664 @@
++#endif
+@@ -40678,0 +40683,3 @@
++#if defined(MAP_POPULATE)
++    pNew = osMmap(0, nNew, flags, MAP_SHARED | MAP_POPULATE, h, 0);
++#else
+@@ -40679,0 +40687 @@
++#endif

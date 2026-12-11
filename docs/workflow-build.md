@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.32 | Dernière mise à jour : 2026-12-11 10:34 (Europe/Paris)
+> Version : 2.33 | Dernière mise à jour : 2026-12-11 15:00 (Europe/Paris)
 
 ## Objectif
 
@@ -20,7 +20,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 - CMake et pkg-config recherchent les bibliothèques cibles dans ce préfixe ; les programmes restent recherchés sur l'hôte.
 - Un lanceur pkg-config dédié nettoie les variables héritées et ne consulte que les fichiers .pc du préfixe dans le répertoire canonique `lib/pkgconfig`. Meson 1.10.1 est verrouillé ; aucun second chemin n'est recherché.
 - Meson utilise le modèle officiel `toolchain/orbis.ini.in` livré dans le bundle vérifié. Le cross-file généré interdit le fallback CMake hôte et utilise le même lanceur pkg-config. Un patch HarfBuzz versionné force l'installation de ses fichiers .pc dans le seul répertoire cible lib/pkgconfig.
-- La chaîne de dépendances du port suit les recettes Kodi Omega 21.3, avec un backport de sécurité ciblé pour OpenSSL 3.5.10 (la recette Omega 21.3 épingle 1.1.1w, désormais EOL) : zlib 1.3, libpng 1.6.37, Expat 2.4.9, BZip2 1.0.8, FreeType bootstrap, HarfBuzz, FreeType final, FriBidi 1.0.11, Fontconfig 2.14.0, libass 0.17.1, libcdio 0.80, OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0. Curl est statique avec TLS OpenSSL, HTTP/2 nghttp2, zlib et IPv6. NASM 3.01 est verrouillé comme outil hôte pour libass.
+- La chaîne de dépendances du port suit les recettes Kodi Omega 21.3, avec un backport de sécurité ciblé pour OpenSSL 3.5.10 (la recette Omega 21.3 épingle 1.1.1w, désormais EOL) : zlib 1.3, libpng 1.6.37, Expat 2.4.9, BZip2 1.0.8, FreeType bootstrap, HarfBuzz, FreeType final, FriBidi 1.0.11, Fontconfig 2.14.0, libass 0.17.1, libcdio 0.80, OpenSSL 3.5.10, nghttp2 1.46.0, Curl 8.10.0 et SQLite3 3.39.4. Curl est statique avec TLS OpenSSL, HTTP/2 nghttp2, zlib et IPv6. NASM 3.01 est verrouillé comme outil hôte pour libass.
 - Pour Kodi 21.3, les recettes CMake/Autotools internes sont privilégiées quand elles fournissent la même API cible : FlatBuffers (headers, `flatc` hôte), Fmt, Spdlog, Fstrcmp, TagLib, TinyXML2, CrossGUID, Udfread, DVDRead et DVDNav. PCRE reste sur sa recette externe validée : le CMake interne PCRE 8.45 utilise CMP0026=OLD, supprimée par CMake 4.5.1.
 - Les sous-projets CMake Orbis reçoivent explicitement `ORBIS_SDK_BUNDLE_ROOT` et `ORBIS_DEPS_PREFIX`. Leur `CMAKE_PREFIX_PATH` est limité au préfixe du sous-projet ; le préfixe externe est découvert via les racines du toolchain. Les projets CMake historiques reçoivent `CMAKE_POLICY_VERSION_MINIMUM=3.5`.
 - Les archives Autotools sont construites avec `LDFLAGS=` après les tests `configure`, pour ne pas incorporer `crt1.o` ou `liborbis-compat.a` dans une archive statique. Udfread ne construit que la bibliothèque et ses headers, pas l'outil hôte `udfls` ; le module marque maintenant la cible interne comme trouvée et `ENABLE_UDFREAD=AUTO` devient `Yes`.
@@ -46,7 +46,7 @@ Configurer puis compiler Kodi Omega 21.3 pour Orbis OS avec le bundle `orbis-sdk
 | 7. Kodi | Récupérer le commit amont verrouillé et vérifier son SHA. |
 | 8. Plateforme | Appliquer le patch Orbis versionné et vérifier sa propreté. |
 | 9. Outils natifs | Construire TexturePacker pour l'hôte avec `TARGET_POSIX` et ses bibliothèques natives. |
-| 10. Dépendances | Construire zlib 1.3, libpng 1.6.37, Expat 2.4.9, BZip2 1.0.8, FreeType bootstrap sans HarfBuzz, HarfBuzz 8.3.0, FreeType final, FriBidi 1.0.11, Fontconfig 2.14.0, libass 0.17.1, libcdio 0.80, OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0 dans des PR ciblées ; vérifier headers, archives et métadonnées à chaque étape. |
+| 10. Dépendances | Construire zlib 1.3, libpng 1.6.37, Expat 2.4.9, BZip2 1.0.8, FreeType bootstrap sans HarfBuzz, HarfBuzz 8.3.0, FreeType final, FriBidi 1.0.11, Fontconfig 2.14.0, libass 0.17.1, libcdio 0.80, OpenSSL 3.5.10, nghttp2 1.46.0, Curl 8.10.0 et SQLite3 3.39.4 dans des PR ciblées ; vérifier headers, archives et métadonnées à chaque étape. |
 | 11. Configuration | Lancer `bash toolchain/scripts/configure-kodi.sh configure` ; générer le cache CMake et `build.ninja` dans `build/kodi/`. |
 | 12. Kodi | Après configuration réussie, lancer `bash toolchain/scripts/build-kodi.sh` pour compiler avec Ninja dans `build/kodi/`. |
 | 13. Backend console | Implémenter et valider fenêtre, rendu, entrées et audio Orbis. |
@@ -67,24 +67,11 @@ Ces répertoires sont ignorés par Git. Ils ne sont pas des sources du projet et
 
 Le workflow `Kodi Platform Prerequisites` s'exécute sur Ubuntu 26.04. Il verrouille les outils hôtes, vérifie le bundle OrbisSDK, prépare le préfixe et le cross-file Meson, exécute les smoke tests ABI/isolation, reconstruit les dépendances externes et vérifie/applique le patch Kodi sur le commit amont verrouillé. Il exécute aussi `test-kodi-feature-profile.sh` : les options fonctionnelles non internes doivent rester identiques à `main`, tandis que les options internes attendues sont contrôlées explicitement.
 
-La configuration CMake complète de Kodi n'est pas encore validée en CI : le job prépare le checkout et TexturePacker, mais ne lance pas `configure-kodi.sh configure` ni Ninja Kodi. Le test local normal `configure-kodi.sh configure`, avec le vrai préfixe et sans bibliothèque factice, s'arrête actuellement sur `SQLITE3_LIBRARY` et `SQLITE3_INCLUDE_DIR` absents ; ce blocage est isolé dans l'issue #82. Aucun `build.ninja` Kodi n'est produit et aucun build Ninja Kodi n'a été lancé.
+La configuration CMake complète de Kodi n'est pas encore validée en CI : le job prépare le checkout et TexturePacker, mais ne lance pas `configure-kodi.sh configure` ni Ninja Kodi. Le test local normal `configure-kodi.sh configure`, avec le vrai préfixe, trouve désormais SQLite3 3.39.4 dans `build/deps-orbis/lib/libsqlite3.a` et franchit ce blocage. Il s'arrête maintenant sur `TINYXML_LIBRARY` et `TINYXML_INCLUDE_DIR` absents ; ce nouveau blocage TinyXML 2.6.2_2 est isolé dans l'issue #97. Le warning `gate=unproven` de l'OrbisSDK est un faux positif de détection dans `orbis-sdk.cmake` (#98). Aucun `build.ninja` Kodi n'est produit et aucun build Ninja Kodi n'a été lancé.
 
-Un banc d'essai CMake séparé a utilisé des placeholders explicitement réservés à SQLite3 et TinyXML historique pour générer les ExternalProjects internes, sans jamais les lier à Kodi. Il a compilé neuf archives statiques Orbis : Fstrcmp, Udfread, DVDRead, DVDNav, Fmt, Spdlog, TinyXML2, CrossGUID et TagLib. FlatBuffers et RapidJSON ont également franchi leurs étapes d'installation de headers. Les objets des neuf archives ont été vérifiés ELF64 x86-64 avec OS/ABI FreeBSD ; aucun objet CRT ou archive système n'est incorporé. Ce banc d'essai valide les recettes internes, pas Kodi.
+Un banc d'essai CMake séparé a utilisé des placeholders explicitement réservés à SQLite3 et TinyXML historique pour générer les ExternalProjects internes, sans jamais les lier à Kodi. Il a compilé neuf archives statiques Orbis : Fstrcmp, Udfread, DVDRead, DVDNav, Fmt, Spdlog, TinyXML2, CrossGUID et TagLib. FlatBuffers et RapidJSON ont également franchi leurs étapes d'installation de headers. Les objets des neuf archives ont été vérifiés ELF64 x86-64 avec OS/ABI FreeBSD ; aucun objet CRT ou archive système n'est incorporé. Ce banc d'essai valide les recettes internes, pas Kodi. Le configure Kodi réel trouve maintenant SQLite3 depuis le préfixe externe ; le placeholder SQLite3 du banc interne ne sert qu'à générer les ExternalProjects.
 
-PCRE 8.45 reste externe et est trouvé depuis le préfixe Orbis. La configuration réelle a aussi trouvé RapidJSON depuis ce préfixe avant de s'arrêter sur SQLite3. Deux avertissements préexistants restent visibles : `dav1d` absent signifie que l'FFmpeg interne n'inclut pas AV1 ; la version `libcdio++` ne correspond pas à `libcdio` 0.80 et le binding C++ n'est pas utilisé. Le profil de cette PR ne modifie aucun de ces choix ni les options fonctionnelles existantes. `ENABLE_XSLT=OFF` est déjà présent sur `main` : cette PR le conserve ; son activation demande un chantier distinct.
-
-## Références
-
-- [Verrou OrbisSDK](../toolchain/orbis-sdk-v1.lock)
-- [Verrou Kodi Omega 21.3](../toolchain/kodi-omega-21.3.lock)
-- [Verrou outils natifs](../toolchain/native-tools.lock)
-- [Verrou binaires hôtes](../toolchain/host-binaries.lock)
-- [Alignement PC/CI](https://github.com/Nabouna32/Kodi-PS4/issues/46)
-- [Toolchain](../toolchain/README.md)
-- [Issue de suivi](https://github.com/Nabouna32/Kodi-PS4/issues/18)
-- [Préfixe de dépendances](https://github.com/Nabouna32/Kodi-PS4/issues/33)
-- [Isolation du préfixe](https://github.com/Nabouna32/Kodi-PS4/issues/34)
-
+PCRE 8.45 reste externe et est trouvé depuis le préfixe Orbis. La configuration réelle trouve également RapidJSON et SQLite3 3.39.4 depuis le préfixe avant de s'arrêter sur TinyXML 2.6.2_2 (#97). Deux avertissements préexistants restent visibles : `dav1d` absent signifie que l'FFmpeg interne n'inclut pas AV1 ; la version `libcdio++` ne correspond pas à `libcdio` 0.80 et le binding C++ n'est pas utilisé. Le profil de cette PR ne modifie aucun de ces choix ni les options fonctionnelles existantes. `ENABLE_XSLT=OFF` est déjà présent sur `main` : cette PR le conserve ; son activation demande un chantier distinct.
 
 ## RapidJSON 1.1.0 Orbis
 
@@ -94,7 +81,7 @@ Trois patches de la recette Kodi sont versionnés dans toolchain/patches/rapidjs
 
 Le smoke C++ reprend les API SAX rapidjson::Reader et rapidjson::Writer utilisées par Kodi dans JSONVariantParser.cpp et JSONVariantWriter.cpp. Il vérifie la détection exacte de RapidJSON 1.1.0 par find_package(CONFIG), compile et lie un ELF Orbis contrôlé avec readelf. Le test ne lance pas l’ELF sur PS4 réelle.
 
-Le smoke RapidJSON valide les headers et les API SAX dans un ELF Orbis. Le banc d’essai CMake interne a également installé ses headers. La configuration CMake réelle de Kodi trouve RapidJSON 1.1.0 dans le préfixe externe, puis s’arrête sur SQLite3 absent (issue #82) ; Ninja Kodi n’a pas été lancé.
+Le smoke RapidJSON valide les headers et les API SAX dans un ELF Orbis. Le banc d’essai CMake interne a également installé ses headers. La configuration CMake réelle de Kodi trouve RapidJSON 1.1.0 dans le préfixe externe, puis s’arrête sur TinyXML 2.6.2_2 absent (issue #97), après détection de SQLite3 3.39.4 ; Ninja Kodi n’a pas été lancé.
 
 ## Cache CI des dépendances Orbis
 
@@ -107,3 +94,22 @@ Les outils hôtes sont toujours installés et vérifiés sur chaque runner Ubunt
 Pour prouver la reproductibilité sans cache, lancer manuellement `Kodi Platform Prerequisites` avec `cache_mode=no-cache`. Le mode normal `cache` est utilisé par les PR, les pushes sur `main` et les lancements manuels par défaut. Le résumé du job indique le hit/miss et la taille des données préparées ; comparer les durées des étapes et le temps total sur plusieurs exécutions avant de quantifier le gain.
 
 Le premier cache restauré a révélé une vérification trop stricte du type CMake `CMAKE_TOOLCHAIN_FILE` dans la recette nghttp2. Le contrôle vérifie désormais le chemin exact indépendamment du type de cache CMake ; les deux caches nghttp2 (build et smoke) restent vérifiés. Les actions cache utilisent la version v6 (Node 24).
+
+
+## SQLite3 3.39.4 Orbis
+
+La recette externe reproduit les patches et options du Makefile Kodi Omega 21.3. Elle installe uniquement la bibliothèque statique et les headers dans le préfixe Orbis, avec un fichier sqlite3.pc utilisé par FindSqlite3.cmake. Le smoke CMake vérifie la version exacte, les API de requête et de métadonnées de colonnes, et lie un ELF Orbis sans l'exécuter sur Linux ni sur PS4 réelle.
+
+Le build local est réussi : `libsqlite3.a` est installée (2 122 344 octets, SHA-256 `c9e75a3a57c1ba3b66560bc92faa1a38c2f0b496db8d76e5545b0521aa83458d`) et le smoke ELF est lié (SHA-256 `86e110f74a621ff4ef555fef23c9e316154ea7472c1e2f4b6233d6515ec36798`). La configuration réelle Kodi détecte Sqlite3 3.39.4 dans `build/deps-orbis/`. Le blocage courant est désormais TinyXML 2.6.2_2 (TINYXML_LIBRARY, TINYXML_INCLUDE_DIR), suivi dans l'issue #97.
+
+## Références
+
+- [Verrou OrbisSDK](../toolchain/orbis-sdk-v1.lock)
+- [Verrou Kodi Omega 21.3](../toolchain/kodi-omega-21.3.lock)
+- [Verrou outils natifs](../toolchain/native-tools.lock)
+- [Verrou binaires hôtes](../toolchain/host-binaries.lock)
+- [Alignement PC/CI](https://github.com/Nabouna32/Kodi-PS4/issues/46)
+- [Toolchain](../toolchain/README.md)
+- [Issue de suivi](https://github.com/Nabouna32/Kodi-PS4/issues/18)
+- [Préfixe de dépendances](https://github.com/Nabouna32/Kodi-PS4/issues/33)
+- [Isolation du préfixe](https://github.com/Nabouna32/Kodi-PS4/issues/34)
