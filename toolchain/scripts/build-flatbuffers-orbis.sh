@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+source "$SCRIPT_DIR/host-tools-env.sh"
+LOCK="$PROJECT_ROOT/toolchain/flatbuffers-23.3.3.lock"
+SDK="${ORBIS_SDK_BUNDLE:-}"
+PREFIX="${ORBIS_DEPS_PREFIX:-$PROJECT_ROOT/build/deps-orbis}"
+lock() { awk -F= -v key="$1" '$1 == key {n++; value=substr($0,index($0,"=")+1)} END {if(n!=1 || value=="") exit 1; print value}' "$LOCK"; }
+for key in version archive url sha512; do lock "$key" >/dev/null; done
+VERSION="$(lock version)"; ARCHIVE="$(lock archive)"; URL="$(lock url)"; SHA512="$(lock sha512)"
+[[ "$VERSION" == 23.3.3 && "$ARCHIVE" == "flatbuffers-$VERSION.tar.gz" && "$URL" == "https://mirrors.kodi.tv/build-deps/sources/$ARCHIVE" && "$SHA512" =~ ^[[:xdigit:]]{128}$ ]]
+[[ -n "$SDK" ]] || { echo "ORBIS_SDK_BUNDLE obligatoire." >&2; exit 2; }
+SDK="$(realpath -e "$SDK")"; PREFIX="$(mkdir -p "$PREFIX" && realpath -e "$PREFIX")"
+for path in "$SDK/toolchain/orbis-sdk.cmake" "$SDK/sdk/lib/crt1.o"; do [[ -e "$path" ]] || { echo "Composant SDK absent: $path" >&2; exit 1; }; done
+for tool in curl sha512sum tar cmake ninja clang clang++ readelf; do command -v "$tool" >/dev/null || { echo "Outil hôte absent: $tool" >&2; exit 2; }; done
+[[ "$PREFIX" != "$SDK" && "$PREFIX" != "$SDK/"* ]]
+CACHE="$PROJECT_ROOT/build/sources"; ARCHIVE_PATH="$CACHE/$ARCHIVE"; SOURCE="$CACHE/flatbuffers-$VERSION"
+WORK="$PROJECT_ROOT/build/work/flatbuffers-$VERSION-$HOST_TOOLCHAIN_ID"; HOST_BUILD="$WORK/host"; TARGET_BUILD="$WORK/orbis"
+HOST_PREFIX="$PROJECT_ROOT/build/kodi-host-tools"; HOST_FLATC="$HOST_PREFIX/bin/flatc"; LOG="$PREFIX/logs"
+mkdir -p "$CACHE" "$WORK" "$HOST_PREFIX/bin" "$LOG"
+verify() { [[ "$(sha512sum "$1" | awk '{print $1}')" == "$SHA512" ]] || { echo "SHA-512 FlatBuffers incorrect." >&2; return 1; }; }
+if [[ -f "$ARCHIVE_PATH" ]]; then verify "$ARCHIVE_PATH"; else curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 "$URL" -o "$ARCHIVE_PATH.part"; verify "$ARCHIVE_PATH.part"; mv "$ARCHIVE_PATH.part" "$ARCHIVE_PATH"; fi
+SOURCE_MARKER="$SOURCE/.source-sha512"
+if [[ ! -d "$SOURCE" ]]; then
+  TEMP_SOURCE="$SOURCE.part.$$"
+  mkdir -p "$TEMP_SOURCE"
+  trap 'rm -rf "$TEMP_SOURCE"' EXIT
+  tar -xf "$ARCHIVE_PATH" --strip-components=1 -C "$TEMP_SOURCE"
+  printf '%s\n' "$SHA512" > "$TEMP_SOURCE/.source-sha512"
+  mv "$TEMP_SOURCE" "$SOURCE"
+  trap - EXIT
+else
+  [[ -f "$SOURCE_MARKER" && "$(cat "$SOURCE_MARKER")" == "$SHA512" ]] || { echo "Sources FlatBuffers sans provenance SHA-512 vérifiable." >&2; exit 1; }
+fi
+[[ -s "$SOURCE/CMakeLists.txt" && -s "$SOURCE/include/flatbuffers/flatbuffers.h" ]]
+JOBS="${JOBS:-$(nproc)}"
+echo "=== flatc $VERSION pour l'hôte ==="
+cmake -S "$SOURCE" -B "$HOST_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOST_PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DFLATBUFFERS_CODE_COVERAGE=OFF -DFLATBUFFERS_BUILD_TESTS=OFF -DFLATBUFFERS_INSTALL=ON -DFLATBUFFERS_BUILD_FLATLIB=OFF -DFLATBUFFERS_BUILD_FLATC=ON -DFLATBUFFERS_BUILD_FLATHASH=OFF -DFLATBUFFERS_BUILD_GRPCTEST=OFF -DFLATBUFFERS_BUILD_SHAREDLIB=OFF 2>&1 | tee "$LOG/flatbuffers-host-configure.log"
+cmake --build "$HOST_BUILD" --target flatc --parallel "$JOBS" 2>&1 | tee "$LOG/flatbuffers-host-build.log"
+cmake --install "$HOST_BUILD" 2>&1 | tee "$LOG/flatbuffers-host-install.log"
+[[ -x "$HOST_FLATC" && "$("$HOST_FLATC" --version)" == "flatc version $VERSION" ]]
+echo "=== Headers FlatBuffers pour Orbis (header-only) ==="
+cmake -S "$SOURCE" -B "$TARGET_BUILD" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" -DORBIS_SDK_BUNDLE_ROOT="$SDK" -DORBIS_DEPS_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_INCLUDEDIR=include -DCMAKE_INSTALL_LIBDIR=lib -DFLATBUFFERS_CODE_COVERAGE=OFF -DFLATBUFFERS_BUILD_TESTS=OFF -DFLATBUFFERS_INSTALL=ON -DFLATBUFFERS_BUILD_FLATLIB=OFF -DFLATBUFFERS_BUILD_FLATC=OFF -DFLATBUFFERS_BUILD_FLATHASH=OFF -DFLATBUFFERS_BUILD_GRPCTEST=OFF -DFLATBUFFERS_BUILD_SHAREDLIB=OFF 2>&1 | tee "$LOG/flatbuffers-orbis-configure.log"
+for option in FLATBUFFERS_BUILD_FLATLIB:BOOL=OFF FLATBUFFERS_BUILD_FLATC:BOOL=OFF FLATBUFFERS_BUILD_TESTS:BOOL=OFF FLATBUFFERS_BUILD_SHAREDLIB:BOOL=OFF FLATBUFFERS_INSTALL:BOOL=ON; do grep -Fxq "$option" "$TARGET_BUILD/CMakeCache.txt"; done
+cmake --install "$TARGET_BUILD" 2>&1 | tee "$LOG/flatbuffers-orbis-install.log"
+[[ -s "$PREFIX/include/flatbuffers/flatbuffers.h" ]]
+if find "$PREFIX/lib" -maxdepth 1 -type f -iname '*flatbuffer*' | grep -q .; then echo "Bibliothèque FlatBuffers inutile installée." >&2; exit 1; fi
+SMOKE="$WORK/smoke"
+cmake -S "$PROJECT_ROOT/toolchain/tests/flatbuffers-orbis-smoke" -B "$SMOKE" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" -DORBIS_SDK_BUNDLE_ROOT="$SDK" -DORBIS_DEPS_PREFIX="$PREFIX" 2>&1 | tee "$LOG/flatbuffers-smoke-configure.log"
+cmake --build "$SMOKE" --parallel "$JOBS" 2>&1 | tee "$LOG/flatbuffers-smoke-build.log"
+readelf -h "$SMOKE/flatbuffers-orbis-smoke" | grep -E 'Machine:[[:space:]]+Advanced Micro Devices X86-64' >/dev/null
+readelf -d "$SMOKE/flatbuffers-orbis-smoke" | grep -F '[libkernel.so]' >/dev/null
+printf 'FlatBuffers %s\nflatc hôte: %s\nHeaders Orbis: %s\n' "$VERSION" "$HOST_FLATC" "$PREFIX/include/flatbuffers/flatbuffers.h" | tee "$LOG/flatbuffers-summary.txt"
