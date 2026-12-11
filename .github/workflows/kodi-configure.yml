@@ -34,6 +34,7 @@ on:
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/test-kodi-feature-profile.sh'
       - 'toolchain/scripts/build-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
@@ -128,6 +129,7 @@ on:
       - 'toolchain/scripts/build-freetype-bootstrap.sh'
       - 'toolchain/scripts/build-freetype-final-orbis.sh'
       - 'toolchain/scripts/configure-kodi.sh'
+      - 'toolchain/scripts/test-kodi-feature-profile.sh'
       - 'toolchain/scripts/build-kodi.sh'
       - 'toolchain/scripts/inspect-orbis-sdk.sh'
       - 'toolchain/scripts/prepare-orbis-deps.sh'
@@ -200,6 +202,13 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Vérifier le profil fonctionnel Kodi
+        env:
+          BASE_REF: ${{ format('origin/{0}', github.event.pull_request.base.ref || 'main') }}
+        run: bash toolchain/scripts/test-kodi-feature-profile.sh "$BASE_REF"
 
       - name: Installer et vérifier les outils hôtes verrouillés
         run: bash toolchain/scripts/install-host-tools.sh

@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-11 04:08 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-11 09:29 (Europe/Paris)
 
 ## Bundle
 
@@ -73,6 +73,27 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 26.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
 
 Meson 1.10.1, Python 3.14.4, pkg-config 2.5.1 et GNU Make 4.4.1 sont vérifiés par `scripts/verify-host-tools.sh` avant les compilations.
+
+## Stratégie CMake interne Kodi 21.3 pour Orbis
+
+Le profil `configure-kodi.sh` active les recettes internes Kodi pour FlatBuffers, Fmt, Spdlog, Fstrcmp, RapidJSON, TagLib, TinyXML2 et Udfread. CrossGUID, DVDRead et DVDNav utilisent également leurs modules internes. `flatc` reste un outil Ubuntu ; seuls les headers FlatBuffers ciblent Orbis.
+
+| Composant | Stratégie Orbis | Adaptation vérifiée |
+| --- | --- | --- |
+| Fmt / Spdlog | ExternalProject CMake, archives statiques | Propagation explicite du SDK et du préfixe cible aux sous-projets |
+| FlatBuffers / RapidJSON | Headers cible ; outils hôtes séparés | Installation des headers/configs ; `flatc` reste natif |
+| Fstrcmp | Autotools interne | Copie de `lib/.libs/libfstrcmp.a` seulement ; le `.so` n'est pas installé |
+| TagLib / TinyXML2 | ExternalProject CMake | TinyXML2 utilise `fseeko`/`ftello`, disponibles dans la libc Orbis |
+| CrossGUID | ExternalProject CMake | UUID v4 par `getentropy()` ; aucune dépendance `libuuid` |
+| Udfread | Autotools interne | `ENABLE_UDFREAD=AUTO` résout à `Yes` ; bibliothèque/headers installés, `udfls` omis |
+| DVDRead / DVDNav | Autotools interne | Archives statiques ; DVDRead ne sonde pas `fstab` sur Orbis |
+| PCRE 8.45 | Recette externe conservée | Le CMake interne amont demande CMP0026=OLD, retirée par CMake 4.5.1 |
+
+`cmake/scripts/common/ModuleHelpers.cmake` transmet `ORBIS_SDK_BUNDLE_ROOT` et `ORBIS_DEPS_PREFIX` aux ExternalProjects. Pour Orbis, le `CMAKE_PREFIX_PATH` d'un sous-projet est limité à son `DEP_LOCATION` ; le préfixe externe est fourni par les racines du toolchain, sans liste hôte héritée. Les projets CMake historiques reçoivent `CMAKE_POLICY_VERSION_MINIMUM=3.5`.
+
+Les tests Autotools de configuration reçoivent les options de lien du SDK. La construction des archives est ensuite lancée avec `LDFLAGS=` pour ne pas imbriquer `crt1.o` ou `liborbis-compat.a` dans une archive statique. Les exécutables d'exemple non consommés par Kodi ne sont pas construits. Les bibliothèques installées sont contrôlées par `llvm-ar` et leurs objets par `llvm-readelf` ; la vérification locale a confirmé ELF64 x86-64 avec OS/ABI FreeBSD pour les neuf archives internes.
+
+Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. La configuration Kodi normale, avec le vrai préfixe, s'arrête encore sur SQLite3 absent (issue #82). Aucun build Ninja Kodi n'est validé à ce stade. L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
 
 ## zlib Orbis
 
@@ -192,7 +213,7 @@ La recette Kodi Omega 21.3 fixe libcdio 0.80 et l'archive du miroir Kodi dans le
 
 Les deux patches Kodi ont été audités séparément. configure.patch ne corrige que la détection Linux et ne s'applique pas au triplet cible FreeBSD/Orbis. Le patch cross.patch supprime des tests d'exécution qui ne sont pas valides en cross-compilation ; le patch projet remplace les tests S_ISLNK/S_ISSOCK par des contrôles de compilation, les sondes de variables timezone par des tests de liaison, et déclare explicitement l'ordre des bitfields uniquement pour l'ABI x86_64 little-endian Orbis. Il remplace aussi AM_LANGINFO_CODESET, absent des macros Autotools disponibles, par son test de liaison équivalent. Aucune source Kodi n'est modifiée.
 
-Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle de Kodi a séparément confirmé que son FindCdio détecte libcdio 0.80 dans le préfixe. Le smoke ELF n'est pas exécuté sur PS4 réelle. La reconfiguration Kodi a ensuite trouvé Cdio, ASS, Curl 8.10.0 et FlatBuffers 23.3.3 ; le prochain blocage obligatoire est Fmt. OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et la PR #68.
+Les outils Autoconf, Automake, Gettext et Libtool sont épinglés dans native-tools.lock et participent à HOST_TOOLCHAIN_ID, car autoreconf -vif régénère le système de configuration. Les options de lien du SDK sont transmises à configure uniquement ; Make reçoit ensuite un LDFLAGS limité au préfixe cible afin de ne pas incorporer liborbis-compat.a ou crt1.o dans les archives statiques. Le script contrôle le contenu de libcdio.a, installe headers, archive et libcdio.pc, puis valide la résolution pkg-config, les chemins d’installation et la liaison de cdio_open dans un ELF Orbis. La configuration CMake réelle détecte libcdio 0.80, mais signale que la version libcdio++ ne correspond pas et que le binding C++ n'est pas utilisé. Le smoke ELF n'est pas exécuté sur PS4 réelle. L'état courant de la configuration est SQLite3 absent ; dav1d est suivi dans #84 et le binding libcdio++ dans #85. OpenSSL 3.5.10, nghttp2 1.46.0 et Curl 8.10.0 sont suivis respectivement par les issues #66, #67 et la PR #68.
 
 ## OpenSSL Orbis
 
@@ -230,7 +251,7 @@ Deux patches versionnés sont appliqués à une copie propre des sources : 0001-
 
 Le script construit et installe uniquement libcurl.a, les headers publics et libcurl.pc. Les options de lien du SDK servent aux tests configure ; les objets liborbis-compat.a et crt1.o ne sont jamais incorporés dans l'archive Curl. Le contrôle pkg-config exige les dépendances statiques transitives -lssl, -lcrypto, -lnghttp2 et -lz. Le smoke CMake utilise FindCURL, FindOpenSSL et FindZLIB, vérifie l'origine de toutes les archives et headers dans le préfixe, puis lie Curl/TLS/HTTP2/zlib dans un ELF Orbis vérifié avec readelf. Il ne lance pas l'ELF sur PS4 réelle.
 
-Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1cf989f56bf28b51945fdda58c861ae14ad2df961f642). CMake Kodi détecte maintenant Curl 8.10.0 et FlatBuffers 23.3.3 ; le nouveau blocage obligatoire est Fmt (FMT_LIBRARY / FMT_INCLUDE_DIR absents). Ninja Kodi n'a pas été lancé. La CI Ubuntu 26.04 reconstruit Curl après OpenSSL et nghttp2 et publie les journaux et le résumé. La suite du graphe est suivie dans l'issue parente #33.
+Build local validé : libcurl.a (1 531 248 octets, SHA-256 6a8d4322e0df6daaf5c1cf989f56bf28b51945fdda58c861ae14ad2df961f642). La configuration réelle Kodi détecte Curl 8.10.0 et FlatBuffers 23.3.3 ; l'état courant s'arrête maintenant sur SQLite3 absent (issue #82). Aucun build Ninja Kodi n'a été lancé. La CI Ubuntu 26.04 reconstruit Curl après OpenSSL et nghttp2 et publie les journaux et le résumé.
 
 ## FlatBuffers 23.3.3 Orbis
 
@@ -243,14 +264,14 @@ La compilation de `flatc` est native et ne reçoit jamais la toolchain Orbis. `c
 
 La recette Kodi Omega 21.3 verrouille Fmt 9.1.0 dans upstream/kodi/tools/depends/target/fmt/FMT-VERSION, avec l'archive fmt-9.1.0.tar.gz et son SHA-512. Le script scripts/build-fmt-orbis.sh construit la bibliothèque statique pour Orbis avec C++17, extensions C++ désactivées, documentation/tests désactivés et installation activée, comme dans le Makefile Kodi. Les sources sont conservées dans build/sources/ après vérification SHA-512 ; le cache est associé au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
 
-Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. La configuration CMake Kodi a confirmé Found Fmt 9.1.0 depuis ce préfixe ; Fstrcmp 0.7.D001 est désormais lui aussi détecté. Le blocage suivant est Lzo2. Ninja Kodi n'a pas été lancé.
+Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. Historique d'intégration : CMake Kodi a confirmé Fmt 9.1.0 depuis le préfixe externe. Le profil actuel active aussi la recette interne Fmt/Spdlog ; l'état courant de la configuration Kodi est documenté dans docs/workflow-build.md.
 
 
 ## Fstrcmp 0.7.D001 Orbis
 
 La recette Kodi Omega 21.3 verrouille Fstrcmp 0.7.D001 dans upstream/kodi/tools/depends/target/fstrcmp/FSTRCMP-VERSION. Le script scripts/build-fstrcmp-orbis.sh vérifie l'archive et son SHA-512, régénère les fichiers Autotools, puis construit lib/libfstrcmp.la pour x86_64-pc-freebsd12-elf. Le LDFLAGS=-static appliqué à l'étape Makefile est essentiel : le libtool générique hôte tente sinon une liaison partagée et peut incorporer à tort des objets du SDK dans l'archive. La bibliothèque statique est construite avec les objets Orbis seulement ; les liens de configuration Autotools utilisent séparément les paramètres de l'OrbisSDK.
 
-L'installation suit les cibles de la recette Kodi install-include install-libdir : libfstrcmp.a, fstrcmp.h, le fichier .la et fstrcmp.pc. Aucune bibliothèque partagée n'est produite. Le smoke test CMake cible exclusivement build/deps-orbis/, lie l'archive statique et vérifie l'ELF Orbis. La configuration Kodi réelle détecte Fstrcmp 0.7.D001 ; le blocage suivant observé est Lzo2. Ninja Kodi n'a pas été lancé.
+La recette externe installe l'archive statique et ses headers. Dans le module CMake interne Kodi, libfstrcmp.a est copiée depuis lib/.libs/ vers le préfixe du sous-projet ; le .so éventuellement produit dans le répertoire de travail n'est pas installé. Le build interne écrase LDFLAGS pendant la création de l'archive pour ne pas y incorporer les objets du SDK. L'état CMake courant est documenté dans docs/workflow-build.md.
 
 ## LZO2 2.10 Orbis
 
@@ -265,7 +286,7 @@ La recette Kodi Omega 21.3 verrouille PCRE 8.45 dans pcre-8.45.lock, avec l’ar
 
 Le patch patches/pcre/0001-cmake4-cmp0026.patch retire la politique CMP0026 obsolète, supprimée par CMake 4. Le minimum de politique CMake 3.5 est déclaré à la configuration pour éviter de réactiver les anciennes politiques. Les patches Kodi et le patch projet sont empreintés et appliqués à une extraction propre ; le cache est associé à l’archive, aux patches, au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
 
-Le préfixe reçoit libpcre.a, libpcrecpp.a, libpcreposix.a et leurs headers publics, ainsi que les fichiers CMake et pkg-config installés par la recette. Le smoke C vérifie les symboles publics et lie libpcre.a ; le smoke C++ exerce pcrecpp::RE et lie libpcrecpp.a avec libpcre.a. Les trois archives sont vérifiées pour exclure les objets du SDK ; les deux exécutables sont contrôlés comme ELF Orbis avec libkernel.so. Build local validé : libpcre.a (868 760 octets, SHA-256 ca78d88ca61947d1feff0cbc6f4f79fcbd4cb1542ac79223a42aeef01a137139), libpcrecpp.a (66 944 octets) et libpcreposix.a (5 526 octets). La configuration CMake réelle de Kodi franchit PCRE 8.45 puis détecte RapidJSON 1.1.0 dans le préfixe Orbis. Le blocage suivant est Spdlog 1.10.0 (SPDLOG_LIBRARY et SPDLOG_INCLUDE_DIR absents). Ninja Kodi n’a pas été lancé et les ELF n’ont pas été exécutés sur PS4 réelle. CI vierge à valider dans la PR #79.
+Le préfixe reçoit libpcre.a, libpcrecpp.a, libpcreposix.a et leurs headers publics, ainsi que les fichiers CMake et pkg-config installés par la recette. Le smoke C vérifie les symboles publics et lie libpcre.a ; le smoke C++ exerce pcrecpp::RE et lie libpcrecpp.a avec libpcre.a. Les trois archives sont vérifiées pour exclure les objets du SDK ; les deux exécutables sont contrôlés comme ELF Orbis avec libkernel.so. Build local validé : libpcre.a (868 760 octets, SHA-256 ca78d88ca61947d1feff0cbc6f4f79fcbd4cb1542ac79223a42aeef01a137139), libpcrecpp.a (66 944 octets) et libpcreposix.a (5 526 octets). PCRE 8.45 reste une dépendance externe du profil Kodi. La recette Orbis externe est compilée et smoke-testée ; le CMake interne PCRE 8.45 est écarté car son CMakeLists.txt demande CMP0026=OLD, supprimée par CMake 4.5.1. La configuration réelle Kodi trouve PCRE depuis le préfixe, puis s'arrête sur SQLite3 absent (issue #82). Voir l'état courant dans docs/workflow-build.md.
 
 
 ## RapidJSON 1.1.0 Orbis
@@ -274,4 +295,4 @@ La recette Kodi Omega 21.3 fixe RapidJSON 1.1.0 dans upstream/kodi/tools/depends
 
 Les trois patches nécessaires à Orbis sont versionnés dans patches/rapidjson/ : retrait de -march=native et des options de compilation hôte, normalisation du chemin d’installation CMake vers lib/cmake/RapidJSON, et installation conditionnelle des docs/exemples. Le patch Windows ARM64 de la recette est exclu car sans rapport avec la cible. Le script scripts/build-rapidjson-orbis.sh vérifie les empreintes, applique les patches sur une extraction dédiée, lie le cache à la source, aux patches, au SDK, au préfixe et à HOST_TOOLCHAIN_ID, puis installe les headers et les fichiers RapidJSONConfig.cmake/version.
 
-Le smoke C++ exerce les API SAX Reader/Writer réellement utilisées par Kodi, vérifie find_package(RapidJSON 1.1.0 EXACT CONFIG), puis compile et lie un ELF Orbis contrôlé avec readelf. Aucun test sur PS4 réelle. Build local validé : headers installés, SHA-256 de rapidjson.h f2a9af92f880ec8ed2ddc0ff9ae6d6f15adfa9137eaac9658bfe39ecdebc21f0, smoke ELF lié. La configuration CMake Kodi détecte RapidJSON 1.1.0 ; le prochain blocage observé est Spdlog 1.10.0 (SPDLOG_LIBRARY et SPDLOG_INCLUDE_DIR absents). Ninja Kodi n’a pas été lancé.
+Le smoke C++ exerce les API SAX Reader/Writer réellement utilisées par Kodi, vérifie find_package(RapidJSON 1.1.0 EXACT CONFIG), puis compile et lie un ELF Orbis contrôlé avec readelf. Aucun test sur PS4 réelle. Build local validé : headers installés, SHA-256 de rapidjson.h f2a9af92f880ec8ed2ddc0ff9ae6d6f15adfa9137eaac9658bfe39ecdebc21f0, smoke ELF lié. Le banc d'essai CMake a aussi construit la recette interne header-only ; la configuration réelle Kodi utilise le préfixe externe avant son blocage SQLite3. Voir docs/workflow-build.md.
