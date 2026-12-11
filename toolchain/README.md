@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.50 | Dernière mise à jour : 2026-12-11 23:16 (Europe/Paris)
+> Version : 1.51 | Dernière mise à jour : 2026-12-11 23:38 (Europe/Paris)
 
 ## Bundle
 
@@ -162,7 +162,7 @@ Le test ciblé scripts/test-kodi-msvcrt-orbis.sh compile l'objet emu_msvcrt.cpp 
 
 ## ABI et intégration CMake
 
-Le test autonome `scripts/test-orbis-sdk-kodi.sh` prépare le préfixe puis configure et compile le projet de contrôle avec la vraie toolchain `cmake/orbis-sdk-base.cmake`. Il vérifie l’ELF, la liaison à `libkernel.so` et `wchar_t` sur 16 bits. Il ne lance pas l’exécutable sur une PS4. Le patch Kodi transmet aussi `CMAKE_C_STANDARD_LIBRARIES` à la configuration FFmpeg : `CMAKE_EXE_LINKER_FLAGS` seules ne contiennent pas le runtime C/C++ Orbis (`-lc -lkernel -lc++` et `crt1.o`) nécessaire au test de lien du compilateur croisé.
+Le test autonome `scripts/test-orbis-sdk-kodi.sh` prépare le préfixe puis configure et compile le projet de contrôle avec la vraie toolchain `cmake/orbis-sdk-base.cmake`. Il vérifie l’ELF, la liaison à `libkernel.so` et `wchar_t` sur 16 bits. Il ne lance pas l’exécutable sur une PS4. Le configure FFmpeg imbriqué reçoit la toolchain Orbis, qui fournit déjà CMAKE_C_STANDARD_LIBRARIES (-lc -lkernel -lc++ et crt1.o). Le patch Kodi dédié évite de recopier ces bibliothèques dans CMAKE_EXE_LINKER_FLAGS pour Orbis ; les autres plateformes conservent le comportement amont. Le CRT reste transmis une seule fois via le mécanisme CMake prévu.
 
 ## Outils
 
@@ -326,3 +326,11 @@ La recette Kodi Omega 21.3 verrouille TinyXML 2.6.2_2 dans `tinyxml-2.6.2_2.lock
 Les options C++ reproduisent l’ordre d’inclusion du bundle Orbis : libc++ avant orbis-compat et les headers SDK, `orbis_prefix.h` pré-inclus et `-fshort-wchar`. L’archive statique `libtinyxml.a` contient uniquement `tinystr.o`, `tinyxml.o`, `tinyxmlerror.o` et `tinyxmlparser.o`, vérifiés ELF64 FreeBSD. Les headers `tinyxml.h` et `tinystr.h` ainsi que `tinyxml.pc` sont installés dans `build/deps-orbis/`. Le smoke CMake/Ninja parse un document XML et lie un ELF Orbis avec `libkernel.so` ; il n’est pas exécuté sur matériel.
 
 La configuration CMake réelle Kodi a détecté TinyXML par son propre `FindTinyXML.cmake` et s’est terminée avec succès, en générant `build/kodi/build.ninja`. La commande de liaison utilise TinyXML externe et TinyXML2 interne, conformément au profil. Le build Ninja Kodi a été lancé ; le configure FFmpeg échoue avant le lien final à cause de la double injection de crt1.o (#124).
+
+### FFmpeg — éviter la double injection du CRT
+
+Le module Kodi FindFFMPEG.cmake transmettait à la fois CMAKE_EXE_LINKER_FLAGS et CMAKE_C_STANDARD_LIBRARIES dans les flags de lien du sous-projet. Avec la toolchain Orbis, les bibliothèques standard sont déjà définies dans CMAKE_C_STANDARD_LIBRARIES ; cette concaténation ajoutait donc crt1.o une deuxième fois au try_compile. Le patch dédié limite la concaténation historique aux plateformes non-Orbis. Le script scripts/configure-kodi.sh applique les patches Kodi dans un ordre déterministe, vérifie leur empreinte et refuse les modifications non répertoriées du checkout amont.
+
+### Propagation des outils dans les try_compile Orbis
+
+Les tests CMake temporaires réincluent le fichier toolchain. Les chemins CMAKE_AR, CMAKE_RANLIB, CMAKE_LINKER et CMAKE_STRIP sont donc propagés via CMAKE_TRY_COMPILE_PLATFORM_VARIABLES avec la racine du SDK et le préfixe de dépendances. Cela évite qu'un try_compile dépende du PATH hôte pour retrouver les outils LLVM déjà résolus par le configure parent.
