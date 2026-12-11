@@ -26,6 +26,7 @@ SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
 lock_value() {
   local key="$1"
   awk -F= -v key="$key" '
+    { sub(/\r$/, "") }
     $1 == key {
       count++
       value = substr($0, index($0, "=") + 1)

@@ -14,6 +14,13 @@ if ! git -C "$PROJECT_ROOT" rev-parse --verify "${BASE_REF}^{commit}" >/dev/null
   exit 1
 fi
 
+for lock_file in "$PROJECT_ROOT"/toolchain/*.lock; do
+  if LC_ALL=C grep -q $'\r' "$lock_file"; then
+    printf 'Erreur : fichier de verrouillage en CRLF ; LF requis : %s\n' "$lock_file" >&2
+    exit 1
+  fi
+done
+
 extract_feature_options() {
   local options
   options="$(grep -Eo -- '-DENABLE_[[:alnum:]_]+(:BOOL)?=(ON|OFF)' | \

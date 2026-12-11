@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.42 | Dernière mise à jour : 2026-12-11 15:30 (Europe/Paris)
+> Version : 1.43 | Dernière mise à jour : 2026-12-11 16:39 (Europe/Paris)
 
 ## Bundle
 
@@ -44,7 +44,7 @@ Sur un poste Ubuntu 26.04, exécuter :
 bash toolchain/scripts/install-host-tools.sh
 ```
 
-Le script installe les paquets APT exacts, télécharge CMake 4.5.1 si nécessaire, vérifie son SHA-256 et l'installe durablement dans `/opt/kodi-host-tools/cmake-4.5.1-linux-x86_64/`. Il valide ensuite les versions réellement résolues dans le PATH et exporte un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Sur un runner GitHub Actions éphémère, l'installation est effectuée à chaque job ; sur le PC Ubuntu local, les outils restent installés entre les builds. Les répertoires de compilation sont suffixés par cet identifiant : un cache d'une autre toolchain n'est jamais réutilisé. Les anciens caches sont retirés de l'environnement actif et les scripts recréent les répertoires correspondant à la toolchain courante. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté.
+Le script installe les paquets APT exacts, télécharge CMake 4.5.1 si nécessaire, vérifie son SHA-256 et l'installe durablement dans `/opt/kodi-host-tools/cmake-4.5.1-linux-x86_64/`. Il valide ensuite les versions réellement résolues dans le PATH et exporte un identifiant HOST_TOOLCHAIN_ID dérivé des versions verrouillées. Sur un runner GitHub Actions éphémère, l'installation est effectuée à chaque job ; sur le PC Ubuntu local, les outils restent installés entre les builds. Les répertoires de compilation sont suffixés par cet identifiant : un cache d'une autre toolchain n'est jamais réutilisé. Les anciens caches sont retirés de l'environnement actif et les scripts recréent les répertoires correspondant à la toolchain courante. Chaque script de build source `scripts/host-tools-env.sh` et refuse de continuer si Ubuntu ou un outil ne correspond aux verrous. Aucun fallback de version ni second répertoire pkg-config n'est accepté. Les fichiers `*.lock` sont forcés en LF par `.gitattributes` : les fins de ligne CRLF injectées par `core.autocrlf` sous Windows rendent les valeurs AWK invalides et sont refusées par le test du profil.
 
 La CI utilise le même script d'installation sur `ubuntu-26.04`. Les outils hôtes sont installés, jamais reconstruits depuis leurs sources dans le workflow. Les exécutables hôtes requis par Kodi (par exemple `flatc`) doivent être obtenus depuis un paquet ou binaire officiel précompilé, verrouillé et vérifié ; TexturePacker est un outil natif propre à Kodi et reste traité séparément. Si l'image du runner évolue, le build échoue explicitement au lieu de basculer silencieusement vers un autre outil.
 
