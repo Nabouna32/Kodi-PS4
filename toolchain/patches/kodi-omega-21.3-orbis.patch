@@ -374,3 +374,20 @@ diff --git a/xbmc/cores/DllLoader/exports/CMakeLists.txt b/xbmc/cores/DllLoader/
 @@ -22 +22 @@
 -    add_custom_target(wrapper.def ALL ${CMAKE_NM} ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/wrapper.dir/wrapper.c.o | grep __wrap | awk '{ printf(\"%s \", \$\$3) }' | sed \"s/___wrap_/__wrap_/g\" | sed \"s/__wrap_/-Wl,-wrap,/g\" > wrapper.def && test -s wrapper.def)
 +    add_custom_target(wrapper.def ALL ${CMAKE_NM} $<TARGET_OBJECTS:wrapper> | grep __wrap | awk '{ printf(\"%s \", \$\$3) }' | sed \"s/___wrap_/__wrap_/g\" | sed \"s/__wrap_/-Wl,-wrap,/g\" > wrapper.def && test -s wrapper.def)
+
+diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
+--- a/cmake/modules/FindFFMPEG.cmake
++++ b/cmake/modules/FindFFMPEG.cmake
+@@ -51 +51,8 @@
+-  if(KODI_DEPENDSBUILD)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    set(CROSS_ARGS -DDEPENDS_PATH=${ORBIS_DEPS_PREFIX}
++                   -DPKG_CONFIG_EXECUTABLE=${PKG_CONFIG_EXECUTABLE}
++                   -DCROSSCOMPILING=${CMAKE_CROSSCOMPILING}
++                   -DCMAKE_AR=${CMAKE_AR}
++                   -DCMAKE_RANLIB=${CMAKE_RANLIB}
++                   -DCMAKE_STRIP=${CMAKE_STRIP})
++  elseif(KODI_DEPENDSBUILD)
+@@ -58 +65,2 @@
+   set(LINKER_FLAGS ${CMAKE_EXE_LINKER_FLAGS})
++  string(APPEND LINKER_FLAGS " ${CMAKE_C_STANDARD_LIBRARIES}")

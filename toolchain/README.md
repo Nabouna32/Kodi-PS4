@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.47 | Dernière mise à jour : 2026-12-11 17:27 (Europe/Paris)
+> Version : 1.48 | Dernière mise à jour : 2026-12-11 21:22 (Europe/Paris)
 
 ## Bundle
 
@@ -156,7 +156,7 @@ Le mode normal lance CMake même si `libass.a` ou d'autres dépendances cibles m
 
 ## ABI et intégration CMake
 
-Le test autonome `scripts/test-orbis-sdk-kodi.sh` prépare le préfixe puis configure et compile le projet de contrôle avec la vraie toolchain `cmake/orbis-sdk-base.cmake`. Il vérifie l'ELF, la liaison à `libkernel.so` et `wchar_t` sur 16 bits. Il ne lance pas l'exécutable sur une PS4.
+Le test autonome `scripts/test-orbis-sdk-kodi.sh` prépare le préfixe puis configure et compile le projet de contrôle avec la vraie toolchain `cmake/orbis-sdk-base.cmake`. Il vérifie l’ELF, la liaison à `libkernel.so` et `wchar_t` sur 16 bits. Il ne lance pas l’exécutable sur une PS4. Le patch Kodi transmet aussi `CMAKE_C_STANDARD_LIBRARIES` à la configuration FFmpeg : `CMAKE_EXE_LINKER_FLAGS` seules ne contiennent pas le runtime C/C++ Orbis (`-lc -lkernel -lc++` et `crt1.o`) nécessaire au test de lien du compilateur croisé.
 
 ## Outils
 
