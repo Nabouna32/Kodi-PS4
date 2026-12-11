@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 2.1 | Dernière mise à jour : 2026-12-12 00:21 (Europe/Paris)
+> Version : 2.1 | Dernière mise à jour : 2026-12-12 00:25 (Europe/Paris)
 
 ## Choix du renderer Kodi
 
@@ -24,9 +24,8 @@ flowchart TD
   E --> F[RADV]
   F --> G[GPU PS4 Liverpool]
   H[EGL Orbis] --> A
-  H --> C
-  H --> I[Surface native Orbis]
-  I --> G
+  H --> I[Surface EGL native Orbis]
+  I --> D
 ```
 
 Le bundle fournit les composants statiques suivants :
