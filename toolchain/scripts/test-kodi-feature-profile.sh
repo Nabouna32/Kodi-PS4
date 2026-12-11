@@ -14,11 +14,19 @@ if ! git -C "$PROJECT_ROOT" rev-parse --verify "${BASE_REF}^{commit}" >/dev/null
   exit 1
 fi
 
-for lock_file in "$PROJECT_ROOT"/toolchain/*.lock; do
-  if LC_ALL=C grep -q $'\r' "$lock_file"; then
-    printf 'Erreur : fichier de verrouillage en CRLF ; LF requis : %s\n' "$lock_file" >&2
+assert_lf_file() {
+  local file="$1"
+  if LC_ALL=C grep -q $'\r' "$file"; then
+    printf 'Erreur : fichier de contrôle en CRLF ; LF requis : %s\n' "$file" >&2
     exit 1
   fi
+}
+
+for lock_file in "$PROJECT_ROOT"/toolchain/*.lock; do
+  assert_lf_file "$lock_file"
+done
+for script_file in "$PROJECT_ROOT"/toolchain/scripts/*.sh; do
+  assert_lf_file "$script_file"
 done
 
 extract_feature_options() {
