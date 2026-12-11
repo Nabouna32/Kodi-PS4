@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-11 03:58 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-11 04:08 (Europe/Paris)
 
 ## Bundle
 
@@ -256,6 +256,6 @@ L'installation suit les cibles de la recette Kodi install-include install-libdir
 
 La recette Kodi Omega 21.3 verrouille LZO2 2.10 dans le fichier upstream/kodi/tools/depends/target/liblzo2/LIBLZO2-VERSION, avec l'archive lzo-2.10.tar.gz et son SHA-512. Le script scripts/build-lzo2-orbis.sh construit la cible lzo_static_lib avec CMake/Ninja et les options Kodi ENABLE_STATIC=ON, ENABLE_SHARED=OFF, Release. Il ne construit ni les exécutables d'exemple ni les tests amont.
 
-Seuls liblzo2.a et les headers publics include/lzo/*.h sont installés dans build/deps-orbis/. Cette installation ciblée évite de déployer les exécutables d'exemple que le CMake amont inclut dans sa règle install. Le script vérifie les symboles publics, l'absence d'objets SDK dans l'archive, puis utilise le vrai module Kodi FindLzo2.cmake dans un smoke CMake/Ninja lié en ELF Orbis.
+Seuls liblzo2.a et les headers publics include/lzo/*.h sont installés dans build/deps-orbis/. Cette installation ciblée évite de déployer les exécutables d'exemple que le CMake amont inclut dans sa règle install. Le script vérifie les symboles publics, l'absence d'objets SDK dans l'archive, puis vérifie avec find_path/find_library les mêmes noms, suffixes et chemins que le module Kodi FindLzo2.cmake, dans un smoke CMake/Ninja lié en ELF Orbis. Ce smoke reste autonome, car la CI construit les dépendances avant de récupérer le clone Kodi ; la configuration CMake locale de Kodi a ensuite confirmé la détection par son vrai FindLzo2.cmake.
 
 La configuration CMake réelle de Kodi détecte désormais LZO2 2.10 depuis le préfixe cible. Le blocage obligatoire suivant est PCRE (PCRE_LIBRARY et PCRE_INCLUDE_DIR absents). Ninja Kodi n'a pas été lancé ; aucune exécution sur PS4 réelle.

@@ -97,10 +97,9 @@ fi
 cmake -S "$PROJECT_ROOT/toolchain/tests/lzo2-orbis-smoke" -B "$SMOKE_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" \
   -DORBIS_SDK_BUNDLE_ROOT="$SDK_ROOT" -DORBIS_DEPS_PREFIX="$DEPS_PREFIX" \
-  -DCMAKE_MODULE_PATH="$PROJECT_ROOT/upstream/kodi/cmake/modules" \
   2>&1 | tee "$LOG_DIR/lzo2-smoke-configure.log"
-grep -Fxq "LZO2_LIBRARY:FILEPATH=$LIBRARY" "$SMOKE_DIR/CMakeCache.txt" || { echo "FindLzo2 did not select the target static archive." >&2; exit 1; }
-grep -Fxq "LZO2_INCLUDE_DIR:PATH=$DEPS_PREFIX/include/lzo" "$SMOKE_DIR/CMakeCache.txt" || { echo "FindLzo2 did not select the target headers." >&2; exit 1; }
+grep -Fxq "LZO2_LIBRARY:FILEPATH=$LIBRARY" "$SMOKE_DIR/CMakeCache.txt" || { echo "LZO2 search did not select the target static archive." >&2; exit 1; }
+grep -Fxq "LZO2_INCLUDE_DIR:PATH=$DEPS_PREFIX/include/lzo" "$SMOKE_DIR/CMakeCache.txt" || { echo "LZO2 search did not select the target headers." >&2; exit 1; }
 cmake --build "$SMOKE_DIR" --parallel "$JOBS" --verbose 2>&1 | tee "$LOG_DIR/lzo2-smoke-build.log"
 SMOKE_BINARY="$SMOKE_DIR/lzo2-orbis-smoke"
 readelf -h "$SMOKE_BINARY" | grep -E 'Machine:[[:space:]]+Advanced Micro Devices X86-64' >/dev/null
@@ -111,7 +110,7 @@ done
 {
   echo "version=$VERSION"; echo "archive_sha512=$SHA512"; echo "library=$LIBRARY"
   echo "library_size=$(stat -c %s "$LIBRARY") bytes"; echo "library_sha256=$(sha256sum "$LIBRARY" | awk '{print $1}')"
-  echo "headers=$DEPS_PREFIX/include/lzo"; echo "find_lzo2_library=$LIBRARY"; echo "find_lzo2_include=$DEPS_PREFIX/include/lzo"
+  echo "headers=$DEPS_PREFIX/include/lzo"; echo "find_library=$LIBRARY"; echo "find_path=$DEPS_PREFIX/include/lzo"
   echo "smoke_elf=$SMOKE_BINARY"; echo "smoke_sha256=$(sha256sum "$SMOKE_BINARY" | awk '{print $1}')"
   echo "compiler=$CLANG_VERSION"; echo "build=SUCCESS"; echo "ps4_execution=NOT_TESTED"
 } | tee "$LOG_DIR/lzo2-summary.txt"
