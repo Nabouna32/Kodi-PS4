@@ -15,6 +15,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"
 LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
 PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
+FFMPEG_PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-ffmpeg-link-flags.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
 BUILD_DIR="${PROJECT_ROOT}/build/kodi"
 HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
@@ -68,10 +69,12 @@ if [[ ! -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]]; then
   printf 'Erreur : toolchain OrbisSDK introuvable dans %s.\n' "$SDK_ROOT" >&2
   exit 1
 fi
-if [[ ! -f "$PATCH_FILE" ]]; then
-  printf 'Erreur : patch Kodi Orbis introuvable : %s\n' "$PATCH_FILE" >&2
-  exit 1
-fi
+for patch_file in "$PATCH_FILE" "$FFMPEG_PATCH_FILE"; do
+  if [[ ! -f "$patch_file" ]]; then
+    printf 'Erreur : patch Kodi introuvable : %s\n' "$patch_file" >&2
+    exit 1
+  fi
+done
 
 for tool in git cmake ninja clang clang++ llvm-ar llvm-ranlib llvm-strip ld.lld pkg-config python3 meson sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -99,6 +102,7 @@ printf 'Kodi Omega %s : %s\n' "$KODI_VERSION" "$KODI_COMMIT"
 printf 'OrbisSDK : %s\n' "$SDK_ROOT"
 printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"
 printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+printf 'Kodi FFmpeg patch SHA-256 : %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
 
 mkdir -p "$(dirname -- "$SOURCE_DIR")" "$HOST_TOOLS_DIR"
 if [[ ! -e "$SOURCE_DIR" ]]; then
@@ -137,31 +141,28 @@ normalize_kodi_checkout() {
   fi
 }
 
-printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
-# Le commit Kodi est verrouillé plus haut ; les hunks zéro-contexte exigent --unidiff-zero.
-if git -C "$SOURCE_DIR" apply --unidiff-zero --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
-  git -C "$SOURCE_DIR" apply --unidiff-zero --reverse "$PATCH_FILE"
-  if [[ -z "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
-    normalize_kodi_checkout
-    git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
-    git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
-    printf 'Patch Kodi Orbis déjà appliqué ; retour au commit amont propre vérifié puis patch réappliqué.\n'
-  else
-    git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
-    printf 'Erreur : le checkout Kodi contient des changements supplémentaires hors patch Orbis.\n' >&2
-    git -C "$SOURCE_DIR" status --short >&2
-    exit 1
+printf '%s\n' '=== Vérification et application des patches Kodi Orbis ==='
+PATCH_FILES=("$PATCH_FILE" "$FFMPEG_PATCH_FILE")
+# Retirer uniquement les patches connus, dans l'ordre inverse, pour rendre les relances
+# idempotentes. Tout autre changement dans le checkout amont reste une erreur visible.
+for ((index=${#PATCH_FILES[@]} - 1; index >= 0; index--)); do
+  patch_file="${PATCH_FILES[index]}"
+  if git -C "$SOURCE_DIR" apply --unidiff-zero --reverse --check "$patch_file" >/dev/null 2>&1; then
+    git -C "$SOURCE_DIR" apply --unidiff-zero --reverse "$patch_file"
   fi
-else
-  if [[ -n "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
-    printf 'Erreur : le checkout Kodi contient des changements avant application du patch.\n' >&2
-    git -C "$SOURCE_DIR" status --short >&2
-    exit 1
-  fi
-  normalize_kodi_checkout
-  git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
-  git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
+done
+if [[ -n "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
+  printf 'Erreur : le checkout Kodi contient des changements hors patches projet.\n' >&2
+  git -C "$SOURCE_DIR" status --short >&2
+  exit 1
 fi
+normalize_kodi_checkout
+for patch_file in "${PATCH_FILES[@]}"; do
+  git -C "$SOURCE_DIR" apply --unidiff-zero --check "$patch_file"
+  git -C "$SOURCE_DIR" apply --unidiff-zero "$patch_file"
+  printf 'Patch appliqué : %s (SHA-256 %s)\n' \
+    "${patch_file#"$PROJECT_ROOT/"}" "$(sha256sum "$patch_file" | awk '{print $1}')"
+done
 git -C "$SOURCE_DIR" diff --check
 
 printf '%s\n' '=== Construction native de TexturePacker ==='
@@ -225,6 +226,7 @@ if [[ "$MODE" == "--prepare-only" ]]; then
     printf 'Orbis dependency prefix: %s\n' "$DEPS_PREFIX"
     printf 'Meson cross-file: %s\n' "$DEPS_PREFIX/meson/orbis.ini"
     printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+    printf 'Kodi FFmpeg patch SHA-256: %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
     printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
     printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
     printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
@@ -299,6 +301,7 @@ done
   printf 'Orbis dependency prefix: %s\n' "$DEPS_PREFIX"
   printf 'Meson cross-file: %s\n' "$DEPS_PREFIX/meson/orbis.ini"
   printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+  printf 'Kodi FFmpeg patch SHA-256: %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
   printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
   printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
   printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
