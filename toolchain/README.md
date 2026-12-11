@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.49 | Dernière mise à jour : 2026-12-11 22:14 (Europe/Paris)
+> Version : 1.50 | Dernière mise à jour : 2026-12-11 23:11 (Europe/Paris)
 
 ## Bundle
 
@@ -95,7 +95,7 @@ Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, Tag
 
 Les tests Autotools de configuration reçoivent les options de lien du SDK. La construction des archives est ensuite lancée avec `LDFLAGS=` pour ne pas imbriquer `crt1.o` ou `liborbis-compat.a` dans une archive statique. Les exécutables d'exemple non consommés par Kodi ne sont pas construits. Les bibliothèques installées sont contrôlées par `llvm-ar` et leurs objets par `llvm-readelf` ; la vérification locale a confirmé ELF64 x86-64 avec OS/ABI FreeBSD pour les neuf archives internes.
 
-Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel détecte SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe externe et génère `build/kodi/build.ninja`. Le cache confirme les cinq options internes ciblées à OFF ; FMT_DIR, PCRE_DIR et RapidJSON_DIR pointent dans le préfixe, `flatc` pointe vers le binaire hôte officiel et la commande de liaison de `kodi.bin` référence les archives Fmt, Fstrcmp et PCRE externes. Aucun ExternalProject interne pour ces cinq composants n'apparaît dans le graphe Ninja. La compilation Kodi complète reste à exécuter. L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
+Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel détecte SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe externe et génère `build/kodi/build.ninja`. Le cache confirme les cinq options internes ciblées à OFF ; FMT_DIR, PCRE_DIR et RapidJSON_DIR pointent dans le préfixe, `flatc` pointe vers le binaire hôte officiel et la commande de liaison de `kodi.bin` référence les archives Fmt, Fstrcmp et PCRE externes. Aucun ExternalProject interne pour ces cinq composants n'apparaît dans le graphe Ninja. Le build Ninja a été lancé ; il est actuellement bloqué au configure FFmpeg par la double injection de crt1.o (#124). L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
 
 ## zlib Orbis
 
@@ -270,10 +270,15 @@ Le verrou `flatbuffers-23.3.3.lock` reprend la recette Kodi Omega 21.3 et le SHA
 
 ## Fmt 9.1.0 Orbis
 
-La recette Kodi Omega 21.3 verrouille Fmt 9.1.0 dans upstream/kodi/tools/depends/target/fmt/FMT-VERSION, avec l'archive fmt-9.1.0.tar.gz et son SHA-512. Le script scripts/build-fmt-orbis.sh construit la bibliothèque statique pour Orbis avec C++17, extensions C++ désactivées, documentation/tests désactivés et installation activée, comme dans le Makefile Kodi. Les sources sont conservées dans build/sources/ après vérification SHA-512 ; le cache est associé au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
+La recette Kodi Omega 21.3 verrouille Fmt 9.1.0 dans `upstream/kodi/tools/depends/target/fmt/FMT-VERSION`, avec l'archive `fmt-9.1.0.tar.gz` et son SHA-512. Le script `toolchain/scripts/build-fmt-orbis.sh` construit la bibliothèque statique pour Orbis avec C++17, extensions C++ désactivées, documentation/tests désactivés et installation activée, comme dans le Makefile Kodi.
 
-Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. Le profil Orbis désactive `ENABLE_INTERNAL_FMT` et consomme la recette externe 9.1.0 depuis le préfixe ; Spdlog reste interne. La CI valide la recette externe et le profil. Le configure Kodi réel confirme `FMT_DIR` dans le préfixe et la commande de liaison de `kodi.bin` référence `libfmt.a` externe ; le lien effectif reste à valider par le build Ninja.
+Le patch projet `toolchain/patches/fmt/0001-disambiguate-integral-chrono-isfinite.patch` ajoute `has_isfinite<T>::value` à la contrainte de la surcharge intégrale `fmt::detail::isfinite` de `chrono.h`. Sans cette contrainte, Clang 22.1.2 avec la libc++ Orbis voit simultanément la surcharge chrono intégrale et le fallback générique de `format.h` lorsque `std::isfinite` ne fournit pas de candidat détectable pour le type concerné. Le patch conserve les deux chemins : la surcharge chrono est retenue lorsque `has_isfinite` est vrai ; sinon, le fallback générique reste disponible. Cette forme correspond à l'implémentation actuelle amont de Fmt.
 
+Le script vérifie le SHA-512 de l'archive, applique le patch une seule fois à la copie extraite, contrôle son empreinte et vérifie son application inverse lors des exécutions suivantes. Le SHA-256 du patch participe à l'identité du répertoire de travail : un cache compilé sans ce patch ne peut pas être réutilisé silencieusement.
+
+Le smoke test C++ inclut `fmt/chrono.h` et compile les formats de `std::chrono::seconds` et `std::chrono::milliseconds`, en plus du format numérique existant. Il vérifie la détection exacte de Fmt 9.1.0, lie `fmt::fmt` dans un ELF Orbis et contrôle l'architecture et `libkernel.so` avec `readelf`. Le profil Orbis désactive `ENABLE_INTERNAL_FMT` et consomme la recette externe ; Spdlog reste interne.
+
+Validation locale du correctif #123 : recette Fmt réussie, bibliothèque statique installée (238 408 octets, SHA-256 a0b8e9a907a184cebb873955ecefa450b20fb6901e504236d27684235056b19a), smoke Orbis compilé et lié, puis compilation directe de `RepositoryUpdater.cpp` réussie avec le header Fmt externe patché. Le build Kodi complet reste bloqué plus tôt dans le configure imbriqué de FFmpeg par une double injection de `crt1.o` (#124).
 
 ## Fstrcmp 0.7.D001 Orbis
 
@@ -320,4 +325,4 @@ La recette Kodi Omega 21.3 verrouille TinyXML 2.6.2_2 dans `tinyxml-2.6.2_2.lock
 
 Les options C++ reproduisent l’ordre d’inclusion du bundle Orbis : libc++ avant orbis-compat et les headers SDK, `orbis_prefix.h` pré-inclus et `-fshort-wchar`. L’archive statique `libtinyxml.a` contient uniquement `tinystr.o`, `tinyxml.o`, `tinyxmlerror.o` et `tinyxmlparser.o`, vérifiés ELF64 FreeBSD. Les headers `tinyxml.h` et `tinystr.h` ainsi que `tinyxml.pc` sont installés dans `build/deps-orbis/`. Le smoke CMake/Ninja parse un document XML et lie un ELF Orbis avec `libkernel.so` ; il n’est pas exécuté sur matériel.
 
-La configuration CMake réelle Kodi a détecté TinyXML par son propre `FindTinyXML.cmake` et s’est terminée avec succès, en générant `build/kodi/build.ninja`. La commande de liaison utilise TinyXML externe et TinyXML2 interne, conformément au profil. Le build Ninja Kodi complet reste à exécuter.
+La configuration CMake réelle Kodi a détecté TinyXML par son propre `FindTinyXML.cmake` et s’est terminée avec succès, en générant `build/kodi/build.ninja`. La commande de liaison utilise TinyXML externe et TinyXML2 interne, conformément au profil. Le build Ninja Kodi a été lancé ; le configure FFmpeg échoue avant le lien final à cause de la double injection de crt1.o (#124).
