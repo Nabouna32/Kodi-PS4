@@ -35,7 +35,6 @@ fi
 
 REQUIRED_INTERNAL=(
   ENABLE_INTERNAL_SPDLOG
-  ENABLE_INTERNAL_RapidJSON
   ENABLE_INTERNAL_TAGLIB
   ENABLE_INTERNAL_TINYXML2
   ENABLE_INTERNAL_UDFREAD
@@ -50,6 +49,7 @@ REQUIRED_EXTERNAL=(
   ENABLE_INTERNAL_FLATBUFFERS
   ENABLE_INTERNAL_FMT
   ENABLE_INTERNAL_FSTRCMP
+  ENABLE_INTERNAL_RapidJSON
 )
 for option in "${REQUIRED_EXTERNAL[@]}"; do
   if ! grep -Eq -- "-D${option}(:BOOL)?=OFF" "$CONFIGURE_SCRIPT"; then
@@ -64,4 +64,4 @@ fi
 
 printf 'Profil fonctionnel Kodi inchangé par rapport à %s.\n' "$BASE_REF"
 printf 'Dépendances internes Orbis attendues : %s\n' "${REQUIRED_INTERNAL[*]}"
-printf 'FlatBuffers (headers), Fmt, Fstrcmp et PCRE : recettes externes conservées.\n'
+printf 'FlatBuffers (headers), Fmt, Fstrcmp, RapidJSON et PCRE : recettes externes conservées.\n'
