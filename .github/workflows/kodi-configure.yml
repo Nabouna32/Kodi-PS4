@@ -190,6 +190,15 @@ on:
       - 'toolchain/README.md'
       - 'README.md'
   workflow_dispatch:
+    inputs:
+      cache_mode:
+        description: Use the Orbis dependency cache
+        type: choice
+        options:
+          - cache
+          - no-cache
+        default: cache
+        required: true
 
 permissions:
   contents: read
@@ -220,6 +229,22 @@ jobs:
 
       - name: Transmettre la racine du SDK
         run: echo "ORBIS_SDK_BUNDLE=$(cat build/orbis-sdk-inspection/sdk-root.txt)" >> "$GITHUB_ENV"
+
+      - name: Restaurer le cache des sources et dépendances Orbis
+        id: orbis-cache
+        if: github.event_name != 'workflow_dispatch' || inputs.cache_mode != 'no-cache'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/sources/
+            build/deps-orbis/include/
+            build/deps-orbis/lib/
+            build/deps-orbis/share/
+            build/deps-orbis/etc/
+            build/deps-orbis/bin/orbis-pkg-config
+            build/deps-orbis/meson/orbis.ini
+            build/deps-orbis/work/
+          key: orbis-deps-v1-ubuntu-26.04-${{ hashFiles('toolchain/**/*.lock', 'toolchain/scripts/build-*.sh', 'toolchain/scripts/prepare-orbis-deps.sh', 'toolchain/scripts/install-host-tools.sh', 'toolchain/scripts/verify-host-tools.sh', 'toolchain/scripts/host-tools-env.sh', 'toolchain/patches/**', 'toolchain/cmake/**') }}
 
       - name: Préparer le préfixe et le cross-file Meson
         run: |
@@ -338,6 +363,35 @@ jobs:
 
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
+
+      - name: Enregistrer le cache Orbis validé
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.cache_mode != 'no-cache')
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/sources/
+            build/deps-orbis/include/
+            build/deps-orbis/lib/
+            build/deps-orbis/share/
+            build/deps-orbis/etc/
+            build/deps-orbis/bin/orbis-pkg-config
+            build/deps-orbis/meson/orbis.ini
+            build/deps-orbis/work/
+          key: orbis-deps-v1-ubuntu-26.04-${{ hashFiles('toolchain/**/*.lock', 'toolchain/scripts/build-*.sh', 'toolchain/scripts/prepare-orbis-deps.sh', 'toolchain/scripts/install-host-tools.sh', 'toolchain/scripts/verify-host-tools.sh', 'toolchain/scripts/host-tools-env.sh', 'toolchain/patches/**', 'toolchain/cmake/**') }}
+
+      - name: Résumer le cache et sa taille
+        if: always()
+        env:
+          CACHE_HIT: ${{ steps.orbis-cache.outputs.cache-hit || 'false' }}
+          CACHE_MODE: ${{ inputs.cache_mode || 'cache' }}
+        run: |
+          {
+            echo '## Cache des dépendances Orbis'
+            echo "- Cache restauré : ${CACHE_HIT}"
+            echo "- Mode demandé : ${CACHE_MODE}"
+            echo '- Outils hôtes : toujours installés et vérifiés séparément.'
+            du -sh build/sources build/deps-orbis 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publier les preuves de préparation
         if: always()
