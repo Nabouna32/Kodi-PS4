@@ -117,14 +117,15 @@ if [[ "$ACTUAL_COMMIT" != "$KODI_COMMIT" || "$ACTUAL_REMOTE" != "$KODI_REPOSITOR
 fi
 
 printf '%s\n' '=== Vérification et application du patch Kodi Orbis ==='
-if git -C "$SOURCE_DIR" apply --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
-  git -C "$SOURCE_DIR" apply --reverse "$PATCH_FILE"
+# Le commit Kodi est verrouillé plus haut ; les hunks zéro-contexte exigent --unidiff-zero.
+if git -C "$SOURCE_DIR" apply --unidiff-zero --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
+  git -C "$SOURCE_DIR" apply --unidiff-zero --reverse "$PATCH_FILE"
   if [[ -z "$(git -C "$SOURCE_DIR" status --porcelain --untracked-files=all)" ]]; then
-    git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
-    git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+    git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
+    git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
     printf 'Patch Kodi Orbis déjà appliqué ; retour au commit amont propre vérifié puis patch réappliqué.\n'
   else
-    git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+    git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
     printf 'Erreur : le checkout Kodi contient des changements supplémentaires hors patch Orbis.\n' >&2
     git -C "$SOURCE_DIR" status --short >&2
     exit 1
@@ -135,8 +136,8 @@ else
     git -C "$SOURCE_DIR" status --short >&2
     exit 1
   fi
-  git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
-  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
+  git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"
+  git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
 fi
 git -C "$SOURCE_DIR" diff --check
 
@@ -201,6 +202,15 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DFLATBUFFERS_FLATC_EXECUTABLE:FILEPATH="$FLATC_EXECUTABLE" \
   -DCORE_SYSTEM_NAME=orbis \
   -DCORE_PLATFORM_NAME=orbis \
+  -DUSE_INTERNAL_LIBS:BOOL=OFF \
+  -DENABLE_INTERNAL_FLATBUFFERS:BOOL=ON \
+  -DENABLE_INTERNAL_FMT:BOOL=ON \
+  -DENABLE_INTERNAL_SPDLOG:BOOL=ON \
+  -DENABLE_INTERNAL_FSTRCMP:BOOL=ON \
+  -DENABLE_INTERNAL_RapidJSON:BOOL=ON \
+  -DENABLE_INTERNAL_TAGLIB:BOOL=ON \
+  -DENABLE_INTERNAL_TINYXML2:BOOL=ON \
+  -DENABLE_INTERNAL_UDFREAD:BOOL=ON \
   -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \
   -DENABLE_TESTING=OFF \
   -DENABLE_PYTHON=OFF \

@@ -121,3 +121,241 @@ diff --git a/cmake/modules/FindASS.cmake b/cmake/modules/FindASS.cmake
 +    endif()
  
      set(ASS_VERSION ${PC_ASS_VERSION})
+
+diff --git a/cmake/modules/FindCrossGUID.cmake b/cmake/modules/FindCrossGUID.cmake
+index 38444f4..8fc8854 100644
+--- a/cmake/modules/FindCrossGUID.cmake
++++ b/cmake/modules/FindCrossGUID.cmake
+@@ -28,0 +29,4 @@ macro(buildCrossGUID)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    list(APPEND patches "${CMAKE_SOURCE_DIR}/tools/depends/target/crossguid/004-orbis-guid.patch")
++  endif()
++
+@@ -32,0 +37,3 @@ macro(buildCrossGUID)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    list(APPEND CMAKE_ARGS -DGUID_ORBIS=ON)
++  endif()
+@@ -92 +99 @@ if(NOT TARGET CrossGUID::CrossGUID)
+-  if(UNIX AND NOT (APPLE OR ANDROID))
++  if(UNIX AND NOT (APPLE OR ANDROID OR CORE_SYSTEM_NAME STREQUAL orbis))
+diff --git a/cmake/modules/FindFmt.cmake b/cmake/modules/FindFmt.cmake
+index 6a3f36e..c9cde54 100644
+--- a/cmake/modules/FindFmt.cmake
++++ b/cmake/modules/FindFmt.cmake
+@@ -48 +48 @@ if(NOT TARGET fmt::fmt)
+-     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd) AND ENABLE_INTERNAL_FMT))
++     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL orbis) AND ENABLE_INTERNAL_FMT))
+diff --git a/cmake/modules/FindFstrcmp.cmake b/cmake/modules/FindFstrcmp.cmake
+index fa754c5..cea5e50 100644
+--- a/cmake/modules/FindFstrcmp.cmake
++++ b/cmake/modules/FindFstrcmp.cmake
+@@ -21,0 +22,11 @@ if(NOT TARGET fstrcmp::fstrcmp)
++    if(CORE_SYSTEM_NAME STREQUAL orbis)
++      # Fstrcmp uses Autotools; explicitly cross-compile it for the Orbis ABI.
++      set(_fstrcmp_cross --build=x86_64-pc-linux-gnu
++                         --host=x86_64-unknown-freebsd
++                         "CC=${CMAKE_C_COMPILER}"
++                         "CFLAGS=${CMAKE_C_FLAGS}"
++                         "LDFLAGS=${CMAKE_EXE_LINKER_FLAGS} ${CMAKE_C_STANDARD_LIBRARIES}"
++                         "AR=${CMAKE_AR}"
++                         "RANLIB=${CMAKE_RANLIB}")
++    endif()
++
+@@ -23,2 +34,2 @@ if(NOT TARGET fstrcmp::fstrcmp)
+-                  COMMAND ./configure --prefix ${DEPENDS_PATH})
+-    set(BUILD_COMMAND make lib/libfstrcmp.la)
++                  COMMAND ./configure --prefix ${DEPENDS_PATH} ${_fstrcmp_cross})
++    set(BUILD_COMMAND make lib/libfstrcmp.la LDFLAGS=)
+@@ -26 +37,4 @@ if(NOT TARGET fstrcmp::fstrcmp)
+-    set(INSTALL_COMMAND make install-libdir install-include)
++    # Install only the static archive and public header; Kodi never consumes the shared object.
++    set(INSTALL_COMMAND make install-include
++                        COMMAND ${CMAKE_COMMAND} -E make_directory ${DEPENDS_PATH}/lib
++                        COMMAND ${CMAKE_COMMAND} -E copy lib/.libs/libfstrcmp.a ${DEPENDS_PATH}/lib/libfstrcmp.a)
+diff --git a/cmake/modules/FindLibDvdNav.cmake b/cmake/modules/FindLibDvdNav.cmake
+index ffd8d9d..e827b7b 100644
+--- a/cmake/modules/FindLibDvdNav.cmake
++++ b/cmake/modules/FindLibDvdNav.cmake
+@@ -50,0 +51,5 @@ if(NOT TARGET LibDvdNav::LibDvdNav)
++  elseif(CORE_SYSTEM_NAME STREQUAL orbis)
++    # Orbis is FreeBSD-derived; its x86_64-orbis label is not accepted by config.sub.
++    # The compiler flags still select the exact FreeBSD 12 Orbis ABI.
++    set(HOST_ARCH x86_64-unknown-freebsd)
++    set(LIBDVDNAV_LDFLAGS "${CMAKE_C_STANDARD_LIBRARIES}")
+@@ -96,2 +101,3 @@ if(NOT TARGET LibDvdNav::LibDvdNav)
+-    set(BUILD_COMMAND ${MAKE_EXECUTABLE})
+-    set(INSTALL_COMMAND ${MAKE_EXECUTABLE} install)
++    # Build/install static archives without embedding Orbis CRT objects in them.
++    set(BUILD_COMMAND ${MAKE_EXECUTABLE} LDFLAGS=)
++    set(INSTALL_COMMAND ${MAKE_EXECUTABLE} install LDFLAGS=)
+diff --git a/cmake/modules/FindLibDvdRead.cmake b/cmake/modules/FindLibDvdRead.cmake
+index b67ff90..f1343b1 100644
+--- a/cmake/modules/FindLibDvdRead.cmake
++++ b/cmake/modules/FindLibDvdRead.cmake
+@@ -52,0 +53,5 @@ if(NOT TARGET LibDvdRead::LibDvdRead)
++  elseif(CORE_SYSTEM_NAME STREQUAL orbis)
++    # Orbis is FreeBSD-derived; its x86_64-orbis label is not accepted by config.sub.
++    # The compiler flags still select the exact FreeBSD 12 Orbis ABI.
++    set(HOST_ARCH x86_64-unknown-freebsd)
++    set(LIBDVDREAD_LDFLAGS "${CMAKE_C_STANDARD_LIBRARIES}")
+@@ -98,2 +103,3 @@ if(NOT TARGET LibDvdRead::LibDvdRead)
+-    set(BUILD_COMMAND ${MAKE_EXECUTABLE})
+-    set(INSTALL_COMMAND ${MAKE_EXECUTABLE} install)
++    # Build/install static archives without embedding Orbis CRT objects in them.
++    set(BUILD_COMMAND ${MAKE_EXECUTABLE} LDFLAGS=)
++    set(INSTALL_COMMAND ${MAKE_EXECUTABLE} install LDFLAGS=)
+@@ -102,0 +109,6 @@ if(NOT TARGET LibDvdRead::LibDvdRead)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    find_package(Patch MODULE REQUIRED)
++    set(patches "${CMAKE_SOURCE_DIR}/tools/depends/target/libdvdread/002-orbis-no-fstab.patch")
++    generate_patchcommand("${patches}")
++  endif()
++
+diff --git a/cmake/modules/FindRapidJSON.cmake b/cmake/modules/FindRapidJSON.cmake
+index df34eff..ff0b881 100644
+--- a/cmake/modules/FindRapidJSON.cmake
++++ b/cmake/modules/FindRapidJSON.cmake
+@@ -57 +57 @@ if(NOT TARGET RapidJSON::RapidJSON)
+-     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd) AND ENABLE_INTERNAL_RapidJSON))
++     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL orbis) AND ENABLE_INTERNAL_RapidJSON))
+diff --git a/cmake/modules/FindSpdlog.cmake b/cmake/modules/FindSpdlog.cmake
+index a4ff560..3c8a4b0 100644
+--- a/cmake/modules/FindSpdlog.cmake
++++ b/cmake/modules/FindSpdlog.cmake
+@@ -24,0 +25,6 @@ macro(buildSpdlog)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    # Keep the nested spdlog build on the same version-matched internal fmt.
++    # A direct fmt_DIR avoids CMAKE_FIND_ROOT_PATH rewriting the dependency path.
++    list(APPEND EXTRA_ARGS "-Dfmt_DIR=${DEPENDS_PATH}/lib/cmake/fmt")
++  endif()
++
+diff --git a/cmake/modules/FindTagLib.cmake b/cmake/modules/FindTagLib.cmake
+index 6a85cc4..3cafe06 100644
+--- a/cmake/modules/FindTagLib.cmake
++++ b/cmake/modules/FindTagLib.cmake
+@@ -70 +70 @@ if(NOT TARGET TagLib::TagLib)
+-     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd) AND ENABLE_INTERNAL_TAGLIB))
++     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL orbis) AND ENABLE_INTERNAL_TAGLIB))
+diff --git a/cmake/modules/FindTinyXML2.cmake b/cmake/modules/FindTinyXML2.cmake
+index a75c370..698f3b8 100644
+--- a/cmake/modules/FindTinyXML2.cmake
++++ b/cmake/modules/FindTinyXML2.cmake
+@@ -16 +16,8 @@ macro(buildTinyXML2)
+-  if(UNIX)
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    # The patch only adds a Windows PDB install rule and a Debug postfix.
++    # Neither applies to the Orbis target; avoid touching the CRLF source file.
++    # Orbis has the BSD fseeko/ftello API but does not define __FreeBSD__.
++    # Select that API for TinyXML2 without changing global platform macros.
++    set(PATCH_COMMAND ${CMAKE_COMMAND} -E env bash -c
++                      "sed -i '/__ORBIS__/! s/defined(__FreeBSD__)/defined(__FreeBSD__) || defined(__ORBIS__)/' tinyxml2.cpp")
++  elseif(UNIX)
+@@ -58 +65 @@ if(NOT TARGET tinyxml2::tinyxml2)
+-     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd) AND ENABLE_INTERNAL_TINYXML2))
++     ((CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL orbis) AND ENABLE_INTERNAL_TINYXML2))
+diff --git a/cmake/modules/FindUdfread.cmake b/cmake/modules/FindUdfread.cmake
+index 5aadd91..5c5026f 100644
+--- a/cmake/modules/FindUdfread.cmake
++++ b/cmake/modules/FindUdfread.cmake
+@@ -46,0 +47,11 @@ if(NOT TARGET udfread::udfread)
++      if(CORE_SYSTEM_NAME STREQUAL orbis)
++        # Kodi normally lets Autotools use the host compiler here. Force the Orbis ABI.
++        set(_udfread_cross --build=x86_64-pc-linux-gnu
++                           --host=x86_64-unknown-freebsd
++                           --with-pic
++                           "CC=${CMAKE_C_COMPILER}"
++                           "CFLAGS=${CMAKE_C_FLAGS}"
++                           "LDFLAGS=${CMAKE_EXE_LINKER_FLAGS} ${CMAKE_C_STANDARD_LIBRARIES}"
++                           "AR=${CMAKE_AR}"
++                           "RANLIB=${CMAKE_RANLIB}")
++      endif()
+@@ -48,0 +60 @@ if(NOT TARGET udfread::udfread)
++                            ${_udfread_cross}
+@@ -52,0 +65,4 @@ if(NOT TARGET udfread::udfread)
++      # Kodi only consumes the library; do not build the host-oriented udfls utility.
++      # Clear link flags while archiving so Orbis CRT objects/libraries are not nested in .a.
++      set(BUILD_COMMAND make libudfread.la LDFLAGS=)
++      set(INSTALL_COMMAND make install-libLTLIBRARIES install-pkgincludeHEADERS install-pkgconfigDATA)
+@@ -62 +78,2 @@ if(NOT TARGET udfread::udfread)
+-      set(UDFREAD_FOUND ${udfread_FOUND})
++      # An internal ExternalProject is a valid provider just like a pkg-config result.
++      set(UDFREAD_FOUND TRUE)
+diff --git a/cmake/scripts/common/ModuleHelpers.cmake b/cmake/scripts/common/ModuleHelpers.cmake
+index 3cf706e..00e7148 100644
+--- a/cmake/scripts/common/ModuleHelpers.cmake
++++ b/cmake/scripts/common/ModuleHelpers.cmake
+@@ -224,0 +225,7 @@ macro(BUILD_DEP_TARGET)
++    # Orbis target and native subprojects use their own single install prefix.
++    # The target toolchain separately roots lookups in ORBIS_DEPS_PREFIX.
++    if(CORE_SYSTEM_NAME STREQUAL orbis)
++      set(_EXTERNALPROJECT_PREFIX_PATH "${DEP_LOCATION}")
++    else()
++      set(_EXTERNALPROJECT_PREFIX_PATH "${CMAKE_PREFIX_PATH}")
++    endif()
+@@ -227 +234,2 @@ macro(BUILD_DEP_TARGET)
+-                             "-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}")
++                             "-DCMAKE_PREFIX_PATH=${_EXTERNALPROJECT_PREFIX_PATH}")
++    unset(_EXTERNALPROJECT_PREFIX_PATH)
+@@ -258,0 +267,16 @@ macro(BUILD_DEP_TARGET)
++    # Orbis toolchain files need the SDK bundle and target dependency prefix
++    # in every nested CMake ExternalProject configure. CMAKE_TOOLCHAIN_FILE
++    # alone is not sufficient because ExternalProject starts a new CMake run.
++    if(CORE_SYSTEM_NAME STREQUAL orbis)
++      if(NOT ORBIS_SDK_BUNDLE_ROOT OR NOT ORBIS_DEPS_PREFIX)
++        message(FATAL_ERROR "Orbis ExternalProject requires ORBIS_SDK_BUNDLE_ROOT and ORBIS_DEPS_PREFIX")
++      endif()
++      if(NOT DEFINED ${MODULE}_TOOLCHAIN_FILE OR
++         "${${MODULE}_TOOLCHAIN_FILE}" STREQUAL "${CMAKE_TOOLCHAIN_FILE}")
++        list(APPEND CMAKE_ARGS
++             "-DORBIS_SDK_BUNDLE_ROOT:PATH=${ORBIS_SDK_BUNDLE_ROOT}"
++             "-DORBIS_DEPS_PREFIX:PATH=${ORBIS_DEPS_PREFIX}"
++             -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
++      endif()
++    endif()
++
+
+diff --git a/tools/depends/target/crossguid/004-orbis-guid.patch b/tools/depends/target/crossguid/004-orbis-guid.patch
+new file mode 100644
+--- /dev/null
++++ b/tools/depends/target/crossguid/004-orbis-guid.patch
+@@ -0,0 +1,29 @@
++--- a/CMakeLists.txt
+++++ b/CMakeLists.txt
++@@ -31,0 +32,2 @@
+++elseif(GUID_ORBIS)
+++    target_compile_definitions(crossguid PRIVATE GUID_ORBIS)
++--- a/src/guid.cpp
+++++ b/src/guid.cpp
++@@ -26,0 +27,5 @@
+++
+++#ifdef GUID_ORBIS
+++#include <cstdlib>
+++#include <unistd.h>
+++#endif
++@@ -281,0 +287,15 @@
+++// Orbis provides getentropy() through its FreeBSD-derived libc.
+++#ifdef GUID_ORBIS
+++Guid newGuid()
+++{
+++    std::array<unsigned char, 16> data;
+++    if (getentropy(data.data(), data.size()) != 0)
+++        std::abort();
+++
+++    // RFC 4122 version 4 and variant bits.
+++    data[6] = static_cast<unsigned char>((data[6] & 0x0f) | 0x40);
+++    data[8] = static_cast<unsigned char>((data[8] & 0x3f) | 0x80);
+++    return Guid{std::move(data)};
+++}
+++#endif
+++
+
+diff --git a/tools/depends/target/libdvdread/002-orbis-no-fstab.patch b/tools/depends/target/libdvdread/002-orbis-no-fstab.patch
+new file mode 100644
+--- /dev/null
++++ b/tools/depends/target/libdvdread/002-orbis-no-fstab.patch
+@@ -0,0 +1,5 @@
++--- a/src/dvd_reader.c
+++++ b/src/dvd_reader.c
++@@ -45 +45 @@
++-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__bsdi__) || defined(__APPLE__)
+++#if !defined(__ORBIS__) && (defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__bsdi__) || defined(__APPLE__))
