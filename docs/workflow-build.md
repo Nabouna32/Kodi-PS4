@@ -1,6 +1,6 @@
 # 🔁 Compilation de Kodi PS4
 
-> Version : 2.31 | Dernière mise à jour : 2026-12-11 10:29 (Europe/Paris)
+> Version : 2.32 | Dernière mise à jour : 2026-12-11 10:34 (Europe/Paris)
 
 ## Objectif
 
@@ -105,3 +105,5 @@ La clé `orbis-deps-v1-ubuntu-26.04-*` est calculée à partir des fichiers de v
 Les outils hôtes sont toujours installés et vérifiés sur chaque runner Ubuntu 26.04 neuf, avant la restauration du cache. Les builds CMake/Meson de dépendances réutilisent leurs répertoires `work/` lorsque leur identité verrouillée correspond. Le cache est enregistré uniquement après le succès complet du job.
 
 Pour prouver la reproductibilité sans cache, lancer manuellement `Kodi Platform Prerequisites` avec `cache_mode=no-cache`. Le mode normal `cache` est utilisé par les PR, les pushes sur `main` et les lancements manuels par défaut. Le résumé du job indique le hit/miss et la taille des données préparées ; comparer les durées des étapes et le temps total sur plusieurs exécutions avant de quantifier le gain.
+
+Le premier cache restauré a révélé une vérification trop stricte du type CMake `CMAKE_TOOLCHAIN_FILE` dans la recette nghttp2. Le contrôle vérifie désormais le chemin exact indépendamment du type de cache CMake ; les deux caches nghttp2 (build et smoke) restent vérifiés. Les actions cache utilisent la version v6 (Node 24).

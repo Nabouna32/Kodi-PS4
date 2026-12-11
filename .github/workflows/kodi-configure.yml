@@ -233,7 +233,7 @@ jobs:
       - name: Restaurer le cache des sources et dépendances Orbis
         id: orbis-cache
         if: github.event_name != 'workflow_dispatch' || inputs.cache_mode != 'no-cache'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             build/sources/
@@ -366,7 +366,7 @@ jobs:
 
       - name: Enregistrer le cache Orbis validé
         if: success() && (github.event_name != 'workflow_dispatch' || inputs.cache_mode != 'no-cache')
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             build/sources/

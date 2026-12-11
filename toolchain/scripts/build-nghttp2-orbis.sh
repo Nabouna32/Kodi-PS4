@@ -88,7 +88,7 @@ JOBS="${JOBS:-$(nproc)}"
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid JOBS value." >&2; exit 2; }
 if [[ -f "$CMAKE_BUILD_DIR/CMakeCache.txt" ]]; then
   grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$SOURCE_DIR" "$CMAKE_BUILD_DIR/CMakeCache.txt" &&
-    grep -Fxq "CMAKE_TOOLCHAIN_FILE:UNINITIALIZED=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" "$CMAKE_BUILD_DIR/CMakeCache.txt" &&
+    grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$CMAKE_BUILD_DIR/CMakeCache.txt" &&
     grep -Fxq "ORBIS_DEPS_PREFIX:PATH=$DEPS_PREFIX" "$CMAKE_BUILD_DIR/CMakeCache.txt" || {
       echo "nghttp2 CMake cache does not match locked inputs." >&2; exit 1;
     }
@@ -162,7 +162,7 @@ if llvm-ar t "$INSTALLED_LIBRARY" | grep -E 'liborbis-compat|crt1' >/dev/null; t
 fi
 if [[ -f "$SMOKE_DIR/CMakeCache.txt" ]]; then
   grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$PROJECT_ROOT/toolchain/tests/nghttp2-orbis-smoke" "$SMOKE_DIR/CMakeCache.txt" &&
-    grep -Fxq "CMAKE_TOOLCHAIN_FILE:UNINITIALIZED=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake" "$SMOKE_DIR/CMakeCache.txt" &&
+    grep -Eq "^CMAKE_TOOLCHAIN_FILE:[^=]+=$PROJECT_ROOT/toolchain/cmake/orbis-sdk-base.cmake$" "$SMOKE_DIR/CMakeCache.txt" &&
     grep -Fxq "ORBIS_DEPS_PREFIX:PATH=$DEPS_PREFIX" "$SMOKE_DIR/CMakeCache.txt" || {
       echo "nghttp2 smoke cache is incompatible." >&2; exit 1;
     }
