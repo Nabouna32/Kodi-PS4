@@ -21,6 +21,8 @@ HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
 DEPS_PREFIX="${ORBIS_DEPS_PREFIX:-${PROJECT_ROOT}/build/deps-orbis}"
 TEXTUREPACKER_BUILD_DIR="${HOST_TOOLS_DIR}/texturepacker"
 TEXTUREPACKER_EXECUTABLE="${HOST_TOOLS_DIR}/bin/TexturePacker"
+JSONSCHEMABUILDER_BUILD_DIR="${HOST_TOOLS_DIR}/jsonschemabuilder"
+JSONSCHEMABUILDER_EXECUTABLE="${HOST_TOOLS_DIR}/bin/JsonSchemaBuilder"
 SDK_ROOT="${ORBIS_SDK_BUNDLE:-}"
 
 lock_value() {
@@ -170,6 +172,7 @@ cmake -S "$SOURCE_DIR/tools/depends/native/TexturePacker/src" -B "$TEXTUREPACKER
   -DCMAKE_CXX_COMPILER=clang++ \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$HOST_TOOLS_DIR" \
+  -DAPP_NAME_LC=kodi \
   2>&1 | tee "$HOST_TOOLS_DIR/configure.log"
 cmake --build "$TEXTUREPACKER_BUILD_DIR" --target install --parallel "$(nproc)" \
   2>&1 | tee "$HOST_TOOLS_DIR/build.log"
@@ -178,6 +181,42 @@ if [[ ! -x "$TEXTUREPACKER_EXECUTABLE" ]]; then
   exit 1
 fi
 printf 'TexturePacker hôte : %s\n' "$TEXTUREPACKER_EXECUTABLE"
+
+printf '%s\n' '=== Construction native de JsonSchemaBuilder ==='
+cmake -S "$SOURCE_DIR/tools/depends/native/JsonSchemaBuilder/src" -B "$JSONSCHEMABUILDER_BUILD_DIR" -G Ninja \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOST_TOOLS_DIR" \
+  -DAPP_NAME_LC=kodi \
+  2>&1 | tee "$HOST_TOOLS_DIR/jsonschemabuilder-configure.log"
+cmake --build "$JSONSCHEMABUILDER_BUILD_DIR" --target install --parallel "$(nproc)" \
+  2>&1 | tee "$HOST_TOOLS_DIR/jsonschemabuilder-build.log"
+if [[ ! -x "$JSONSCHEMABUILDER_EXECUTABLE" ]]; then
+  printf 'Erreur : JsonSchemaBuilder hôte absent après installation : %s\n' "$JSONSCHEMABUILDER_EXECUTABLE" >&2
+  exit 1
+fi
+if ! readelf -h "$JSONSCHEMABUILDER_EXECUTABLE" | grep -Fq 'Advanced Micro Devices X86-64' || ! ldd "$JSONSCHEMABUILDER_EXECUTABLE" >/dev/null 2>&1; then
+  printf 'Erreur : JsonSchemaBuilder n’est pas un exécutable Linux x86-64 valide : %s\n' "$JSONSCHEMABUILDER_EXECUTABLE" >&2
+  exit 1
+fi
+JSONSCHEMABUILDER_SMOKE_DIR="$HOST_TOOLS_DIR/jsonschemabuilder-smoke"
+JSONSCHEMA_DIR="$SOURCE_DIR/xbmc/interfaces/json-rpc/schema"
+mkdir -p "$JSONSCHEMABUILDER_SMOKE_DIR"
+(
+  cd "$JSONSCHEMABUILDER_SMOKE_DIR"
+  "$JSONSCHEMABUILDER_EXECUTABLE" \
+    "$JSONSCHEMA_DIR/version.txt" \
+    "$JSONSCHEMA_DIR/license.txt" \
+    "$JSONSCHEMA_DIR/methods.json" \
+    "$JSONSCHEMA_DIR/types.json" \
+    "$JSONSCHEMA_DIR/notifications.json"
+)
+if [[ ! -s "$JSONSCHEMABUILDER_SMOKE_DIR/ServiceDescription.h" ]]; then
+  printf 'Erreur : le smoke JsonSchemaBuilder n’a pas généré ServiceDescription.h.\n' >&2
+  exit 1
+fi
+printf 'JsonSchemaBuilder hôte : %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
 
 if [[ "$MODE" == "--prepare-only" ]]; then
   {
@@ -188,6 +227,8 @@ if [[ "$MODE" == "--prepare-only" ]]; then
     printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
     printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
     printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
+    printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
+    printf 'JsonSchemaBuilder SHA-256: %s\n' "$(sha256sum "$JSONSCHEMABUILDER_EXECUTABLE" | awk '{print $1}')"
     printf 'Preparation: SUCCESS\n'
     printf 'Kodi CMake configure: separate explicit step (configure-kodi.sh configure)\n'
   } > "$HOST_TOOLS_DIR/summary.txt"
@@ -234,6 +275,8 @@ cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DENABLE_INTERNAL_TINYXML2:BOOL=ON \
   -DENABLE_INTERNAL_UDFREAD:BOOL=ON \
   -DWITH_TEXTUREPACKER="$TEXTUREPACKER_EXECUTABLE" \
+  -DWITH_JSONSCHEMABUILDER:PATH="$HOST_TOOLS_DIR/bin" \
+  -DJSONSCHEMABUILDER_EXECUTABLE:FILEPATH="$JSONSCHEMABUILDER_EXECUTABLE" \
   -DENABLE_TESTING=OFF \
   -DENABLE_PYTHON=OFF \
   -DENABLE_DVDCSS=OFF \
@@ -258,6 +301,8 @@ done
   printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
   printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
   printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
+  printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
+  printf 'JsonSchemaBuilder SHA-256: %s\n' "$(sha256sum "$JSONSCHEMABUILDER_EXECUTABLE" | awk '{print $1}')"
   printf 'CMake: %s\n' "$(cmake --version | head -n 1)"
   printf 'Ninja: %s\n' "$(ninja --version)"
   printf 'Kodi platform: %s\n' "$(grep -m1 '^CORE_SYSTEM_NAME:STRING=' "$BUILD_DIR/CMakeCache.txt" | cut -d= -f2-)"

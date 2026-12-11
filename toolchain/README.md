@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.45 | Dernière mise à jour : 2026-12-11 16:52 (Europe/Paris)
+> Version : 1.47 | Dernière mise à jour : 2026-12-11 17:27 (Europe/Paris)
 
 ## Bundle
 
@@ -16,7 +16,7 @@ La toolchain partagée du projet est [`cmake/orbis-sdk-base.cmake`](cmake/orbis-
 
 La configuration Kodi utilise [`cmake/kodi-orbis.cmake`](cmake/kodi-orbis.cmake), un wrapper propre au projet. Il conserve `CMAKE_SYSTEM_NAME=Generic` défini par le SDK et définit séparément `CORE_SYSTEM_NAME=orbis` et `CORE_PLATFORM_NAME=orbis` pour Kodi. Le toolchain fournisseur et ses fichiers ne sont pas modifiés.
 
-Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1, NASM 3.01, gperf 3.3 et les outils Autotools verrouillés (Autoconf 2.72, Automake 1.18.1, Gettext 0.23.2, Libtool 2.5.4).
+Le bundle fournit les bibliothèques et en-têtes PS4, mais pas les outils hôtes. Le PC et la CI installent le même jeu verrouillé : LLVM/Clang/LLD 22.1.2, CMake 4.5.1, Ninja 1.13.2, Meson 1.10.1, pkg-config 2.5.1, Python 3.14.4, GNU Make 4.4.1, NASM 3.01, gperf 3.3 et les outils Autotools verrouillés (Autoconf 2.72, Automake 1.18.1, Gettext 0.23.2, Libtool 2.5.4). TexturePacker et JsonSchemaBuilder sont construits séparément avec ces outils hôtes dans `build/kodi-host-tools` ; le profil fournit explicitement les exécutables natifs à CMake.
 
 ## Environnement hôte verrouillé
 
@@ -70,7 +70,7 @@ Le test [`scripts/test-orbis-deps-isolation.sh`](scripts/test-orbis-deps-isolati
 
 ## Outils natifs Kodi
 
-Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 26.04. TexturePacker est un outil exécuté pendant la construction de Kodi : il est compilé pour l'hôte, jamais pour Orbis. La CI installe ses bibliothèques natives de développement et construit `tools/depends/native/TexturePacker/src` sans la toolchain Orbis.
+Les versions des paquets hôtes sont verrouillées dans [`native-tools.lock`](native-tools.lock) pour le runner Ubuntu 26.04. TexturePacker et JsonSchemaBuilder sont des outils natifs propres à Kodi, pas des dépendances hôtes génériques fournies par Ubuntu. Aucun binaire Ubuntu précompilé/officiel compatible n'est fourni pour JsonSchemaBuilder : le script construit donc ces deux outils depuis les sources Kodi verrouillées, avec Clang hôte 22.1.2, dans `build/kodi-host-tools`. Ils sont explicitement fournis à CMake ; aucun outil hôte ne reçoit la toolchain Orbis.
 
 Meson 1.10.1, Python 3.14.4, pkg-config 2.5.1 et GNU Make 4.4.1 sont vérifiés par `scripts/verify-host-tools.sh` avant les compilations.
 
