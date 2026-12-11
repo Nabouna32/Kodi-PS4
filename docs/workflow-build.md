@@ -108,7 +108,7 @@ La recette Kodi Omega 21.3 fixe TinyXML 2.6.2_2 dans `toolchain/tinyxml-2.6.2_2.
 
 Les flags C++ suivent l’ordre du bundle Orbis : libc++ avant orbis-compat, puis les headers C du SDK, avec `orbis_prefix.h` pré-inclus et `-fshort-wchar`. Le cache de travail est lié au SDK, à `HOST_TOOLCHAIN_ID`, au verrou et à l’empreinte de la recette ; aucun cache incompatible n’est supprimé automatiquement. Le smoke CMake/Ninja utilise pkg-config, parse un document XML et lie un ELF Orbis. L’archive statique contient les quatre objets TinyXML attendus, vérifiés ELF64 FreeBSD ; l’exécutable smoke est contrôlé comme ELF64 avec `libkernel.so`, sans être exécuté sur PC ni PS4.
 
-La configuration réelle Kodi a confirmé `TINYXML_LIBRARY` et `TINYXML_INCLUDE_DIR` dans `build/deps-orbis/` via le vrai `FindTinyXML.cmake`. Le configure complet réussit et génère `build/kodi/build.ninja`. Le build Ninja reste suspendu à la décision humaine #99 sur Fstrcmp interne/externe, car le graphe planifie encore la recette interne alors qu’une archive externe existe.
+La configuration réelle Kodi a confirmé `TINYXML_LIBRARY` et `TINYXML_INCLUDE_DIR` dans `build/deps-orbis/` via le vrai `FindTinyXML.cmake`. Le configure complet réussit et génère `build/kodi/build.ninja`. Le build Ninja reste suspendu à la validation du nouveau profil de dépendances externes ; Fstrcmp passe maintenant par sa recette externe dans la PR #96.
 
 ## Références
 

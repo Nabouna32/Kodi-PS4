@@ -37,7 +37,6 @@ REQUIRED_INTERNAL=(
   ENABLE_INTERNAL_FLATBUFFERS
   ENABLE_INTERNAL_FMT
   ENABLE_INTERNAL_SPDLOG
-  ENABLE_INTERNAL_FSTRCMP
   ENABLE_INTERNAL_RapidJSON
   ENABLE_INTERNAL_TAGLIB
   ENABLE_INTERNAL_TINYXML2
@@ -56,4 +55,4 @@ fi
 
 printf 'Profil fonctionnel Kodi inchangé par rapport à %s.\n' "$BASE_REF"
 printf 'Dépendances internes Orbis attendues : %s\n' "${REQUIRED_INTERNAL[*]}"
-printf 'PCRE : recette externe conservée.\n'
+printf 'Fstrcmp et PCRE : recettes externes conservées.\n'
