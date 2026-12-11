@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-11 01:26 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-11 02:30 (Europe/Paris)
 
 ## Bundle
 
@@ -243,4 +243,11 @@ La compilation de `flatc` est native et ne reçoit jamais la toolchain Orbis. `c
 
 La recette Kodi Omega 21.3 verrouille Fmt 9.1.0 dans upstream/kodi/tools/depends/target/fmt/FMT-VERSION, avec l'archive fmt-9.1.0.tar.gz et son SHA-512. Le script scripts/build-fmt-orbis.sh construit la bibliothèque statique pour Orbis avec C++17, extensions C++ désactivées, documentation/tests désactivés et installation activée, comme dans le Makefile Kodi. Les sources sont conservées dans build/sources/ après vérification SHA-512 ; le cache est associé au SDK, au préfixe et à HOST_TOOLCHAIN_ID.
 
-Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. La configuration CMake Kodi a confirmé Found Fmt depuis ce préfixe ; son blocage suivant est Fstrcmp. Ninja Kodi n'a pas été lancé.
+Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés dans build/deps-orbis/. Le smoke test utilise find_package(fmt 9.1.0 EXACT CONFIG) depuis le seul préfixe cible et lie fmt::fmt dans un ELF Orbis vérifié avec readelf. La configuration CMake Kodi a confirmé Found Fmt 9.1.0 depuis ce préfixe ; Fstrcmp 0.7.D001 est désormais lui aussi détecté. Le blocage suivant est Lzo2. Ninja Kodi n'a pas été lancé.
+
+
+## Fstrcmp 0.7.D001 Orbis
+
+La recette Kodi Omega 21.3 verrouille Fstrcmp 0.7.D001 dans upstream/kodi/tools/depends/target/fstrcmp/FSTRCMP-VERSION. Le script scripts/build-fstrcmp-orbis.sh vérifie l'archive et son SHA-512, régénère les fichiers Autotools, puis construit lib/libfstrcmp.la pour x86_64-pc-freebsd12-elf. Le LDFLAGS=-static appliqué à l'étape Makefile est essentiel : le libtool générique hôte tente sinon une liaison partagée et peut incorporer à tort des objets du SDK dans l'archive. La bibliothèque statique est construite avec les objets Orbis seulement ; les liens de configuration Autotools utilisent séparément les paramètres de l'OrbisSDK.
+
+L'installation suit les cibles de la recette Kodi install-include install-libdir : libfstrcmp.a, fstrcmp.h, le fichier .la et fstrcmp.pc. Aucune bibliothèque partagée n'est produite. Le smoke test CMake cible exclusivement build/deps-orbis/, lie l'archive statique et vérifie l'ELF Orbis. La configuration Kodi réelle détecte Fstrcmp 0.7.D001 ; le blocage suivant observé est Lzo2. Ninja Kodi n'a pas été lancé.
