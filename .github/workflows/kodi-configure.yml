@@ -64,6 +64,9 @@ on:
       - 'toolchain/scripts/build-fstrcmp-orbis.sh'
       - 'toolchain/fstrcmp-0.7.D001.lock'
       - 'toolchain/tests/fstrcmp-orbis-smoke/**'
+      - 'toolchain/scripts/build-lzo2-orbis.sh'
+      - 'toolchain/lzo2-2.10.lock'
+      - 'toolchain/tests/lzo2-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
       - 'toolchain/curl-8.10.0.lock'
@@ -147,6 +150,9 @@ on:
       - 'toolchain/scripts/build-fstrcmp-orbis.sh'
       - 'toolchain/fstrcmp-0.7.D001.lock'
       - 'toolchain/tests/fstrcmp-orbis-smoke/**'
+      - 'toolchain/scripts/build-lzo2-orbis.sh'
+      - 'toolchain/lzo2-2.10.lock'
+      - 'toolchain/tests/lzo2-orbis-smoke/**'
       - 'toolchain/flatbuffers-23.3.3.lock'
       - 'toolchain/tests/flatbuffers-orbis-smoke/**'
       - 'toolchain/curl-8.10.0.lock'
@@ -290,6 +296,11 @@ jobs:
           set -o pipefail
           bash toolchain/scripts/build-fstrcmp-orbis.sh | tee build/deps-orbis/fstrcmp.log
 
+      - name: Construire LZO2 2.10 Orbis
+        run: |
+          set -o pipefail
+          bash toolchain/scripts/build-lzo2-orbis.sh | tee build/deps-orbis/lzo2.log
+
       - name: Vérifier le checkout et le patch Kodi, puis construire les outils natifs
         run: bash toolchain/scripts/configure-kodi.sh --prepare-only
 
@@ -337,6 +348,9 @@ jobs:
             build/deps-orbis/logs/fmt-*.log
             build/deps-orbis/logs/fmt-summary.txt
             build/deps-orbis/fstrcmp.log
+            build/deps-orbis/lzo2.log
+            build/deps-orbis/logs/lzo2-*.log
+            build/deps-orbis/logs/lzo2-summary.txt
             build/deps-orbis/logs/fstrcmp-*.log
             build/deps-orbis/logs/fstrcmp-summary.txt
             build/deps-orbis/logs/flatbuffers-*.log

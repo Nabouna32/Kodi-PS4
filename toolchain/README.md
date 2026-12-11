@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-11 02:30 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-11 03:58 (Europe/Paris)
 
 ## Bundle
 
@@ -251,3 +251,11 @@ Seuls libfmt.a, les headers, la configuration CMake et fmt.pc sont installés da
 La recette Kodi Omega 21.3 verrouille Fstrcmp 0.7.D001 dans upstream/kodi/tools/depends/target/fstrcmp/FSTRCMP-VERSION. Le script scripts/build-fstrcmp-orbis.sh vérifie l'archive et son SHA-512, régénère les fichiers Autotools, puis construit lib/libfstrcmp.la pour x86_64-pc-freebsd12-elf. Le LDFLAGS=-static appliqué à l'étape Makefile est essentiel : le libtool générique hôte tente sinon une liaison partagée et peut incorporer à tort des objets du SDK dans l'archive. La bibliothèque statique est construite avec les objets Orbis seulement ; les liens de configuration Autotools utilisent séparément les paramètres de l'OrbisSDK.
 
 L'installation suit les cibles de la recette Kodi install-include install-libdir : libfstrcmp.a, fstrcmp.h, le fichier .la et fstrcmp.pc. Aucune bibliothèque partagée n'est produite. Le smoke test CMake cible exclusivement build/deps-orbis/, lie l'archive statique et vérifie l'ELF Orbis. La configuration Kodi réelle détecte Fstrcmp 0.7.D001 ; le blocage suivant observé est Lzo2. Ninja Kodi n'a pas été lancé.
+
+## LZO2 2.10 Orbis
+
+La recette Kodi Omega 21.3 verrouille LZO2 2.10 dans le fichier upstream/kodi/tools/depends/target/liblzo2/LIBLZO2-VERSION, avec l'archive lzo-2.10.tar.gz et son SHA-512. Le script scripts/build-lzo2-orbis.sh construit la cible lzo_static_lib avec CMake/Ninja et les options Kodi ENABLE_STATIC=ON, ENABLE_SHARED=OFF, Release. Il ne construit ni les exécutables d'exemple ni les tests amont.
+
+Seuls liblzo2.a et les headers publics include/lzo/*.h sont installés dans build/deps-orbis/. Cette installation ciblée évite de déployer les exécutables d'exemple que le CMake amont inclut dans sa règle install. Le script vérifie les symboles publics, l'absence d'objets SDK dans l'archive, puis utilise le vrai module Kodi FindLzo2.cmake dans un smoke CMake/Ninja lié en ELF Orbis.
+
+La configuration CMake réelle de Kodi détecte désormais LZO2 2.10 depuis le préfixe cible. Le blocage obligatoire suivant est PCRE (PCRE_LIBRARY et PCRE_INCLUDE_DIR absents). Ninja Kodi n'a pas été lancé ; aucune exécution sur PS4 réelle.
