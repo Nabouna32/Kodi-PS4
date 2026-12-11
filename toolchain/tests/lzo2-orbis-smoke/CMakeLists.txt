@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.24)
+project(lzo2_orbis_smoke LANGUAGES C)
+find_path(LZO2_INCLUDE_DIR NAMES lzo1x.h
+  PATHS "$ENV{ORBIS_DEPS_PREFIX}/include" PATH_SUFFIXES lzo NO_DEFAULT_PATH REQUIRED)
+find_library(LZO2_LIBRARY NAMES lzo2 liblzo2
+  PATHS "$ENV{ORBIS_DEPS_PREFIX}/lib" NO_DEFAULT_PATH REQUIRED)
+if(NOT LZO2_LIBRARY STREQUAL "$ENV{ORBIS_DEPS_PREFIX}/lib/liblzo2.a")
+  message(FATAL_ERROR "LZO2 search resolved a library outside the Orbis static prefix: ${LZO2_LIBRARY}")
+endif()
+if(NOT LZO2_INCLUDE_DIR STREQUAL "$ENV{ORBIS_DEPS_PREFIX}/include/lzo")
+  message(FATAL_ERROR "LZO2 search resolved headers outside the Orbis prefix: ${LZO2_INCLUDE_DIR}")
+endif()
+add_executable(lzo2-orbis-smoke main.c)
+target_include_directories(lzo2-orbis-smoke PRIVATE "${LZO2_INCLUDE_DIR}")
+target_link_libraries(lzo2-orbis-smoke PRIVATE "${LZO2_LIBRARY}")
