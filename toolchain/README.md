@@ -150,7 +150,7 @@ Le projet transmet explicitement `TARGET_POSIX` à cette compilation native, com
 
 ## Préparation Kodi
 
-Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique le patch Orbis, prépare le préfixe et son cross-file Meson, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible.
+Le script `scripts/configure-kodi.sh --prepare-only` récupère le commit Kodi épinglé, vérifie et applique les patches Kodi Orbis, prépare le préfixe et son cross-file Meson, puis construit TexturePacker pour l'hôte. Son résumé distingue cette préparation de la configuration CMake cible.
 
 Le mode normal lance CMake même si `libass.a` ou d'autres dépendances cibles manquent : CMake expose le premier blocage réel au lieu d'être arrêté par un pré-contrôle artificiel. Le checkout `upstream/kodi/` est réutilisé uniquement si son commit verrouillé, son remote et son patch versionné sont conformes. La configuration et le build Ninja partagent le répertoire incrémental unique `build/kodi/` ; `scripts/build-kodi.sh` ne démarre qu'après une configuration réussie. Le cycle est explicite : `bash scripts/configure-kodi.sh configure`, puis, uniquement si CMake réussit, `bash scripts/build-kodi.sh` pour lancer Ninja. Les journaux sont conservés dans `build/kodi/configure.log` et `build/kodi/build.log`.
 

@@ -17,6 +17,7 @@ LOCK_FILE="${PROJECT_ROOT}/toolchain/kodi-omega-21.3.lock"
 PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-orbis.patch"
 FFMPEG_PATCH_FILE="${PROJECT_ROOT}/toolchain/patches/kodi-omega-21.3-ffmpeg-link-flags.patch"
 XBTFREADER_PATCH_FILE="$PROJECT_ROOT/toolchain/patches/kodi-omega-21.3-xbtfreader-orbis.patch"
+STATFS_PATCH_FILE="$PROJECT_ROOT/toolchain/patches/kodi-omega-21.3-filesystem-statfs-orbis.patch"
 SOURCE_DIR="${PROJECT_ROOT}/upstream/kodi"
 BUILD_DIR="${PROJECT_ROOT}/build/kodi"
 HOST_TOOLS_DIR="${PROJECT_ROOT}/build/kodi-host-tools"
@@ -70,7 +71,7 @@ if [[ ! -f "$SDK_ROOT/toolchain/orbis-sdk.cmake" ]]; then
   printf 'Erreur : toolchain OrbisSDK introuvable dans %s.\n' "$SDK_ROOT" >&2
   exit 1
 fi
-for patch_file in "$PATCH_FILE" "$FFMPEG_PATCH_FILE" "$XBTFREADER_PATCH_FILE"; do
+for patch_file in "$PATCH_FILE" "$FFMPEG_PATCH_FILE" "$XBTFREADER_PATCH_FILE" "$STATFS_PATCH_FILE"; do
   if [[ ! -f "$patch_file" ]]; then
     printf 'Erreur : patch Kodi introuvable : %s\n' "$patch_file" >&2
     exit 1
@@ -105,6 +106,7 @@ printf 'Préfixe Orbis : %s\n' "$DEPS_PREFIX"
 printf 'Kodi Orbis patch SHA-256 : %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
 printf 'Kodi FFmpeg patch SHA-256 : %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
 printf 'Kodi XBTFReader patch SHA-256 : %s\n' "$(sha256sum "$XBTFREADER_PATCH_FILE" | awk '{print $1}')"
+printf 'Kodi Filesystem statfs patch SHA-256 : %s\n' "$(sha256sum "$STATFS_PATCH_FILE" | awk '{print $1}')"
 
 mkdir -p "$(dirname -- "$SOURCE_DIR")" "$HOST_TOOLS_DIR"
 if [[ ! -e "$SOURCE_DIR" ]]; then
@@ -144,7 +146,7 @@ normalize_kodi_checkout() {
 }
 
 printf '%s\n' '=== Vérification et application des patches Kodi Orbis ==='
-PATCH_FILES=("$PATCH_FILE" "$FFMPEG_PATCH_FILE" "$XBTFREADER_PATCH_FILE")
+PATCH_FILES=("$PATCH_FILE" "$FFMPEG_PATCH_FILE" "$XBTFREADER_PATCH_FILE" "$STATFS_PATCH_FILE")
 # Retirer uniquement les patches connus, dans l'ordre inverse, pour rendre les relances
 # idempotentes. Tout autre changement dans le checkout amont reste une erreur visible.
 for ((index=${#PATCH_FILES[@]} - 1; index >= 0; index--)); do
@@ -230,6 +232,7 @@ if [[ "$MODE" == "--prepare-only" ]]; then
     printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
     printf 'Kodi FFmpeg patch SHA-256: %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
     printf 'Kodi XBTFReader patch SHA-256 : %s\n' "$(sha256sum "$XBTFREADER_PATCH_FILE" | awk '{print $1}')"
+    printf 'Kodi Filesystem statfs patch SHA-256 : %s\n' "$(sha256sum "$STATFS_PATCH_FILE" | awk '{print $1}')"
     printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
     printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
     printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
@@ -306,6 +309,7 @@ done
   printf 'Kodi Orbis patch SHA-256: %s\n' "$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
   printf 'Kodi FFmpeg patch SHA-256: %s\n' "$(sha256sum "$FFMPEG_PATCH_FILE" | awk '{print $1}')"
   printf 'Kodi XBTFReader patch SHA-256 : %s\n' "$(sha256sum "$XBTFREADER_PATCH_FILE" | awk '{print $1}')"
+  printf 'Kodi Filesystem statfs patch SHA-256 : %s\n' "$(sha256sum "$STATFS_PATCH_FILE" | awk '{print $1}')"
   printf 'TexturePacker host: %s\n' "$TEXTUREPACKER_EXECUTABLE"
   printf 'TexturePacker SHA-256: %s\n' "$(sha256sum "$TEXTUREPACKER_EXECUTABLE" | awk '{print $1}')"
   printf 'JsonSchemaBuilder host: %s\n' "$JSONSCHEMABUILDER_EXECUTABLE"
