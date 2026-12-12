@@ -30,3 +30,24 @@ diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
 +  if ${FFMPEG_PKG_CONFIG_EXECUTABLE} --exists gnutls; then
 +    gnutls=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs-only-l --static gnutls`
 +  fi
+diff --git a/tools/depends/target/ffmpeg/CMakeLists.txt b/tools/depends/target/ffmpeg/CMakeLists.txt
+--- a/tools/depends/target/ffmpeg/CMakeLists.txt
++++ b/tools/depends/target/ffmpeg/CMakeLists.txt
+@@ -30,0 +31,17 @@
++if(CORE_SYSTEM_NAME STREQUAL orbis)
++  set(FFMPEG_CONFIGURE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/configure")
++  file(READ "${FFMPEG_CONFIGURE_FILE}" FFMPEG_CONFIGURE_CONTENT)
++  set(FFMPEG_ATOMIC_PROBE_DEFAULT [=[for LATOMIC in "-latomic" ""; do]=])
++  set(FFMPEG_ATOMIC_PROBE_ORBIS [=[for LATOMIC in "" "-latomic"; do]=])
++  string(FIND "${FFMPEG_CONFIGURE_CONTENT}" "${FFMPEG_ATOMIC_PROBE_DEFAULT}" FFMPEG_ATOMIC_PROBE_POSITION)
++  if(FFMPEG_ATOMIC_PROBE_POSITION GREATER_EQUAL 0)
++    string(REPLACE "${FFMPEG_ATOMIC_PROBE_DEFAULT}" "${FFMPEG_ATOMIC_PROBE_ORBIS}" FFMPEG_CONFIGURE_CONTENT "${FFMPEG_CONFIGURE_CONTENT}")
++    file(WRITE "${FFMPEG_CONFIGURE_FILE}" "${FFMPEG_CONFIGURE_CONTENT}")
++  else()
++    string(FIND "${FFMPEG_CONFIGURE_CONTENT}" "${FFMPEG_ATOMIC_PROBE_ORBIS}" FFMPEG_ATOMIC_PROBE_POSITION)
++    if(FFMPEG_ATOMIC_PROBE_POSITION LESS 0)
++      message(FATAL_ERROR "Unsupported FFmpeg atomic probe; refusing to configure an unpatched Orbis build")
++    endif()
++  endif()
++endif()
++
