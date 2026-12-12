@@ -56,6 +56,8 @@ Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bu
 
 Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig`. Le cross-file Meson et CMake utilisent ce même répertoire canonique ; Meson 1.10.1 est verrouillé sur le poste et dans la CI. Un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
 
+Exception ciblée : le wrapper de liaison FFmpeg interne à Kodi doit lire à la fois ses propres fichiers `.pc` générés dans `build/kodi/build/lib/pkgconfig` et les métadonnées des dépendances Orbis. Pour cette seule liaison, `FindFFMPEG.cmake` utilise le binaire hôte `pkg-config` découvert explicitement par la toolchain, après suppression de `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, avec `PKG_CONFIG_LIBDIR` limité à ces deux répertoires cibles. Le wrapper global `orbis-pkg-config` reste strict et inchangé ; aucun répertoire pkg-config Ubuntu n'est ajouté.
+
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
 - `CMAKE_FIND_ROOT_PATH` et `CMAKE_PREFIX_PATH` incluent le préfixe cible.

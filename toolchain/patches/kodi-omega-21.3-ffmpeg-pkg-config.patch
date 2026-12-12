@@ -1,0 +1,29 @@
+diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
+--- a/cmake/modules/FindFFMPEG.cmake
++++ b/cmake/modules/FindFFMPEG.cmake
+@@ -104,0 +105,8 @@
++  set(FFMPEG_PKG_CONFIG_EXECUTABLE "${PKG_CONFIG_EXECUTABLE}")
++  set(FFMPEG_PKG_CONFIG_SETUP "export PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig")
++  if(CORE_SYSTEM_NAME STREQUAL orbis)
++    set(FFMPEG_PKG_CONFIG_EXECUTABLE "${ORBIS_HOST_PKG_CONFIG_EXECUTABLE}")
++    set(FFMPEG_PKG_CONFIG_SETUP
++        "unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR\nexport PKG_CONFIG_LIBDIR=\"${DEPENDS_PATH}/lib/pkgconfig:${ORBIS_DEPS_PREFIX}/lib/pkgconfig\"")
++  endif()
++
+@@ -113,7 +122,9 @@
+-  avcodec=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavcodec`
+-  avformat=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavformat`
+-  avfilter=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavfilter`
+-  avutil=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavutil`
+-  swscale=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libswscale`
+-  swresample=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libswresample`
+-  gnutls=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig/ ${PKG_CONFIG_EXECUTABLE}  --libs-only-l --static --silence-errors gnutls`
++  set -e
++  ${FFMPEG_PKG_CONFIG_SETUP}
++  avcodec=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libavcodec`
++  avformat=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libavformat`
++  avfilter=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libavfilter`
++  avutil=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libavutil`
++  swscale=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libswscale`
++  swresample=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libswresample`
++  gnutls=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs-only-l --static --silence-errors gnutls`

@@ -16,6 +16,9 @@ if(NOT IS_DIRECTORY "${ORBIS_DEPS_PREFIX}/lib/pkgconfig")
     "Run toolchain/scripts/prepare-orbis-deps.sh first.")
 endif()
 
+find_program(ORBIS_HOST_PKG_CONFIG_EXECUTABLE NAMES pkg-config REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+message(STATUS "Orbis host pkg-config for internal FFmpeg link metadata: ${ORBIS_HOST_PKG_CONFIG_EXECUTABLE}")
+
 set(ORBIS_PKG_CONFIG_EXECUTABLE "${ORBIS_DEPS_PREFIX}/bin/orbis-pkg-config")
 if(NOT EXISTS "${ORBIS_PKG_CONFIG_EXECUTABLE}")
   message(FATAL_ERROR

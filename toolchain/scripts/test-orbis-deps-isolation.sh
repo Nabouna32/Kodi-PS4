@@ -22,6 +22,7 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf -- "$WORK_DIR"' EXIT
 TEST_PREFIX="$WORK_DIR/target-prefix"
 HOST_PREFIX="$WORK_DIR/host-prefix"
+FFMPEG_PREFIX="$WORK_DIR/ffmpeg-prefix"
 PKG_CONFIG_HOST="$(command -v pkg-config)"
 mkdir -p \
   "$TEST_PREFIX/bin" \
@@ -34,7 +35,9 @@ mkdir -p \
   "$HOST_PREFIX/lib" \
   "$HOST_PREFIX/lib/pkgconfig" \
   "$HOST_PREFIX/libdata/pkgconfig" \
-  "$HOST_PREFIX/lib/cmake/HostOnly"
+  "$HOST_PREFIX/lib/cmake/HostOnly" \
+  "$FFMPEG_PREFIX/lib" \
+  "$FFMPEG_PREFIX/lib/pkgconfig"
 
 cat > "$TEST_PREFIX/include/target-only.h" <<'EOF'
 #define TARGET_ONLY_HEADER 1
@@ -65,6 +68,18 @@ Name: host-only
 Description: host-only test package that must never leak into Orbis
 Version: 9.9
 Libs: -L\${libdir} -lhost-only
+EOF
+
+: > "$FFMPEG_PREFIX/lib/libavcodec.a"
+cat > "$FFMPEG_PREFIX/lib/pkgconfig/libavcodec.pc" <<EOF
+prefix=$FFMPEG_PREFIX
+libdir=\${prefix}/lib
+
+Name: libavcodec
+Description: isolated internal FFmpeg metadata fixture
+Version: 60.31
+Requires.private: target-only
+Libs: -L\${libdir} -lavcodec
 EOF
 
 cat > "$TEST_PREFIX/bin/orbis-pkg-config" <<EOF
@@ -210,6 +225,27 @@ meson setup "$WORK_DIR/meson-build" "$WORK_DIR" \
   --libdir lib \
   --buildtype release
 
+FFMPEG_PKG_CONFIG_LIBDIR="$FFMPEG_PREFIX/lib/pkgconfig:$TEST_PREFIX/lib/pkgconfig"
+FFMPEG_LINK_FLAGS="$(
+  export PKG_CONFIG_PATH="$HOST_PREFIX/lib/pkgconfig"
+  unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+  export PKG_CONFIG_LIBDIR="$FFMPEG_PKG_CONFIG_LIBDIR"
+  "$PKG_CONFIG_HOST" --libs --static libavcodec
+)"
+if [[ "$FFMPEG_LINK_FLAGS" != *"-lavcodec"* || "$FFMPEG_LINK_FLAGS" != *"-ltarget-only"* ]]; then
+  printf 'Erreur : la recherche pkg-config FFmpeg combinée n’a pas résolu le module interne et sa dépendance Orbis : %s\n' "$FFMPEG_LINK_FLAGS" >&2
+  exit 1
+fi
+if (
+  export PKG_CONFIG_PATH="$HOST_PREFIX/lib/pkgconfig"
+  unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+  export PKG_CONFIG_LIBDIR="$FFMPEG_PKG_CONFIG_LIBDIR"
+  "$PKG_CONFIG_HOST" --exists host-only
+); then
+  printf 'Erreur : le pkg-config FFmpeg combiné a exposé un module hôte interdit.\n' >&2
+  exit 1
+fi
+
 printf 'Validation CMake : headers/bibliothèques cibles uniquement, programmes hôtes conservés.\n'
-printf 'Validation pkg-config : le wrapper masque les chemins hôtes hérités.\n'
+printf 'Validation pkg-config : wrapper strict et combinaison FFmpeg interne + dépendances Orbis sans fuite hôte.\n'
 printf 'Validation Meson : cross-file officiel et wrapper, paquet cible visible, paquet hôte invisible.\n'
