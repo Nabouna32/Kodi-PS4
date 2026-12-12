@@ -1,11 +1,11 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.12 | Dernière mise à jour : 2026-12-11 06:12 (Europe/Paris)
+> Version : 2.15 | Dernière mise à jour : 2026-12-12 03:20 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
 >
-> Ce dépôt documente un portage en cours de Kodi Omega 21.3 vers Orbis OS (PlayStation 4). La toolchain et plusieurs dépendances sont en cours de validation, mais **la configuration complète et la compilation de Kodi n'ont pas encore abouti**. Il n'existe donc pas encore de version fonctionnelle, de PKG utilisable ou de preuve de lancement sur console. Le dépôt s'adresse actuellement aux personnes intéressées par le développement du portage, pas aux utilisateurs cherchant à installer Kodi sur leur PS4.
+> Ce dépôt documente un portage en cours de Kodi Omega 21.3 vers Orbis OS (PlayStation 4). La configuration CMake complète est validée, FFmpeg 6.0.1 est compilé et le backend GLES 3/EGL est sélectionné ; les unités GUI graphiques ciblées compilent. Le blocage fseeko64 de XBTFReader est corrigé ; le build progresse jusqu'à 1176/1365 et le correctif statfs de Filesystem.cpp (#131) est en validation, et le window system Kodi natif reste à intégrer (#129). Il n’existe donc pas encore de binaire Kodi final, de PKG utilisable ou de preuve d’affichage de Kodi sur console. Le dépôt s’adresse actuellement aux personnes intéressées par le développement du portage, pas aux utilisateurs cherchant à installer Kodi sur leur PS4.
 
 ## 📌 Le projet en bref
 
@@ -15,8 +15,8 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 - 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
 - 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
 - 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
-- 🧪 **Validation actuelle :** toolchain, isolation et dépendances cibles sont vérifiées par des builds et smoke tests dédiés. Curl 8.10.0, OpenSSL 3.5.10, nghttp2 1.46.0, zlib 1.3, FlatBuffers 23.3.3, LZO2 2.10 et PCRE 8.45 sont compilés et liés dans des smoke ELF Orbis ; RapidJSON 1.1.0 est installé et utilisé par un smoke ELF Orbis. flatc est un outil Ubuntu ; ses headers sont ceux de la cible Orbis. CMake Kodi détecte PCRE 8.45 et RapidJSON 1.1.0 ; le blocage suivant est Spdlog 1.10.0.
-- 🚧 **À faire :** terminer la chaîne de dépendances, obtenir une configuration CMake Kodi complète, compiler Kodi, puis développer le backend console (affichage, rendu, entrées, audio).
+- 🧪 **Validation actuelle :** toolchain, isolation, dépendances et configuration CMake Kodi validées. FFmpeg 6.0.1 est compilé ; GLES 3/EGL et les unités GUI ciblées sont validés en compilation. Le correctif fseeko de [XBTFReader (#128)](https://github.com/Nabouna32/Kodi-PS4/issues/128) est compilé ; la correction statfs dans Filesystem.cpp (#131) compile sur Orbis et le build complet est en cours de reprise.
+- 🚧 **À faire :** terminer la compilation et le lien de Kodi, intégrer le window system EGL Orbis (#129), produire un artefact installable, puis valider l’affichage, les entrées et l’audio sur console.
 
 ## 🟡 État d'avancement
 
@@ -30,9 +30,11 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 | Curl 8.10.0 | Compilé avec TLS OpenSSL et HTTP/2 nghttp2, smoke ELF Orbis lié |
 | FlatBuffers 23.3.3 | `flatc` hôte et headers Orbis construits ; smoke ELF Orbis lié avec succès |
 | PCRE 8.45 | Compilé, installé et lié dans un smoke ELF Orbis ; détecté par CMake Kodi |
-| Configuration CMake complète de Kodi | **Bloquée : Spdlog 1.10.0 manquant** |
-| Compilation Ninja de Kodi | **Pas encore réalisée** |
-| Backend graphique et entrées Orbis | À développer |
+| Configuration CMake complète de Kodi | Réussie ; FFmpeg 6.0.1 configuré et compilé |
+| Backend graphique GUI | GLES 3/EGL sélectionné ; unités ciblées compilées |
+| Compilation Ninja de Kodi | 1176/1365 ; blocage statfs suivi dans #131 |
+| Window system Orbis | À intégrer ; issue #129 |
+| Entrées et audio Orbis | À développer |
 | PKG et test sur PS4 réelle | Pas disponibles |
 
 > [!NOTE]

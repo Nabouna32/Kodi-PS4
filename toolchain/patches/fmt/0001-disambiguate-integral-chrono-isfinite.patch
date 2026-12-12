@@ -1,0 +1,8 @@
+diff --git a/include/fmt/chrono.h b/include/fmt/chrono.h
+--- a/include/fmt/chrono.h
++++ b/include/fmt/chrono.h
+@@ -1391,2 +1391,3 @@
+-template <typename T, FMT_ENABLE_IF(std::is_integral<T>::value)>
++template <typename T, FMT_ENABLE_IF(std::is_integral<T>::value &&
++                                    has_isfinite<T>::value)>
+ inline bool isfinite(T) {
