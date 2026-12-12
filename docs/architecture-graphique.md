@@ -1,6 +1,6 @@
 # 🎮 Architecture graphique PS4
 
-> Version : 2.1 | Dernière mise à jour : 2026-12-12 00:25 (Europe/Paris)
+> Version : 2.2 | Dernière mise à jour : 2026-12-12 03:20 (Europe/Paris)
 
 ## Choix du renderer Kodi
 
@@ -53,7 +53,7 @@ La présentation visible n'est toutefois **pas validée** : l'écran reste noir 
 
 La configuration CMake locale trouve OpenGLES et EGL dans le bundle. Les commandes GUI contiennent `HAS_GLES=3` et `HAS_EGL=1`.
 
-Les unités `GUIFontCache.cpp`, `GUIFontTTF.cpp`, `GUIFontTTFGLES.cpp`, `GUITextureGLES.cpp`, `GLUtils.cpp` et `EGLUtils.cpp` compilent. Le build complet `ninja kodi.bin` progresse désormais jusqu'à 834/1366, puis s'arrête sur l'appel `fseeko64` non déclaré dans `XBTFReader.cpp` ; suivi dans [l'issue #128](https://github.com/Nabouna32/Kodi-PS4/issues/128).
+Les unités `GUIFontCache.cpp`, `GUIFontTTF.cpp`, `GUIFontTTFGLES.cpp`, `GUITextureGLES.cpp`, `GLUtils.cpp` et `EGLUtils.cpp` compilent. Le défaut fseeko64 de XBTFReader.cpp a été corrigé dans [l'issue #128](https://github.com/Nabouna32/Kodi-PS4/issues/128) : Orbis utilise fseeko avec un off_t 64 bits. L'objet compile ; le build complet atteint 1176/1365 avant un défaut statfs indépendant dans Filesystem.cpp, suivi dans [l'issue #131](https://github.com/Nabouna32/Kodi-PS4/issues/131).
 
 Aucun binaire Kodi final ni lancement de Kodi complet sur PS4 n'est validé à ce stade.
 

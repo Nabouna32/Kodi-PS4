@@ -1,11 +1,11 @@
 # 🎮 Kodi sur PlayStation 4
 
-> Version : 2.14 | Dernière mise à jour : 2026-12-12 00:21 (Europe/Paris)
+> Version : 2.15 | Dernière mise à jour : 2026-12-12 03:20 (Europe/Paris)
 
 > [!WARNING]
 > **🚧 Projet en développement — Kodi ne compile pas encore pour PS4.**
 >
-> Ce dépôt documente un portage en cours de Kodi Omega 21.3 vers Orbis OS (PlayStation 4). La configuration CMake complète est validée, FFmpeg 6.0.1 est compilé et le backend GLES 3/EGL est sélectionné ; les unités GUI graphiques ciblées compilent. Le build complet s’arrête actuellement dans XBTFReader.cpp sur fseeko64 (#128), et le window system Kodi natif reste à intégrer (#129). Il n’existe donc pas encore de binaire Kodi final, de PKG utilisable ou de preuve d’affichage de Kodi sur console. Le dépôt s’adresse actuellement aux personnes intéressées par le développement du portage, pas aux utilisateurs cherchant à installer Kodi sur leur PS4.
+> Ce dépôt documente un portage en cours de Kodi Omega 21.3 vers Orbis OS (PlayStation 4). La configuration CMake complète est validée, FFmpeg 6.0.1 est compilé et le backend GLES 3/EGL est sélectionné ; les unités GUI graphiques ciblées compilent. Le blocage fseeko64 de XBTFReader est corrigé ; le build progresse jusqu'à 1176/1365 avant un nouveau blocage statfs dans Filesystem.cpp (#131), et le window system Kodi natif reste à intégrer (#129). Il n’existe donc pas encore de binaire Kodi final, de PKG utilisable ou de preuve d’affichage de Kodi sur console. Le dépôt s’adresse actuellement aux personnes intéressées par le développement du portage, pas aux utilisateurs cherchant à installer Kodi sur leur PS4.
 
 ## 📌 Le projet en bref
 
@@ -15,8 +15,8 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 - 🧱 **Base :** Kodi Omega 21.3, commit verrouillé dans [`toolchain/kodi-omega-21.3.lock`](toolchain/kodi-omega-21.3.lock).
 - 🛠️ **SDK :** bundle OrbisSDK `orbis-sdk-v1`.
 - 📦 **Dépendances :** construites pour Orbis dans `build/deps-orbis/`, séparément du SDK.
-- 🧪 **Validation actuelle :** toolchain, isolation, dépendances et configuration CMake Kodi validées. FFmpeg 6.0.1 est compilé ; GLES 3/EGL et les unités GUI ciblées sont validés en compilation. Le build complet s’arrête sur [fseeko64 dans XBTFReader (#128)](https://github.com/Nabouna32/Kodi-PS4/issues/128).
-- 🚧 **À faire :** corriger XBTFReader (#128), intégrer le window system EGL Orbis (#129), terminer la compilation et le lien de Kodi, produire un artefact installable, puis valider l’affichage, les entrées et l’audio sur console.
+- 🧪 **Validation actuelle :** toolchain, isolation, dépendances et configuration CMake Kodi validées. FFmpeg 6.0.1 est compilé ; GLES 3/EGL et les unités GUI ciblées sont validés en compilation. Le correctif fseeko de [XBTFReader (#128)](https://github.com/Nabouna32/Kodi-PS4/issues/128) est compilé ; le build complet s’arrête maintenant sur [statfs dans Filesystem.cpp (#131)](https://github.com/Nabouna32/Kodi-PS4/issues/131).
+- 🚧 **À faire :** corriger statfs dans Filesystem.cpp (#131), terminer la compilation et le lien de Kodi, intégrer le window system EGL Orbis (#129), produire un artefact installable, puis valider l’affichage, les entrées et l’audio sur console.
 
 ## 🟡 État d'avancement
 
@@ -32,7 +32,7 @@ L'objectif est de porter [Kodi](https://kodi.tv/) sur PlayStation 4, en s'appuya
 | PCRE 8.45 | Compilé, installé et lié dans un smoke ELF Orbis ; détecté par CMake Kodi |
 | Configuration CMake complète de Kodi | Réussie ; FFmpeg 6.0.1 configuré et compilé |
 | Backend graphique GUI | GLES 3/EGL sélectionné ; unités ciblées compilées |
-| Compilation Ninja de Kodi | 834/1366 ; blocage fseeko64 suivi dans #128 |
+| Compilation Ninja de Kodi | 1176/1365 ; blocage statfs suivi dans #131 |
 | Window system Orbis | À intégrer ; issue #129 |
 | Entrées et audio Orbis | À développer |
 | PKG et test sur PS4 réelle | Pas disponibles |

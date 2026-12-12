@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.51 | Dernière mise à jour : 2026-12-11 23:38 (Europe/Paris)
+> Version : 1.52 | Dernière mise à jour : 2026-12-12 03:20 (Europe/Paris)
 
 ## Bundle
 
@@ -95,7 +95,7 @@ Le profil `configure-kodi.sh` active les recettes internes Kodi pour Spdlog, Tag
 
 Les tests Autotools de configuration reçoivent les options de lien du SDK. La construction des archives est ensuite lancée avec `LDFLAGS=` pour ne pas imbriquer `crt1.o` ou `liborbis-compat.a` dans une archive statique. Les exécutables d'exemple non consommés par Kodi ne sont pas construits. Les bibliothèques installées sont contrôlées par `llvm-ar` et leurs objets par `llvm-readelf` ; la vérification locale a confirmé ELF64 x86-64 avec OS/ABI FreeBSD pour les neuf archives internes.
 
-Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel détecte SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe externe et génère `build/kodi/build.ninja`. Le cache confirme les cinq options internes ciblées à OFF ; FMT_DIR, PCRE_DIR et RapidJSON_DIR pointent dans le préfixe, `flatc` pointe vers le binaire hôte officiel et la commande de liaison de `kodi.bin` référence les archives Fmt, Fstrcmp et PCRE externes. Aucun ExternalProject interne pour ces cinq composants n'apparaît dans le graphe Ninja. Le blocage FFmpeg de #124 est corrigé : FFmpeg 6.0.1 est configuré, compilé et installé. Le backend GLES 3/EGL est maintenant détecté depuis le bundle Mesa et les unités GUI ciblées compilent ; le build complet s'arrête dans XBTFReader.cpp sur fseeko64 (#128). Le window system Kodi natif reste à intégrer (#129). L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
+Le banc d'essai interne utilise des placeholders SQLite3/TinyXML historique uniquement pour générer les ExternalProjects ; ils ne sont jamais liés à Kodi. Le configure Kodi réel détecte SQLite3 3.39.4 et TinyXML 2.6.2_2 depuis le préfixe externe et génère `build/kodi/build.ninja`. Le cache confirme les cinq options internes ciblées à OFF ; FMT_DIR, PCRE_DIR et RapidJSON_DIR pointent dans le préfixe, `flatc` pointe vers le binaire hôte officiel et la commande de liaison de `kodi.bin` référence les archives Fmt, Fstrcmp et PCRE externes. Aucun ExternalProject interne pour ces cinq composants n'apparaît dans le graphe Ninja. Le blocage FFmpeg de #124 est corrigé : FFmpeg 6.0.1 est configuré, compilé et installé. Le backend GLES 3/EGL est maintenant détecté depuis le bundle Mesa et les unités GUI ciblées compilent. Le patch #128 adapte XBTFReader à fseeko avec off_t Orbis 64 bits et son objet compile. Le build complet atteint ensuite 1176/1365 avant un défaut statfs indépendant dans Filesystem.cpp (#131). Le window system Kodi natif reste à intégrer (#129). L'état courant et les avertissements de fonctionnalités sont tenus à jour dans [`docs/workflow-build.md`](../docs/workflow-build.md).
 
 ## zlib Orbis
 
@@ -325,7 +325,7 @@ La recette Kodi Omega 21.3 verrouille TinyXML 2.6.2_2 dans `tinyxml-2.6.2_2.lock
 
 Les options C++ reproduisent l’ordre d’inclusion du bundle Orbis : libc++ avant orbis-compat et les headers SDK, `orbis_prefix.h` pré-inclus et `-fshort-wchar`. L’archive statique `libtinyxml.a` contient uniquement `tinystr.o`, `tinyxml.o`, `tinyxmlerror.o` et `tinyxmlparser.o`, vérifiés ELF64 FreeBSD. Les headers `tinyxml.h` et `tinystr.h` ainsi que `tinyxml.pc` sont installés dans `build/deps-orbis/`. Le smoke CMake/Ninja parse un document XML et lie un ELF Orbis avec `libkernel.so` ; il n’est pas exécuté sur matériel.
 
-La configuration CMake réelle Kodi a détecté TinyXML par son propre `FindTinyXML.cmake` et s’est terminée avec succès, en générant `build/kodi/build.ninja`. La commande de liaison utilise TinyXML externe et TinyXML2 interne, conformément au profil. Le blocage FFmpeg signalé à cette étape a été corrigé dans #124. Après sélection du backend GLES 3/EGL dans #126, le build atteint 834/1366 et s'arrête dans XBTFReader.cpp sur fseeko64 (#128).
+La configuration CMake réelle Kodi a détecté TinyXML par son propre `FindTinyXML.cmake` et s’est terminée avec succès, en générant `build/kodi/build.ninja`. La commande de liaison utilise TinyXML externe et TinyXML2 interne, conformément au profil. Le blocage FFmpeg signalé à cette étape a été corrigé dans #124. Après sélection du backend GLES 3/EGL dans #126, le build avait atteint 834/1366 et s'arrêtait dans XBTFReader.cpp sur fseeko64 ; le correctif est maintenant apporté dans #128 ; le nouveau blocage statfs est suivi dans #131.
 
 ### FFmpeg — éviter la double injection du CRT
 
