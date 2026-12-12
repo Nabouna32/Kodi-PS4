@@ -10,7 +10,7 @@ diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
 +        "unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR\nexport PKG_CONFIG_LIBDIR=\"${DEPENDS_PATH}/lib/pkgconfig:${ORBIS_DEPS_PREFIX}/lib/pkgconfig\"")
 +  endif()
 +
-@@ -113,7 +122,9 @@
+@@ -113,7 +122,12 @@
 -  avcodec=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavcodec`
 -  avformat=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavformat`
 -  avfilter=`PKG_CONFIG_PATH=${DEPENDS_PATH}/lib/pkgconfig ${PKG_CONFIG_EXECUTABLE} --libs --static libavfilter`
@@ -26,4 +26,7 @@ diff --git a/cmake/modules/FindFFMPEG.cmake b/cmake/modules/FindFFMPEG.cmake
 +  avutil=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libavutil`
 +  swscale=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libswscale`
 +  swresample=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs --static libswresample`
-+  gnutls=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs-only-l --static --silence-errors gnutls`
++  gnutls=
++  if ${FFMPEG_PKG_CONFIG_EXECUTABLE} --exists gnutls; then
++    gnutls=`${FFMPEG_PKG_CONFIG_EXECUTABLE} --libs-only-l --static gnutls`
++  fi
