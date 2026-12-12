@@ -431,3 +431,10 @@ index e6e59fe4cc..14e3235244 100644
 @@ -108 +108 @@ typedef int (*LPTHREAD_START_ROUTINE)(void *);
 -#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
 +#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ORBIS)
+
+diff --git a/cmake/scripts/linux/Macros.cmake b/cmake/scripts/linux/Macros.cmake
+--- a/cmake/scripts/linux/Macros.cmake
++++ b/cmake/scripts/linux/Macros.cmake
+@@ -4 +4 @@ function(core_link_library lib wraplib)
+-             ${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/cores/dll-loader/exports/CMakeFiles/wrapper.dir/wrapper.c.o)
++             $<TARGET_OBJECTS:wrapper>)
