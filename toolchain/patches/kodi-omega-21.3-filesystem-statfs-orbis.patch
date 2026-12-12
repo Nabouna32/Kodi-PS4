@@ -2,7 +2,7 @@ diff --git a/xbmc/platform/posix/Filesystem.cpp b/xbmc/platform/posix/Filesystem
 index 6e7282c..9ae57fd 100644
 --- a/xbmc/platform/posix/Filesystem.cpp
 +++ b/xbmc/platform/posix/Filesystem.cpp
-@@ -15,7 +15,7 @@
+@@ -15,6 +15,6 @@
  #elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
  #include <sys/param.h>
  #include <sys/mount.h>
