@@ -1,6 +1,6 @@
 # 🧰 OrbisSDK
 
-> Version : 1.52 | Dernière mise à jour : 2026-12-12 03:20 (Europe/Paris)
+> Version : 1.53 | Dernière mise à jour : 2026-12-12 10:15 (Europe/Paris)
 
 ## Bundle
 
@@ -55,6 +55,8 @@ Les bibliothèques tierces ciblant la PS4 sont installées dans `build/deps-orbi
 Le script `scripts/prepare-orbis-deps.sh` vérifie les composants attendus du bundle puis génère `build/deps-orbis/meson/orbis.ini` à partir du modèle officiel `toolchain/orbis.ini.in` livré dans le bundle verrouillé. Il remplace uniquement les chemins d'outils, du SDK, de l'overlay et du préfixe ; le modèle fournisseur n'est jamais modifié. Le modèle garde `cmake = 'false'` pour interdire à Meson de retomber sur les configurations CMake des bibliothèques hôtes.
 
 Le script génère aussi `build/deps-orbis/bin/orbis-pkg-config`. Ce lanceur utilise le binaire pkg-config hôte mais supprime systématiquement `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, puis impose uniquement `build/deps-orbis/lib/pkgconfig`. Le cross-file Meson et CMake utilisent ce même répertoire canonique ; Meson 1.10.1 est verrouillé sur le poste et dans la CI. Un environnement hérité ne peut donc pas ajouter des métadonnées Linux hôtes.
+
+Exception ciblée : le wrapper de liaison FFmpeg interne à Kodi doit lire à la fois ses propres fichiers `.pc` générés dans `build/kodi/build/lib/pkgconfig` et les métadonnées des dépendances Orbis. Pour cette seule liaison, `FindFFMPEG.cmake` utilise le binaire hôte `pkg-config` découvert explicitement par la toolchain, après suppression de `PKG_CONFIG_PATH` et `PKG_CONFIG_SYSROOT_DIR`, avec `PKG_CONFIG_LIBDIR` limité à ces deux répertoires cibles. Le wrapper global `orbis-pkg-config` reste strict et inchangé ; aucun répertoire pkg-config Ubuntu n'est ajouté. Le profil FFmpeg Orbis cible explicitement FreeBSD, cohérent avec l'ABI FreeBSD 12 de l'OrbisSDK, et désactive les autodétections LZMA et Xlib : ces fonctions ne sont pas fournies par notre préfixe cible et leur détection par lien brut peut récupérer des bibliothèques de l'hôte. Son test des atomiques C11 privilégie le lien sans `-latomic` : sur x86-64 Orbis, Clang émet les opérations atomiques directement, tandis que le test avec `-latomic` pouvait valider à tort une bibliothèque hôte absente du SDK.
 
 La toolchain inclut [`cmake/orbis-deps.cmake`](cmake/orbis-deps.cmake) après le fichier fournisseur :
 
